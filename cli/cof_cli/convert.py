@@ -1396,6 +1396,25 @@ def ip_named(ip: dict) -> str:
     return ""
 
 
+def ip_reading(ip):
+    """Decision 13 = B (owner, 22 Nov. 2026; hard rule 2): « original » with a work named is read — and written — « not original »,
+    the builder's rule (`cardOriginal`: original only when the card says original AND names no work; `fileIp` writes it). Returns
+    (the tags.ip to write, the work named when the reading changed what the author wrote, else ""). Anything that is not a dict
+    with `original: true` and a non-blank `franchise` / `based_on` comes back as it was."""
+    if not isinstance(ip, dict) or ip.get("original") is not True:
+        return ip, ""
+    work = ip_named(ip)
+    if not work:
+        return ip, ""
+    return {**ip, "original": False}, work
+
+
+def ip_original_note(work: str, who: str = "tags.ip", what: str = "written") -> str:
+    """The one line said when `ip_reading` changed the mark (cof pack, cof merge, cof import, cof draft build)."""
+    return (f"{who}: declared original, but a work is named (« {work[:80]} ») — {what} « not original » (original: false), as the builder "
+            "does; to keep it original, remove the work")
+
+
 MODIFICATION_ALLOWED = ("allowModification", "allowModificationRedistribution")
 
 

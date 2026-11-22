@@ -63,6 +63,17 @@ def cmd_pack(a):
     # completeness / coverage / languages and leave stale figures in the packed manifest
     mpath = src / "manifest.json"
     try:
+        before = mpath.read_bytes()                               # H6: a refused pack leaves the folder's manifest as it was
+    except OSError:
+        before = None
+    def _restore():
+        if before is not None:
+            try:
+                if mpath.read_bytes() != before:
+                    mpath.write_bytes(before)
+            except OSError:
+                pass
+    try:
         m0 = json.loads(mpath.read_text("utf-8"))
         refresh_asset_index(src, m0, strict=False)
         mpath.write_text(json.dumps(m0, ensure_ascii=False, indent=2) + "\n", "utf-8")
@@ -75,11 +86,20 @@ def cmd_pack(a):
     if hard and a.force:                                          # the three hard rules are never overridable (1.2.3, matrix)
         _print_report(rep, a.json)
         print("Folder breaks a hard rule (minors, real persons' consent): --force never overrides it — nothing packed.", file=sys.stderr)
+        _restore()
         return 1
     if rep.errors and not a.force:
         _print_report(rep, a.json)
         print("Folder not conformant: fix it or use --force.", file=sys.stderr)
+        _restore()
         return 1
+    ip_note = None
+    if manifest and isinstance(manifest.get("tags"), dict):      # D13 = B (hard rule 2): « original » with a work named is written « not original », as the builder
+        from .convert import ip_original_note, ip_reading
+        ip2, work = ip_reading(manifest["tags"].get("ip"))
+        if work:
+            manifest["tags"]["ip"] = ip2
+            ip_note = ip_original_note(work)
     if manifest:
         make_thumbnail(src, manifest)
         from datetime import datetime, timezone
@@ -94,8 +114,11 @@ def cmd_pack(a):
         pack(src, out, skipped=skipped)
     except ContainerError as e:
         print(f"ERROR  {e}", file=sys.stderr)
+        _restore()
         return 1
     _print_skipped(skipped)
+    if ip_note:
+        print(f"NOTE   {ip_note}")
     for w in rep.warnings:                                        # what touches a hard rule is said even when it does not stop the pack (1.2.3)
         if _HARD_WARN.search(w):
             print(f"WARN   {w}")
@@ -129,6 +152,14 @@ def cmd_draft(a):
     if manifest:
         (out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", "utf-8")
         write_self_description(out, manifest)
+    try:                                                          # D13 = B: draft.normalize already writes it « not original » (twin of cofdraft.js); said here in one line
+        from .convert import ip_original_note, ip_reading
+        I0 = json.loads(Path(a.draft).read_text("utf-8")).get("identity") or {}
+        ip0 = I0.get("ip") if isinstance(I0, dict) else None
+        if isinstance(ip0, dict) and (work := ip_reading({k: ip0.get(k) for k in ("original", "franchise", "based_on")})[1]):
+            notes.append({"code": "ipOriginalNamed", "hard": False, "block": False, "msg": ip_original_note(work, who="identity.ip")})
+    except (OSError, ValueError, AttributeError):
+        pass
     for n in notes:
         print(("RULE   " if n["hard"] else "NOTE   ") + n["msg"])
     rep = Report(); validate_dir(out, rep, recompute=False)
@@ -1407,6 +1438,31 @@ def _psyche_left_out(src: Path, out: Path) -> tuple[list[str], list[str]] | None
     return [v for v in gone if v not in held], [v for v in gone if v in held]
 
 
+def _extract_ip_lines(src: Path, out: Path) -> None:
+    """H10 (1.2.3.2): `cof extract` said nothing of the source file's licence mark (tags.ip). It is file-level, so the extracted part
+    carries it whatever character it holds: one line names it. « original » with a work named is written « not original », as `cof pack`
+    and the builder do (decision 13 = B), with its own line."""
+    from .convert import ip_original_note, ip_reading
+    from .ops import _ip_mark
+    try:
+        src_ip = ((json.loads((src / "manifest.json").read_text("utf-8")).get("tags") or {}).get("ip"))
+        m = json.loads((out / "manifest.json").read_text("utf-8"))
+    except (OSError, ValueError, AttributeError):
+        return
+    tags = m.get("tags") if isinstance(m.get("tags"), dict) else None
+    ip2, work = ip_reading(tags.get("ip") if tags else None)
+    if work:
+        tags["ip"] = ip2
+        (out / "manifest.json").write_text(json.dumps(m, ensure_ascii=False, indent=2) + "\n", "utf-8")
+        print("NOTE   " + ip_original_note(work))
+    mark = _ip_mark(src_ip)
+    if mark:
+        now = _ip_mark(tags.get("ip") if tags else None)
+        print(f"NOTE   licence mark of the source file: {mark} — "
+              + ("kept: tags.ip is file-level, so the extracted part carries it whatever character it holds (hard rule 3 applies to its exports)"
+                 if now == mark else f"the extracted part says {now or 'nothing'} (check tags.ip)"))
+
+
 def cmd_extract(a):
     src = Path(a.src)
     final = Path(a.out)
@@ -1436,6 +1492,7 @@ def cmd_extract(a):
                 print("NOTE     " + ", ".join(held + lost))
         for n in notes:
             print(f"WARN   {n}")
+        _extract_ip_lines(d, out)                                # H10 (1.2.3.2): the source file's licence mark, said
         from .ops import strip_card_payloads_dir, unlist_lived_from_young
         for n in strip_card_payloads_dir(out):
             print(f"WARN   {n}")

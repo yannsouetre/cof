@@ -22,6 +22,7 @@ STORED_EXT = {
 }
 
 MAX_RATIO = 100          # anti zip-bomb: uncompressed / compressed
+RATIO_FLOOR = 1 << 20    # H5 (1.2.3.2): the ratio is checked above 1 MiB uncompressed, as the platform import (a few KiB of repetitive JSON reach 100:1)
 MAX_UNCOMPRESSED = 4 * 1024 ** 3  # 4 GiB default ceiling
 
 
@@ -300,8 +301,8 @@ def inspect(cof: str | os.PathLike) -> dict:
                 errors.append(f"symbolic link entry forbidden: {n}")
             if i.flag_bits & 0x1:
                 errors.append(f"encrypted entry forbidden: {n}")
-            if i.compress_size and i.file_size / max(i.compress_size, 1) > MAX_RATIO:
-                errors.append(f"suspicious compression ratio (> {MAX_RATIO}:1): {n}")
+            if i.file_size > RATIO_FLOOR and i.file_size / max(i.compress_size, 1) > MAX_RATIO:
+                errors.append(f"suspicious compression ratio (> {MAX_RATIO}:1 on {i.file_size:,} bytes): {n}")
             total_u += i.file_size
             total_c += i.compress_size
             ext = Path(n).suffix.lower()
