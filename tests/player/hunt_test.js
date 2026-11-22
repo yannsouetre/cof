@@ -757,7 +757,7 @@ print(json.dumps({"slots": out, "explicit": ex, "content": m["tags"]["content"]}
     await pg.click("#btnLived"); await pg.waitForSelector("#livedList .mem", { timeout: 15000 });
     assert.deepStrictEqual([...new Set(await pg.$$eval("#livedList .who", x => x.map(e => e.textContent)))].sort(), ["Clara Mercier", "Martien"], "proposals per character");
     for (const cb of await pg.$$("#livedList .mem:not(.rev):not(.sens) input[type=checkbox]")) await cb.check();   // lot 1 of 1.2.4 (E29): unticked by default, ticked here by the user
-    assert.ok(/Clara Mercier \(preset Clara — young adult \(EN\)\)/.test(await pg.textContent("#livedSum")) && /Martien \(preset Défaut\)/.test(await pg.textContent("#livedSum")));
+    assert.ok(/Clara Mercier \(preset Clara — young adult \(EN\)\)/.test(await pg.textContent("#livedSum")) && /Martien \(preset Default\)/.test(await pg.textContent("#livedSum")));   // lot 2 (P26): the builder's « Défaut » reads « Default » in English
     const [dl] = await Promise.all([pg.waitForEvent("download"), pg.click("#btnDownload")]);
     const OUT = path.join(WORK, "group-lived.cof"); await dl.saveAs(OUT);
     const v = py(["validate", OUT]); assert.strictEqual(v.status, 0, v.stdout + v.stderr);
