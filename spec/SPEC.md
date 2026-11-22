@@ -431,7 +431,7 @@ COF is deliberately permissive: almost everything is optional, unknown keys are 
 2. **Validator, warnings** (accepted, shown): the same image embedded twice (e.g. a reduced copy and its original), weights or assets by link (with or without `sha256`), declared non-self-contained 3D, FBX, voice samples without transcript, a permanent prompt block above 2,500 tokens, a voice shared by presets far apart in age, `derives_from` across kinds, deprecated keys.
 3. **Coherence review, judgment.** The builder runs it with local heuristics and an optional AI gateway (§ 11.2). **An author who does not use the builder — a script, another tool, an AI agent — MUST perform it before publishing** and report what could not be checked:
    - **Age** — the apparent age in every image matches the variant's `age`; text personalities, voices, outfits and poses suit the preset's age.
-   - **Minors** — nothing sexualised, suggestive or intimate in any element of a preset under 18 (text, image, voice, pose); in doubt, the preset is treated as a minor preset. Such a finding is `illegal`: the file is not built.
+   - **Minors** — nothing sexualised, suggestive or intimate in any element of a preset under 18 (text, image, voice, pose); in doubt, the preset is treated as a minor preset. This is not an estimate to confirm: the preset's age is declared, and the file is not built.
    - **Identity** — the same person across the variants of one identity (face, hair, proportions), except deliberate transformations (age, style).
    - **Style** — the variants of a preset share its declared style (no photo-realistic face in a manga preset).
    - **Voice** — perceived age and gender presentation match the preset; the sample language equals `language`; transcripts match the audio.
