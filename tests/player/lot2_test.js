@@ -12,6 +12,7 @@
  *   E18  an adult preset whose character has intimate or nude pictures (never shown by the player) says how many in the notes
  *        (fixture: tests/fixtures/hardrules/f03, zipped as is, and a copy without its 15-year preset); a minor preset and a file
  *        without such pictures say nothing of the kind.
+ *   P29  the header's summary, when longer than its room, ends at a word with « … » (it was cut in the middle of a word).
  * The example file is read from viewer/samples (never written); derived copies and transcripts go to the work dir.
  */
 "use strict";
@@ -160,6 +161,22 @@ const transcript = (name, preset, userText) => {
     assert.ok(!(await notes(page)).some(x => /intimate picture/.test(x)), "Clara: nothing of the kind");
     await page.ctx.close();
     ok("E18: never in a preset that is not adult (f03, its 15-year preset), never for a file without such pictures (Clara)");
+  }
+
+  // ==== P29: the header's summary ends at a word ================================================================================
+  {
+    const long = "Horlogère du vieux Lyon qui répare les pendules du quartier et parle volontiers des mécanismes anciens et de leurs secrets.";
+    const f = derive(CLARA, "long-summary", `m["identities"]["id1"]["summary"] = ${JSON.stringify(long)}`);
+    const page = await newPage({ lang: "fr" }); await open(page, f);
+    const sub = await page.textContent("#charSub"), first = sub.split(" · ")[0];
+    assert.ok(first.endsWith("…"), sub);
+    const kept = first.slice(0, -1);
+    assert.ok(long.startsWith(kept) && /[\s,.]/.test(long[kept.length]) && [...kept].length <= 90, JSON.stringify({ kept, next: long[kept.length] }));
+    const short = derive(CLARA, "short-summary", `m["identities"]["id1"]["summary"] = "Horlogère du vieux Lyon."`);
+    await open(page, short);
+    assert.strictEqual((await page.textContent("#charSub")).split(" · ")[0], "Horlogère du vieux Lyon.");
+    await page.ctx.close();
+    ok("P29: a long summary reads « " + first + " » (cut at a word, with « … »); a short one is untouched");
   }
 
   assert.deepStrictEqual(errors, [], "no page error");

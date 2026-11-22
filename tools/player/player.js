@@ -1564,13 +1564,15 @@ function fillSelectors() {
 /* P26 (lot 2): the builder names a new preset « Défaut » whatever the language (freshPreset): that name, or no name on the preset
    « default », is said in the interface's language; any other name is the author's and stays as written */
 function presetName(p) { const l = (M().presets[p] || {}).label; return l === "Défaut" || (!l && p === "default") ? t("presetDefaultName") : l || p; }
+/* P29 (lot 2): a summary longer than the header's room ends at a word, with « … » (it was cut in the middle of a word) */
+function cutAtWord(s, max) { const c = [...s]; if (c.length <= max) return s; const head = c.slice(0, max).join(""), sp = head.search(/\s\S*$/); return (sp > max / 2 ? head.slice(0, sp) : head).replace(/[\s,;:.·—–-]+$/, "") + "…"; }
 function gateMinorLabel(p) { const a = SI.presetAge(M(), p); return a !== null && a < 18 ? " — " + t("minorTag") : ""; }
 async function renderHeader() {
   const m = M(), iv = identityView(P.pid), name = iv.name || m.name || "?";
   $("#charName").textContent = P.group ? t("grpActive", { names: P.group.members.map(speakerName).join(", ") }) : name;
   const age = P.gate.age !== null ? Math.floor(P.gate.age) : null;
   const ageless = age === 18 && SI.presetAgeless(m, P.pid);       // « adult, no specific age » (1.2.3): never « 18 »
-  const bits = [iv.summary ? String(iv.summary).split(" / ")[0].slice(0, 90) : "", ageless ? t("agelessAdult") : age !== null ? t("ageYears", { n: age }) : "", iv.fictional === false || P.gate.real ? "" : t("fictional"), (() => { const ip = (P.cof && P.cof.manifest && P.cof.manifest.tags && P.cof.manifest.tags.ip) || {}; const w = [ip.franchise, ip.based_on].filter(x => typeof x === "string" && x.trim()).map(x => x.trim()).join(" — "); return w ? t("licensedBy", { w }) : ""; })()].filter(Boolean);   /* A4 (lot 15): the licence named in the header line (display only) */
+  const bits = [iv.summary ? cutAtWord(String(iv.summary).split(" / ")[0], 90) : "", ageless ? t("agelessAdult") : age !== null ? t("ageYears", { n: age }) : "", iv.fictional === false || P.gate.real ? "" : t("fictional"), (() => { const ip = (P.cof && P.cof.manifest && P.cof.manifest.tags && P.cof.manifest.tags.ip) || {}; const w = [ip.franchise, ip.based_on].filter(x => typeof x === "string" && x.trim()).map(x => x.trim()).join(" — "); return w ? t("licensedBy", { w }) : ""; })()].filter(Boolean);   /* A4 (lot 15): the licence named in the header line (display only) */
   $("#charSub").textContent = P.group ? P.group.members.map(presetName).join(" · ") : bits.join(" · ");
   $("#charSub").removeAttribute("data-t");
   const ph = $("#portrait"), pi = primaryImage(P.pid), tag = $("#portraitTag");
