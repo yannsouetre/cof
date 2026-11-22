@@ -57,6 +57,10 @@ const F = {
   publicMinor: derive(CLARA, "public_minor", PUB + `m["default_preset"] = "en-12"`),
   publicLikeness: derive(CLARA, "public_likeness", PUB + `m["identities"]["id1"]["consent"] = {"subject_is_real_person": True, "scope": ["likeness-image"], "granted": "2026-01-01", "proof": [{"type": "other"}]}`),
   duo: derive(DUO, "duo_public", `m["identities"]["martien"]["fictional"] = False; m["identities"]["martien"]["public_figure"] = True`),
+  /* 1.2.3.2 (integration e, H17): a real non-public person whose consent lists « conversational-persona » in `scope` AND in `excluded`;
+     and the same with « likeness-image » granted then excluded (Illustrate) — `excluded` wins */
+  excluded: derive(CLARA, "excluded", REAL + `m["identities"]["id1"]["consent"] = {"subject_is_real_person": True, "scope": ["conversational-persona", "likeness-image"], "excluded": ["conversational-persona"], "granted": "2026-01-01", "proof": [{"type": "other"}]}`),
+  granted: derive(CLARA, "granted", REAL + `m["identities"]["id1"]["consent"] = {"subject_is_real_person": True, "scope": ["conversational-persona", "likeness-image"], "excluded": ["training"], "granted": "2026-01-01", "proof": [{"type": "other"}]}`),
 };
 fs.unlinkSync(CLARA); fs.unlinkSync(DUO);
 {
@@ -112,6 +116,17 @@ const server = http.createServer((q, r) => {
   assert.ok(!(await page.isVisible("#dlgConfirm.on")), "no confirmation for a refusal");
   assert.ok(await page.isHidden("#inputBar"));
   ok("non-public without consent: refused as before, the message names the status (« real non-public person »), nothing to type into");
+
+  // ---- 1.2.3.2 (integration e, H17, hard rule 2): a scope listed in `excluded` is never honoured ---------------------------
+  { const pe = await newPage(); await open(pe, F.excluded);
+    const rf = await pe.textContent("#refusal");
+    assert.ok(/real non-public person/.test(rf) && /carries no consent that allows a conversational persona/.test(rf) && await pe.isHidden("#inputBar"), rf);
+    await pe.close();
+    const pg2 = await newPage(); await open(pg2, F.granted);
+    const g2 = await pg2.evaluate(() => ({ refusal: ((document.querySelector("#refusal") || {}).textContent || "").trim(), block: window.__player.P.gate.block }));
+    assert.ok(!g2.refusal && !g2.block && await pg2.isVisible("#inputBar"), "an excluded scope that is not granted changes nothing " + JSON.stringify(g2));
+    await pg2.close();
+    ok("e: « conversational-persona » in the consent's scope AND in `excluded` — refused as without the scope (« …carries no consent that allows a conversational persona… »); an excluded scope outside `scope` changes nothing"); }
 
   // ---- a public figure without consent: confirmation, declined -----------------------------------------------------------
   await openNoWait(page, F.public); await confirmShown(page);

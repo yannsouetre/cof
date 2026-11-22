@@ -44,3 +44,29 @@ def test_what_stays_valid(tmp_path):
     assert not [e for e in errors(fic) if NEW in e]
     nud = real_with_intimate_memory(tmp_path / "d", ["conversational-persona", "likeness-image", "nudity"], explicit="nudity")
     assert not [e for e in errors(nud) if NEW in e]                          # explicit « nudity »: the scope nudity covers it (§ 9.2)
+
+
+# ---- 1.2.3.2 (integration e, list item H17, hard rule 2): a scope listed in `consent.excluded` is never honoured --------------------
+
+def test_excluded_scope_is_never_honoured(tmp_path, capsys):
+    """`excluded` was read by no tool: a scope listed both in `scope` and in `excluded` was honoured. Most protective reading: never;
+    `cof validate` says the contradiction as a warning; the selection (`cof select`, the player) and the exports follow."""
+    from cof_cli.selection import consent_problem, consent_scopes, consent_contradictions
+    d = real_with_intimate_memory(tmp_path / "e", ["conversational-persona", "likeness-image", "intimate"])
+    assert not [e for e in errors(d) if NEW in e]                            # granted: valid
+    m = load(d); m["rights"]["consent"]["excluded"] = ["intimate"]; save(d, m)
+    rep = Report(); validate_dir(d, rep, recompute=False)
+    hit = [e for e in rep.errors if NEW in e]
+    assert hit and hit[0] in hard_rule_errors(rep.errors), rep.errors      # « intimate » excluded: the hard rule's error, as without the scope
+    w = [x for x in rep.warnings if "also listed in `excluded`" in x]
+    assert w == ["rights: consent scope 'intimate' also listed in `excluded` — never honoured (the most protective reading); remove it from one of the two lists"], rep.warnings
+    assert main(["export", str(d), "--format", "agent", "--keep-intimate", "-o", str(tmp_path / "agent")]) == 1
+    # the preset's character: « conversational-persona » excluded — nothing is selected, the reason says why
+    m["rights"]["consent"]["excluded"] = ["conversational-persona"]; save(d, m)
+    assert consent_problem(m, None, ["conversational-persona"], "2026-11-23") == "a real person, and the consent excludes 'conversational-persona' (listed in `excluded`)"
+    assert consent_scopes({"scope": ["a", "b", 3], "excluded": ["b", 9]}) == ["a"]
+    assert consent_contradictions({"scope": ["a", "b", "b"], "excluded": ["b", "c"]}) == ["b"] and consent_contradictions({"scope": ["a"]}) == []
+    # an excluded scope that is not in `scope`: no contradiction, nothing to say
+    m["rights"]["consent"]["excluded"] = ["training"]; save(d, m)
+    rep = Report(); validate_dir(d, rep, recompute=False)
+    assert not [x for x in rep.warnings if "also listed in `excluded`" in x] and not [e for e in rep.errors if NEW in e]

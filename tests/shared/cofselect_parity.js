@@ -120,6 +120,13 @@ F.r6Intimate = (() => { const d = path.join(WORK, "r6-intimate"); fs.cpSync(F.r6
 F.r6Nudity = (() => { const d = path.join(WORK, "r6-nudity"); fs.cpSync(F.r6, d, { recursive: true }); editNode(d, "memories", "x1", { explicit: "nudity" }); return d; })();
 F.r6Flag = (() => { const d = path.join(WORK, "r6-flag"); fs.cpSync(F.r6, d, { recursive: true }); editNode(d, "memories", "x1", { explicit: null }); return d; })();
 F.r6NoScope = (() => { const d = path.join(WORK, "r6-noscope"); fs.cpSync(F.r6Nudity, d, { recursive: true }); editManifest(d, m => { m.identities.r.consent.scope = ["conversational-persona"]; }); return d; })();
+// 1.2.3.2 (integration e, H17, hard rule 2): a scope listed in `excluded` is never honoured, whatever `scope` says — the preset's character
+// (conversational-persona excluded: nothing selected), a named person (the memory left out) and an explicit memory (intimate excluded)
+F.realExcluded = realVariant("real-excluded", m => Object.assign(m.identities.id1, { fictional: false, consent: Object.assign({}, GOOD, { scope: ["conversational-persona", "likeness-image"], excluded: ["conversational-persona"] }) }));
+F.realExcludedOther = realVariant("real-excluded-other", m => Object.assign(m.identities.id1, { fictional: false, consent: Object.assign({}, GOOD, { excluded: ["training", 7] }) }));
+F.namedRealExcluded = realVariant("named-real-excluded", m => { m.identities.real2 = { name: "R", fictional: false, consent: Object.assign({}, GOOD, { excluded: ["conversational-persona"] }) }; });
+editNode(F.namedRealExcluded, "memories", "ev3", { who: [{ identity: "real2" }], visibility: "personal" });
+F.r6Excluded = (() => { const d = path.join(WORK, "r6-excluded"); fs.cpSync(F.r6Intimate, d, { recursive: true }); editManifest(d, m => { m.identities.r.consent.excluded = ["intimate"]; }); return d; })();
 // a cast member's memory: its gist language is the member's (PA-16), seen in a token budget
 F.cast = (() => {
   const d = path.join(WORK, "cast"); fs.mkdirSync(path.join(d, "elements/memories/ev1"), { recursive: true }); fs.mkdirSync(path.join(d, "elements/memories/ev2"), { recursive: true });
@@ -274,6 +281,9 @@ for (const f of ["realNoConsent", "realExpired", "realConsent", "realGranted", "
 for (const f of ["ficString", "ficNull", "ficZero", "ficAbsent", "ficAbsentReal", "ficAbsentRealExpired", "ficNamed"]) add(f, { preset: "default", context: CONTEXT, budget: 40 });
 for (const f of ["r6", "r6Intimate", "r6Nudity", "r6Flag", "r6NoScope"]) for (const allow_explicit of [false, true]) add(f, { preset: "default", context: "", budget: 40, allow_explicit });
 for (const personal of [false, true]) add("namedRealNoGranted", { preset: "default", context: CONTEXT, budget: 40, personal });
+for (const f of ["realExcluded", "realExcludedOther"]) add(f, { preset: "default", context: CONTEXT, budget: 40 });   // 1.2.3.2 (H17)
+for (const personal of [false, true]) add("namedRealExcluded", { preset: "default", context: CONTEXT, budget: 40, personal });
+for (const allow_explicit of [false, true]) add("r6Excluded", { preset: "default", context: "", budget: 40, allow_explicit });
 for (const f of ["realPublic", "realPublicConsent", "realPublicFlagNotTrue", "realPublicUnder18Consent"]) for (const preset of ["default", "en-12"]) add(f, { preset, context: CONTEXT, budget: 10 });
 for (const budget of [40, 3]) add("namedPublic", { preset: "default", context: CONTEXT, budget, personal: true });
 for (const context of ["火星人在里昂吗？", "火星人", "火", "ノートとリヨン", "Lyon里昂 electric羊", "いつもノートを持っていますか", "してています"]) add("cjk", { preset: "default", context, budget: 10 });
@@ -469,6 +479,16 @@ function shortOf(t) { return COFSELECT.shortClause(t).slice(0, 25); }
   const caps = Object.values(r.excluded).filter(x => x === "cap").length;
   assert.ok(Date.now() - t < 15000 && caps === 1000 && r.warnings.some(w => /\(cap\)/.test(w)), `PA-15: ${Date.now() - t} ms, ${caps} capped`);
   console.log(`ok   PA-15: 6 000 variants of a 3 MB gist selected in ${Date.now() - t} ms, 1 000 over the cap`);
+}
+// ---- 1.2.3.2 (integration e, H17): what the excluded scopes give, seen from the JavaScript side (Python gives the same: the cases above)
+{
+  const read = d => { const m = JSON.parse(fs.readFileSync(path.join(d, "manifest.json"), "utf8")); return { manifest: m, memories: {}, psyche: {} }; };
+  const ex = COFSELECT.select(read(F.realExcluded), { preset: "default", context: CONTEXT, today: TODAY });
+  assert.ok(ex.selected.length === 0 && ex.warnings.some(w => /hard rule 2: a real non-public person, and the consent excludes 'conversational-persona' \(listed in `excluded`\)/.test(w)), JSON.stringify(ex.warnings));
+  assert.deepStrictEqual(COFSELECT.consentScopes({ scope: ["a", "b", 3], excluded: ["b"] }), ["a"]);
+  assert.deepStrictEqual(COFSELECT.consentContradictions({ scope: ["a", "b", "b"], excluded: ["b", "c"] }), ["b"]);
+  assert.deepStrictEqual(COFSELECT.consentContradictions({ scope: ["a"] }), []);
+  console.log("ok   H17: a scope listed in `excluded` is never honoured (« the consent excludes 'conversational-persona' (listed in `excluded`) »); consentScopes / consentContradictions");
 }
 fs.rmSync(WORK, { recursive: true, force: true });
 console.log(`\ncofselect parity: all passed`);

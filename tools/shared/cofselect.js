@@ -542,12 +542,23 @@
     if (typeof get(m, "fictional") === "boolean") return { fictional: m.fictional, consent: rootConsent, public_figure: get(m, "public_figure") };
     return UNRESOLVED;
   }
+  /* 1.2.3.2 (H17, hard rule 2): the scopes a consent record grants — `scope` minus whatever `excluded` lists: a scope listed in
+   * `excluded` is never honoured, whatever `scope` says (the most protective reading). = selection.consent_scopes */
+  function consentScopes(c) {
+    if (!isObj(c)) return [];
+    const ex = Array.isArray(get(c, "excluded")) ? c.excluded.filter(x => typeof x === "string") : [];
+    return (Array.isArray(get(c, "scope")) ? c.scope : []).filter(x => typeof x === "string" && !ex.includes(x));
+  }
+  /* the scopes listed both in `scope` and in `excluded` (what the Checks and `cof validate` warn about). = selection.consent_contradictions */
+  function consentContradictions(c) {
+    if (!isObj(c) || !Array.isArray(get(c, "scope")) || !Array.isArray(get(c, "excluded"))) return [];
+    return [...new Set(c.scope.filter(x => typeof x === "string" && c.excluded.includes(x)))];
+  }
   function consentScope(m, iid) {                       // null: fictional; [] when unresolved (PA-06)
     const rec = ownerRecord(m, iid);
     if (rec === UNRESOLVED) return [];
     if (rec.fictional !== false) return null;
-    const sc = isObj(rec.consent) ? get(rec.consent, "scope") : null;
-    return Array.isArray(sc) ? sc.filter(x => typeof x === "string") : [];
+    return consentScopes(rec.consent);
   }
   const ISO_DATE = /^(\d{4})(?:-(\d{2})(?:-(\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?)?)?\n?$/;
   function consentDate(v) {                             // YYYY[-MM[-DD]] of a consent date, or null when it does not parse
@@ -586,9 +597,12 @@
     if (rec.fictional !== false) return null;
     const c = rec.consent;
     if (!isObj(c)) return need.length ? "a real person without a consent record (no scope: lacks " + need.map(pyRepr).join(", ") + ")" : "a real person without a consent record";
-    const sc = Array.isArray(get(c, "scope")) ? c.scope : [];
+    const sc = consentScopes(c), raw = Array.isArray(get(c, "scope")) ? c.scope : [];
     const miss = need.filter(n => !sc.includes(n));
-    if (miss.length) return "a real person, and the consent scope lacks " + miss.map(pyRepr).join(", ");
+    if (miss.length) {                                  // 1.2.3.2 (H17): a needed scope listed in `excluded` is said so
+      const lacks = miss.filter(n => !raw.includes(n)), excl = miss.filter(n => raw.includes(n));
+      return "a real person, and " + [lacks.length ? "the consent scope lacks " + lacks.map(pyRepr).join(", ") : "", excl.length ? "the consent excludes " + excl.map(pyRepr).join(", ") + " (listed in `excluded`)" : ""].filter(Boolean).join(" and ");
+    }
     if (consentDate(get(c, "granted")) === null) return "a real person whose consent has no valid `granted` date";
     if (get(c, "expires") !== undefined && c.expires !== null) {
       const exp = consentDate(c.expires);
@@ -1131,7 +1145,7 @@
     return lines.map(l => l.split(PY_WS).filter(Boolean).join(" ")).join("\n");   // one line per item: no text of the file starts a line of its own
   }
 
-  return { version: "1.2.3.1", WEIGHTS, SEXUAL_MENTION_TAG, mentionsSexual, select, personUse, personStatus, personLine, renderCompact, nodePaths, parseJson, mulberry32, fold, tokens, shortClause,
+  return { version: "1.2.3.1", WEIGHTS, SEXUAL_MENTION_TAG, mentionsSexual, consentScopes, consentContradictions, select, personUse, personStatus, personLine, renderCompact, nodePaths, parseJson, mulberry32, fold, tokens, shortClause,
     _internal: { resolveVariant, resolvePresetSlots, presetAge, presetLifeAge, presetAgeless, isAgelessAge, youngPreset, livedOutOfReach, presetOwner, effectivePermissions, consentScope, consentExpired,
       consentProblem, ownerRecord, consentDate, personStatus, personUse, personLine, clamp100, gistText, presetLanguage, timeline, defaultPresetId, ageValue, labelIn } };
 });

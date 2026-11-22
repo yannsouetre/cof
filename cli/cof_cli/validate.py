@@ -19,6 +19,7 @@ from .container import ContainerError, ignored_files, ignored_kind, ignored_summ
 from .model import HUMAN_FORM, AGE_REQUIRED_KINDS, extends_cycle, garments, ADULT, implicit_resolved, AGELESS_KINDS, AGE_CATEGORIES, CATEGORIES, KINDS, MULTI_KINDS, _age_value, age_required, asset_index, default_preset_id, first, lowest_age, preset_age, preset_life_age, preset_variant_age, preset_age_override, preset_identity, preset_ids, region_conflicts, resolve_preset_slots, resolve_variant, resolved, single_kind_violations, by_kind, preset_alternatives, preset_primary_image, resolved_all, backstage, variant_owner, preset_owner, is_likeness, is_neutral, neutrality, effective_permissions, identity_rights, variant_asset_ids
 from .psyche import RISK_TAGS as PSYCHE_TAGS     # node risk → file-level tags.content (RFC 0004 § 3 septies); one table for the validator and the purges
 from .tokens import count as count_tokens, tokenizer_name
+from .selection import consent_scopes, consent_contradictions   # 1.2.3.2 (H17): `excluded` is never honoured
 
 PROMPT_FIELDS = ("description", "personality", "scenario", "first_mes", "mes_example", "system_prompt", "post_history_instructions")
 EXEC_EXT = {".js", ".mjs", ".lua", ".py", ".wasm", ".exe", ".com", ".msi", ".scr", ".dll", ".so", ".dylib", ".jar", ".apk",
@@ -457,7 +458,10 @@ def validate_dir(src: Path, rep: Report, *, recompute: bool = True, _schema: boo
             own = (ident or {}).get("consent")
             if own is None and (not ids or (len(ids) == 1 and iid == (manifest.get("default_identity") or next(iter(ids), None)))):
                 own = (manifest.get("rights") or {}).get("consent")      # single character: the root record is its record
-            scope = (own or {}).get("scope") or []
+            scope = consent_scopes(own)                               # 1.2.3.2 (H17, hard rule 2): a scope listed in `excluded` is never honoured
+            if (both := consent_contradictions(own)):
+                rep.warnings.append(f"{'identities.' + iid if iid else 'rights'}: consent scope {', '.join(repr(s) for s in both)} also listed in `excluded` — "
+                                    "never honoured (the most protective reading); remove it from one of the two lists")
             if perms.get("allowVoiceCloning") and "voice-synthesis" not in scope:
                 rep.warnings.append(f"{'identities.' + iid if iid else 'rights'}: allowVoiceCloning is true for a real person but the consent scope does not include 'voice-synthesis' (a voice of a real person, public or not, needs it) — record that consent before letting others clone the voice")
             who = 'identities.' + iid if iid else 'rights'
@@ -1576,7 +1580,7 @@ def _memory_rules(manifest: dict, src: Path, rep: "Report") -> None:
             if iid is not None and iid != "self" and iid not in ids:
                 rep.errors.append(f"{where}: who: unknown identity {iid}" + ("" if ids else " (a file without an `identities` table only knows \"self\")"))
             # F7: a memory naming a real identity of the file (shown or not) needs that person's conversational-persona consent
-            if iid and iid != "self" and (ids.get(iid) or {}).get("fictional") is False and "conversational-persona" not in set((((ids.get(iid) or {}).get("consent") or {}).get("scope")) or []):
+            if iid and iid != "self" and (ids.get(iid) or {}).get("fictional") is False and "conversational-persona" not in set(consent_scopes((ids.get(iid) or {}).get("consent"))):
                 rep.warnings.append(f"{where}: names the real person '{iid}' — their consent record lacks scope 'conversational-persona' (RFC 0002 § 5.5)")
             if iid == "self":
                 self_shown = self_shown or bool(w_.get("shown"))
@@ -1636,7 +1640,7 @@ def _memory_rules(manifest: dict, src: Path, rep: "Report") -> None:
                 iid = me if w_.get("identity") == "self" else w_.get("identity")
                 I = _self_record(manifest) if (w_.get("identity") == "self" and not ids) else (ids.get(iid) or {}) if (iid and ids) else None
                 if I is not None:
-                    sc_ = set(((I.get("consent") or {}).get("scope")) or [])
+                    sc_ = set(consent_scopes(I.get("consent")))
                     ok_ = ("intimate" in sc_) if ex == "intimate" else bool({"nudity", "intimate"} & sc_)
                     if I.get("fictional") is False and not ok_:
                         rep.errors.append(f"{where}: explicit node ({ex}) shows the real person '{iid or 'self'}' without consent scope {'intimate' if ex == 'intimate' else 'nudity / intimate'} (the 1.0 rule of appearance/intimate)")
@@ -1649,7 +1653,7 @@ def _memory_rules(manifest: dict, src: Path, rep: "Report") -> None:
                 own = rec.get("consent") if isinstance(rec, dict) else None
                 if own is None and ids and len(ids) == 1:
                     own = (manifest.get("rights") or {}).get("consent")         # single character: the root record is its record
-                sc_ = set(((own if isinstance(own, dict) else {}).get("scope")) or [])
+                sc_ = set(consent_scopes(own))
                 self_reported = any(w_.get("shown") and (w_.get("identity") == "self" or (me and w_.get("identity") == me)) for w_ in node.get("who") or [])
                 if isinstance(rec, dict) and rec.get("fictional") is False and "intimate" not in sc_ and not self_reported:
                     rep.errors.append(f"{where}: explicit node (intimate) of the real person '{me or 'self'}' without consent scope intimate — intimate "
@@ -1802,7 +1806,7 @@ def _psyche_images(manifest: dict, rv: dict, node: dict, where: str, me, ids: di
             iid = me if w_.get("identity") == "self" else w_.get("identity")
             I = _self_record(manifest) if (w_.get("identity") == "self" and not ids) else (ids.get(iid) or {}) if (iid and ids) else None
             if I is not None:
-                if I.get("fictional") is False and not ({"nudity", "intimate"} & set(((I.get("consent") or {}).get("scope")) or [])):
+                if I.get("fictional") is False and not ({"nudity", "intimate"} & set(consent_scopes(I.get("consent")))):
                     rep.errors.append(f"{where}: an image with nudity shows the real person '{iid or 'self'}' without consent scope nudity / intimate (the 1.0 rule of appearance/intimate)")
             elif w_.get("real"):
                 rep.errors.append(f"{where}: an image with nudity shows a real person who is not an identity of the file — never allowed")

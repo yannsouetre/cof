@@ -458,6 +458,23 @@ def owner_record(manifest: dict, iid: str | None, *, fallback_root: bool = True)
     return UNRESOLVED
 
 
+def consent_scopes(consent) -> list[str]:
+    """The scopes a consent record grants: `scope` minus whatever `excluded` lists — 1.2.3.2 (H17, hard rule 2): a scope listed
+    in `excluded` is never honoured, whatever `scope` says (the most protective reading). = COFSELECT.consentScopes"""
+    if not isinstance(consent, dict):
+        return []
+    ex = [x for x in consent.get("excluded") if isinstance(x, str)] if isinstance(consent.get("excluded"), list) else []
+    sc = consent.get("scope") if isinstance(consent.get("scope"), list) else []
+    return [s for s in sc if isinstance(s, str) and s not in ex]
+
+
+def consent_contradictions(consent) -> list[str]:
+    """The scopes listed both in `scope` and in `excluded` (what `cof validate` and the builder's Checks warn about). = COFSELECT.consentContradictions"""
+    if not isinstance(consent, dict) or not isinstance(consent.get("scope"), list) or not isinstance(consent.get("excluded"), list):
+        return []
+    return list(dict.fromkeys(s for s in consent["scope"] if isinstance(s, str) and s in consent["excluded"]))
+
+
 def _consent_scope(manifest: dict, iid: str | None) -> list[str] | None:
     """Scope of a real person's consent record; None when the character is fictional; [] when unresolved (PA-06)."""
     rec = owner_record(manifest, iid)
@@ -465,9 +482,7 @@ def _consent_scope(manifest: dict, iid: str | None) -> list[str] | None:
         return []
     if rec.get("fictional") is not False:
         return None
-    own = rec.get("consent")
-    sc = own.get("scope") if isinstance(own, dict) else None
-    return [s for s in sc if isinstance(s, str)] if isinstance(sc, list) else []
+    return consent_scopes(rec.get("consent"))
 
 
 _ISO_DATE = re.compile(r"^(\d{4})(?:-(\d{2})(?:-(\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?)?)?$")
@@ -506,10 +521,13 @@ def consent_problem(manifest: dict, iid: str | None, need, today: str | None = N
     c = rec.get("consent")
     if not isinstance(c, dict):
         return "a real person without a consent record (no scope: lacks " + ", ".join(repr(n) for n in need) + ")" if need else "a real person without a consent record"
-    sc = c.get("scope") if isinstance(c.get("scope"), list) else []
+    sc, raw = consent_scopes(c), (c.get("scope") if isinstance(c.get("scope"), list) else [])
     miss = [n for n in need if n not in sc]
-    if miss:
-        return "a real person, and the consent scope lacks " + ", ".join(repr(m) for m in miss)
+    if miss:                                                     # 1.2.3.2 (H17): a needed scope listed in `excluded` is said so
+        lacks, excl = [n for n in miss if n not in raw], [n for n in miss if n in raw]
+        return "a real person, and " + " and ".join(x for x in (
+            ("the consent scope lacks " + ", ".join(repr(m) for m in lacks)) if lacks else "",
+            ("the consent excludes " + ", ".join(repr(m) for m in excl) + " (listed in `excluded`)") if excl else "") if x)
     if consent_date(c.get("granted")) is None:
         return "a real person whose consent has no valid `granted` date"
     if c.get("expires") is not None:

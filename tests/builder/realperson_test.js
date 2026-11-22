@@ -143,6 +143,23 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   const out4 = path.join(WORK, "lou.cof"); await build(page, out4);
   check(manifestOf(out4).tags.ip.original === true, "built: tags.ip.original true");
 
+  // ---- 1.2.3.2 (integration e, H17, hard rule 2): a scope listed in the consent's `excluded` is never honoured --------------
+  {
+    const CONS = { subject_is_real_person: true, scope: ["conversational-persona", "likeness-image", "voice-synthesis"], excluded: ["voice-synthesis"], granted: "2024-01-01", proof: [{ type: "other" }] };
+    const EXCL = packed("clara-excluded", m => { m.fictional = false; m.rights.consent = CONS; for (const I of Object.values(m.identities || {})) { I.fictional = false; I.consent = CONS; } });
+    const pg = await newPage(); await openCof(pg, EXCL);
+    const st = await pg.evaluate(() => { const iid = $("#c_identity").value || S.defaultIdentity; return { eff: cScopeEff(), voice: realVoiceNoScope(iid),
+      lines: runChecks().filter(i => /figure aussi dans « excluded »/.test(i.msg)).map(i => [i.sev, i.msg]), vline: runChecks().some(i => /synthèse vocale/.test(i.msg)), name: S.identities[iid].name }; });
+    check(!st.eff.includes("voice-synthesis") && st.eff.includes("conversational-persona") && st.voice && st.vline, "e: « voice-synthesis » ticked but listed in `excluded`: never honoured (the real voice's consent line is shown) " + JSON.stringify(st.eff));
+    check(st.lines.length === 1 && st.lines[0][0] === "major" && st.lines[0][1] === `Consentement de « \u2068${st.name}\u2069 » : la portée « voice-synthesis » figure aussi dans « excluded » (ce que la personne a exclu) — elle n'est jamais appliquée (lecture la plus protectrice). Retirez-la de « Portée accordée », ou de « excluded » dans le fichier.`, "e: the Checks say the contradiction (« à relire »): « " + (st.lines[0] || ["", ""])[1] + " »");
+    const outE = path.join(WORK, "excluded.cof"); await build(pg, outE); const mE = manifestOf(outE);
+    const cE = (Object.values(mE.identities || {})[0] || {}).consent || mE.rights.consent;
+    check(JSON.stringify(cE.excluded) === '["voice-synthesis"]' && cE.scope.includes("voice-synthesis"), "e: the built file keeps what the author wrote (scope and excluded) " + JSON.stringify(cE));
+    const vE = py(["-m", "cof_cli.cli", "validate", outE]);
+    check(/WARN.*consent scope 'voice-synthesis' also listed in `excluded` — never honoured/.test(vE.stdout), "e: cof validate warns on the same file: " + (vE.stdout.match(/WARN.*excluded.*$/m) || [""])[0].slice(0, 160));
+    await pg.close(); fs.rmSync(EXCL, { force: true }); fs.rmSync(outE, { force: true });
+  }
+
   check(errors.length === 0, "no page errors " + errors.join(" | "));
   await browser.close(); server.close();
   if (OWN_WORK) fs.rmSync(WORK, { recursive: true, force: true }); else for (const f of [CLARA, OLD_REAL, out, out2, out3, out4, card]) fs.rmSync(f, { force: true });
