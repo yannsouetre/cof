@@ -378,6 +378,44 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     check(r.note === "Ce personnage n'a pas de nom : indiquez-le dans « Nom du personnage »." && r.fe === r.note && r.inName && r.focus === "name", "D7: a nameless card is refused with a sentence, next to the name field, which gets the focus " + JSON.stringify(r));
     check(page.errors.length === 0, "D7: no page error " + page.errors.join(" | ")); await page.context().close(); }
 
+  { /* Lot 2 (1.2.3.2; decision 15 = B, hard rule 1): a numeric adult age for the avatar next to a card whose describing texts suggest a minor —
+       the warning of `cof import --age`, in its words, under the age field; never blocking; not for « adult, no specific age », a minor age,
+       or « without the avatar »; the same texts as the command line (COFAGE.describingTexts = agesignals.DESCRIBING) */
+    const DESC = "Rook is a 16-year-old student who maps the stars.";
+    const cj = path.join(WORK, "rook-card.json");
+    fs.writeFileSync(cj, JSON.stringify({ spec: "chara_card_v2", spec_version: "2.0", data: { name: "Rook", description: DESC, personality: "", scenario: "", first_mes: "Hello.", mes_example: "" } }));
+    const cli = py(["-m", "cof_cli.cli", "import", cj, "-o", path.join(WORK, "rook-cli"), "--age", "30"]);
+    const cliLine = ((cli.stdout + cli.stderr).split("\n").find(l => /declared age 30 despite a minor signal/.test(l)) || "").replace(/^WARN\s+/, "");
+    check(!!cliLine, "cof import --age 30 on the card warns (the reference words) " + JSON.stringify(cliLine));
+    for (const lang of ["en", "fr"]) {
+      const page = await newPage(lang);
+      await drop(page, [path.join(FX, "caitools-card.png")]);
+      await page.evaluate(d => { const S = window.cofImport.ST; S.card = { spec: "chara_card_v2", data: { name: "Rook", description: d, personality: "", scenario: "", first_mes: "Hello.", mes_example: "" } }; }, DESC);
+      const sig = async () => page.evaluate(() => { const e = document.querySelector("#ageSig"); return e.hidden ? null : e.textContent; });
+      await page.fill("#age", "30"); await page.dispatchEvent("#age", "input");
+      const line = await sig();
+      if (lang === "en") check(line === "⚠ " + cliLine.charAt(0).toUpperCase() + cliLine.slice(1).replace(/\.?$/, "."), "EN: the line under the age is cof import's warning, word for word (a capital, a full stop) " + JSON.stringify(line));
+      else check(line === "⚠ Âge déclaré 30 malgré un signe de minorité (« 16-year-old » ; détection au mieux : un adulte qui raconte son enfance ou parle de son enfant la déclenche aussi) — votre déclaration, sous votre responsabilité.", "FR: the line under the age " + JSON.stringify(line));
+      check(await page.evaluate(() => document.querySelector("#ageSig").getAttribute("role") === "status" && !!document.querySelector("#ageSig").closest("section,main,div")), lang + ": the line is a status, next to the age");
+      if (lang === "en") {
+        const d = await download(page, "#dlMine", "rook-30.cof");   // never blocking: the file is written with the declared age
+        const m = JSON.parse(zread(d.out, "manifest.json"));
+        check(validate(d.out).status === 0 && m.presets.default.age_override && m.presets.default.age_override.value === 30, "never blocking: the .cof is written with age 30 and validates");
+        await page.fill("#age", "16"); await page.dispatchEvent("#age", "input"); check(await sig() === null, "a minor age: no such line (the minor rules apply instead)");
+        await page.fill("#age", "30"); await page.dispatchEvent("#age", "input"); await page.check("#noav"); await page.dispatchEvent("#noav", "change");
+        check(await sig() === null, "« Import without the avatar »: no line (no age is written)");
+        await page.uncheck("#noav"); await page.dispatchEvent("#noav", "change"); check(await sig() !== null, "the avatar back: the line is back");
+        await page.evaluate(() => { window.cofImport.ST.card.data.description = "Rook is a navigator who maps the stars."; }); await page.fill("#age", "31"); await page.dispatchEvent("#age", "input");
+        check(await sig() === null, "a card without a minor signal: no line");
+        const tr = await page.evaluate(() => { window.cofImport.ST.card.data.description = "Rook is a 16-year-old student."; const out = [];
+          for (const l of ["de", "es", "zh", "ja"]) { document.querySelector("#lang").value = l; document.querySelector("#lang").dispatchEvent(new Event("change")); document.querySelector("#age").dispatchEvent(new Event("input")); out.push(document.querySelector("#ageSig").textContent); }
+          return out; });
+        check(tr.length === 4 && tr.every(x => /31/.test(x) && /16-year-old/.test(x) && !/Declared age|Âge déclaré/.test(x)) && new Set(tr).size === 4, "the line exists in German, Spanish, Chinese and Japanese " + JSON.stringify(tr));
+      }
+      check(page.errors.length === 0, lang + ": no page error " + page.errors.join(" | ")); await page.context().close();
+    }
+  }
+
   await browser.close(); server.close();
   console.log(ok ? "\nALL OK" : "\nFAILURES"); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });
