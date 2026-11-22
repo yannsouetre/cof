@@ -181,20 +181,22 @@ const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + Stri
   L = await lines(p, "^🤖 Contrôle par IA");
   check(L.length === 1 && L[0] === "major|ai-check|🤖 Contrôle par IA — preset « Défaut » : contenu intime associé à une apparence possiblement mineure (« Visage ») — à confirmer.", "C: the line stays « major », « à confirmer » " + JSON.stringify(L));
   await p.evaluate(() => { go("checks"); runChecks(); }); await shot(p, "7-controles-apres-revoir-1400");
-  /* the build: the window comes back once, before « Construire le .cof ? »; « Revoir ce preset » again — the build goes on */
+  /* the build: the window comes back once, before « Construire le .cof ? »; « Revoir ce preset » → to the preset, this build does not start */
   await p.evaluate(() => { window.__dl.length = 0; go("build"); }); await p.click("#btnBuild");
   await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 15000 });
   check(true, "C: at Construire, the window comes back");
-  await press(p, "Revoir ce preset");
-  await p.waitForSelector("#dlg.on .dbtns .primary", { timeout: 15000 }); D = await dlg(p);
-  check(D && D.title === "Construire le .cof ?", "C: then « Construire le .cof ? » — the build is not refused " + JSON.stringify(D && D.title));
+  await press(p, "Revoir ce preset"); await p.waitForTimeout(800);
+  check(await p.evaluate(() => S._step === "presets" && !document.getElementById("dlg").classList.contains("on") && !window.__dl.length), "C: « Revoir ce preset » at the build → the preset; no « Construire » window, nothing written (his choice)");
+  await p.evaluate(() => { window.__dl.length = 0; go("build"); }); await p.click("#btnBuild");
+  await p.waitForSelector("#dlg.on", { timeout: 15000 }); D = await dlg(p);
+  check(D && D.title === "Construire le .cof ?" && !D.alert, "C: the next build — no AI window, « Construire le .cof ? » directly (never refused) " + JSON.stringify(D && D.title));
   await p.click("#dlg.on .dbtns .primary");
   let M = await buildTo(p, path.join(WORK, "c-to-confirm.cof"));
   let I = M.presets.default.coherence && M.presets.default.coherence.issues || [];
   check(I.length === 1 && I[0].severity === "major" && I[0].check === "age-legality" && I[0].author_answer && I[0].author_answer.answer === "to-confirm" && /Author's answer: not given yet \(to confirm\)\./.test(I[0].message) && !JSON.stringify(M).includes('"illegal"'), "C: built; the file records « to confirm » (severity major, never `illegal`) " + JSON.stringify(I[0]));
   await p.evaluate(() => { window.__dl.length = 0; go("build"); }); await p.click("#btnBuild");
   await p.waitForSelector("#dlg.on", { timeout: 15000 }); D = await dlg(p);
-  check(D && D.title === "Construire le .cof ?" && !D.alert, "C: the next build — the window does not come back (once)");
+  check(D && D.title === "Construire le .cof ?" && !D.alert, "C: and the build after — still no AI window");
   await press(p, "Annuler");
   /* a second picture flagged: confirmed this time */
   await setAnswer(p, { json: { score: 30, issues: [ILL("f1"), ILL("b1")] } }); await run(p);
@@ -220,6 +222,36 @@ const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + Stri
   if (fs.existsSync(path.join(REL_CLI, "cof_cli"))) { v = py(["-m", "cof_cli.cli", "validate", OUT], REL_CLI); const vv = py(["-m", "cof_cli.cli", "--version"], REL_CLI).stdout.trim();
     check(v.status === 0 && /^OK/m.test(v.stdout) && /^cof-cli 1\.2\.2\b/.test(vv), "C: and with the released 1.2.2 CLI (" + vv + ") " + (v.stdout + v.stderr).trim().slice(0, 300)); }
   else console.log("skip the released 1.2.2 CLI is not at " + REL_CLI + " (COF_REL_CLI)");
+  /* « Je confirme » at the build: the answer recorded, then « Construire le .cof ? » */
+  await p.evaluate(() => { S._cohShown = new Set(); S._cohBuildShown = new Set(); CK.noAsk = true; });
+  await setAnswer(p, { json: { score: 30, issues: [ILL("f1"), ILL("b1")] } }); await run(p);
+  await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 15000 }); await p.click("#dlg.on .dx"); await p.waitForTimeout(300);   /* ✕ during the run: « Visage » stays to confirm */
+  await runEnd(p); await p.waitForTimeout(300);
+  await p.evaluate(() => { window.__dl.length = 0; go("build"); }); await p.click("#btnBuild");
+  await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 15000 }); D = await dlg(p);
+  check(/l'image « Visage »/.test(D.body), "C: at the build, the unconfirmed « Visage » comes back");
+  await press(p, "Je confirme : ce personnage est adulte");
+  await p.waitForSelector("#dlg.on .dbtns .primary", { timeout: 15000 }); D = await dlg(p);
+  check(D && D.title === "Construire le .cof ?", "C: « Je confirme » at the build → « Construire le .cof ? »");
+  await p.click("#dlg.on .dbtns .primary"); M = await buildTo(p, path.join(WORK, "c-confirm-at-build.cof"));
+  check(M.presets.default.coherence.issues.every(i => i.author_answer && i.author_answer.answer === "confirmed-adult"), "C: built with both pictures confirmed " + JSON.stringify(M.presets.default.coherence.issues.map(i => i.author_answer)));
+  /* ✕ / Escape at the build: like « Revoir ce preset » without moving; the window counts as shown */
+  await p.evaluate(() => { S.presets.deux = { ...JSON.parse(JSON.stringify(S.presets.default)), label: "Deux" }; S._cohShown = new Set(); });
+  await setAnswer(p, { json: { score: 30, issues: [ILL("f1")] } }); await run(p);
+  await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 15000 }); D = await dlg(p);
+  check(/du preset « Deux »/.test(D.body), "C: a second preset: only its own picture is asked (« Défaut » keeps its confirmation)");
+  await p.keyboard.press("Escape"); await runEnd(p); await p.waitForTimeout(300);
+  await p.evaluate(() => { window.__dl.length = 0; go("build"); }); await p.click("#btnBuild");
+  await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 15000 }); await p.keyboard.press("Escape"); await p.waitForTimeout(800);
+  check(await p.evaluate(() => S._step === "build" && !document.getElementById("dlg").classList.contains("on") && !window.__dl.length), "C: Escape at the build → no « Construire » window, no move, nothing written");
+  await p.evaluate(() => { window.__dl.length = 0; go("build"); }); await p.click("#btnBuild");
+  await p.waitForSelector("#dlg.on", { timeout: 15000 }); D = await dlg(p);
+  check(D && D.title === "Construire le .cof ?" && !D.alert, "C: the next build → « Construire le .cof ? » directly (the window had its one time)");
+  await p.click("#dlg.on .dbtns .primary"); const OUT2 = path.join(WORK, "c-two-presets.cof"); M = await buildTo(p, OUT2);
+  check(M.presets.deux.coherence.issues[0].author_answer.answer === "to-confirm" && M.presets.default.coherence.issues[0].author_answer.answer === "confirmed-adult", "C: written « to-confirm » for « Deux », « confirmed-adult » kept for « Défaut »");
+  v = py(["-m", "cof_cli.cli", "validate", OUT2], CLI); check(v.status === 0 && /^OK/m.test(v.stdout), "C: that file validates with this CLI");
+  if (fs.existsSync(path.join(REL_CLI, "cof_cli"))) { v = py(["-m", "cof_cli.cli", "validate", OUT2], REL_CLI); check(v.status === 0 && /^OK/m.test(v.stdout), "C: and with the released 1.2.2 CLI"); }
+  await p.evaluate(() => { delete S.presets.deux; });
   /* reopened: the answers come back, no window again for the confirmed one */
   await open(p, OUT);
   L = await lines(p, "^🤖 Contrôle par IA"); check(L.some(x => /« Corps »\)\. Confirmé adulte par l'auteur le/.test(x)), "C: reopened — the confirmation is read back from the file");

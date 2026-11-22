@@ -323,7 +323,7 @@ Demo provider counts and says so; the window before sending (mock-up 2): no requ
 sends nothing, « Ne plus me le demander pendant cette session »; one request per preset, the progress line, « Arrêter »; a 401 and an
 unreadable answer said plainly, the local results kept; an `illegal` answer in a preset with intimate content (an effective
 `allowSexualUsage`): the window of mock-up 3 (its texts word for word, « ! », two buttons of one style), no error; « Revoir ce preset »
-→ the preset, the line « à confirmer », the window back once at Construire and the build goes on; « Je confirme » → « Confirmé adulte par
+→ the preset, the line « à confirmer », the window back once at Construire (« Revoir ce preset » → the preset, no build; ✕ / Escape → no build, no move; « Je confirme » → « Construire le .cof ? ») and the next build never stopped by the AI; « Je confirme » → « Confirmé adulte par
 l'auteur le … »; the record in the built file (`major`, `author_answer`, never `illegal`), valid with this CLI and the released 1.2.2 one,
 read back when reopened; an explicit picture outside « intime » (also a legacy `illegal`) → a « major » line, no window; info / major
 marked 🤖; no window without intimate content; a preset at 16 with an intimate variant still an error and Construire refused; the AI's

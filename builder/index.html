@@ -8594,10 +8594,13 @@ function cohGoPreset(pid){if(!S.presets[pid])return;if(MODE!=="advanced")setMode
 /* after a run: once per preset and picture; « Revoir ce preset » stops the series and goes to the preset */
 async function cohAlerts(pids){S._cohShown=S._cohShown||new Set();for(const [pid,i] of cohPending()){if(pids&&!pids.includes(pid))continue;const k=cohKey(pid,i);if(S._cohShown.has(k))continue;S._cohShown.add(k);
     const v=await cohAlert(pid,i);runChecks();if(v==="review"){cohGoPreset(pid);return}}}
-/* at build: each unconfirmed one comes back ONCE, before « Construire le .cof ? »; whatever the answer, the build goes on */
-async function cohBuildAlerts(){S._cohBuildShown=S._cohBuildShown||new Set();let rev=null;for(const [pid,i] of cohPending()){const k=cohKey(pid,i);if(S._cohBuildShown.has(k))continue;S._cohBuildShown.add(k);const v=await cohAlert(pid,i);if(v==="review"&&!rev)rev=pid}
-  return rev}
-{const _cw=confirmWrite;confirmWrite=async function(kind){let rev=null;if(kind==="cof"||kind==="player")rev=await cohBuildAlerts();const r=await _cw.apply(this,arguments);if(!r&&rev)cohGoPreset(rev);return r}}   /* « Revoir ce preset » then « Annuler »: to the preset */
+/* at build: each unconfirmed one comes back ONCE, before « Construire le .cof ? ». « Je confirme » records the answer and the build goes on to
+   « Construire le .cof ? »; « Revoir ce preset » goes to the preset and this build does not start (the author's choice, not a refusal); ✕ and
+   Escape do the same without moving. Either way the window has had its one time: the next build opens « Construire le .cof ? » directly */
+async function cohBuildAlerts(){S._cohBuildShown=S._cohBuildShown||new Set();for(const [pid,i] of cohPending()){const k=cohKey(pid,i);if(S._cohBuildShown.has(k))continue;S._cohBuildShown.add(k);const v=await cohAlert(pid,i);runChecks();
+    if(v==="confirm")continue;for(const [p2,i2] of cohPending())S._cohBuildShown.add(cohKey(p2,i2));if(v==="review")cohGoPreset(pid);return false}
+  return true}
+{const _cw=confirmWrite;confirmWrite=async function(kind){if((kind==="cof"||kind==="player")&&!await cohBuildAlerts())return false;return _cw.apply(this,arguments)}}
 /* the run: one request per preset; « Arrêter »; an error said plainly, the local results kept */
 async function cohAsk(pid,model){const {content,bundle}=await cohRequest(pid);
   if(aiState().p.id==="mock"){await new Promise(r=>setTimeout(r,COFAI.mock.coherenceDelay||120));const f=COFAI.mock.coherence;return typeof f==="function"?f(bundle,pid):{score:100,issues:[{severity:"info",check:"demo",elements:[],message:t("Démo : réponse d'exemple ; aucune image n'a été analysée.")}]}}   /* the demo answers a sample (a test may set COFAI.mock.coherence) */
