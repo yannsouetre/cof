@@ -295,7 +295,8 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     await page.evaluate(() => { S.presets.default.age_override = -3; }); rg = await page.evaluate(() => runChecks().filter(i => i.code === "age-range").map(i => i.msg));
     check(rg.some(x => /^Preset default : âge négatif \(-3\)/.test(x)), "A2: a preset's age below 0 refused too " + JSON.stringify(rg)); }
   { /* A3 (lot 15): « original » with a franchise (contradictory, hand-edited): the franchise stays in the form and in the rebuilt file, and step 7 says the two disagree */
-    const f = path.join(WORK, "a3-ip.cof"); pack(f, (src, m) => { m.tags.ip = { original: true, franchise: "Star Trek", based_on: null }; }); await open(f);
+    /* 1.2.3.2 (integration, cross-effect a): `cof pack` now writes such a mark « not original » — the hand-edited file is zipped as is */
+    const f = path.join(WORK, "a3-ip.cof"); zipRaw(f, (src, m) => { m.tags.ip = { original: true, franchise: "Star Trek", based_on: null }; }); await open(f);
     const st = await page.evaluate(() => { const I = S.identities[S.defaultIdentity]; return { ip: I.ip, fr: I.franchise, nm: I.name, line: runChecks().filter(i => i.code === "ip-conflict").map(i => i.sev + "|" + i.msg) }; });
     check(st.ip === "original" && st.fr === "Star Trek" && st.line[0] === `major|« \u2068${st.nm}\u2069 » est déclaré original, mais une œuvre est indiquée (« \u2068Star Trek\u2069 ») : le fichier sera donc déclaré « non original ». Pour le garder original, retirez l'œuvre dans Identité.`, "A3: the franchise kept in the form, the contradiction said (D13 = B, 22 Nov.: « major », the character named) " + JSON.stringify(st));
     await page.evaluate(() => { go("identity"); }); await page.waitForTimeout(200);
