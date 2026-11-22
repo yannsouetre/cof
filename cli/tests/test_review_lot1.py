@@ -120,14 +120,21 @@ def test_m4_based_on_counts_too_and_plain_cases_say_nothing(tmp_path):
 
 
 def test_m4_pack_prints_the_note_and_writes_the_same_mark(tmp_path, capsys):
+    # 1.2.3.2 (integration, cross-effect a): `cof pack` writes « not original » (lot 2, decision 13 = B follow-up) and says it ONCE,
+    # with its NOTE line; the warning of `cof validate` (which writes nothing) is not repeated by `cof pack`
     d = _ip(tmp_path, "ipp", {"original": True, "franchise": "Star Trek", "based_on": None})
     out = tmp_path / "ipp.cof"
     capsys.readouterr()
     assert main(["pack", str(d), "-o", str(out)]) == 0
     said = capsys.readouterr().out
-    assert ("WARN   " + M4_LINE) in said, said
+    assert M4_LINE not in said, said
+    notes = [l for l in said.splitlines() if l.startswith("NOTE   ") and "a work is named (« Star Trek »)" in l]
+    assert len(notes) == 1 and "written « not original » (original: false)" in notes[0], said
     ip = json.loads(zipfile.ZipFile(out).read("manifest.json"))["tags"]["ip"]
-    assert ip["original"] is True and ip["franchise"] == "Star Trek", "what pack writes is unchanged (a later item)"
+    assert ip["original"] is False and ip["franchise"] == "Star Trek", ip
+    capsys.readouterr()
+    assert main(["validate", str(out)]) == 0                      # the packed file: nothing left to warn about
+    assert "declared original, but a work is named" not in capsys.readouterr().out
 
 
 # ---- N3 ---------------------------------------------------------------------------------------------------------------------

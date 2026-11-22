@@ -120,6 +120,8 @@ def cmd_pack(a):
     if ip_note:
         print(f"NOTE   {ip_note}")
     for w in rep.warnings:                                        # what touches a hard rule is said even when it does not stop the pack (1.2.3)
+        if ip_note and w.startswith(IP_ORIGINAL_NAMED_WARN):       # 1.2.3.2: the mark was rewritten « not original » — the NOTE above says it once
+            continue
         if _HARD_WARN.search(w):
             print(f"WARN   {w}")
     print(f"written: {out} ({out.stat().st_size/1e6:.2f} MB)")
@@ -135,6 +137,7 @@ def _print_skipped(skipped: list[str]) -> None:
 
 # warnings of the validator that touch a hard rule without breaking it (real person without a valid consent, a lived memory of an
 # adult present listed by a minor preset, a licensed character): `cof pack` prints them — « permissive, but it warns »
+IP_ORIGINAL_NAMED_WARN = "tags.ip: declared original, but a work is named"   # the warning of `cof validate` (validate.py, M4 of lot 1)
 _HARD_WARN = re.compile(r"real person|consent|listed in a minor preset|licensed|franchise", re.I)
 
 
