@@ -7,6 +7,8 @@
  *   E19  « Resume a conversation » in a minor or unknown-age preset: a conversation whose text the intimate-word hint flags is
  *        refused (hard rule 1), whatever its origin (a transcript, a JSONL, a conversation saved in the file); an ordinary one is
  *        still resumed; an adult preset is unchanged.
+ *   P26  a preset the builder named « Défaut » (its name in every language) is shown in the interface's language; an author's
+ *        own name stays as written.
  * The example file is read from viewer/samples (never written); derived copies and transcripts go to the work dir.
  */
 "use strict";
@@ -100,6 +102,21 @@ const transcript = (name, preset, userText) => {
     assert.ok(sa.err === "" && sa.users.includes(flagged), "an adult preset is unchanged: " + JSON.stringify(sa));
     await adult.ctx.close();
     ok("E19: the reason in French; an adult preset resumes the same conversation as before");
+  }
+
+  // ==== P26: the builder's « Défaut » in the interface's language =================================================================
+  {
+    const f = derive(CLARA, "defaut", `m["presets"]["default"]["label"] = "Défaut"`);
+    const seen = {};
+    for (const lg of ["en", "fr", "de", "es", "ja", "zh"]) {
+      const page = await newPage({ lang: lg }); await open(page, f);
+      const o = await page.evaluate(() => [...document.querySelectorAll("#selPreset option")].map(x => [x.value, x.textContent]));
+      seen[lg] = o.find(x => x[0] === "default")[1];
+      assert.ok(o.find(x => x[0] === "en-65")[1] === "Clara at 65 (EN)", "an author's name stays: " + JSON.stringify(o));
+      await page.ctx.close();
+    }
+    assert.deepStrictEqual(seen, { en: "Default", fr: "Défaut", de: "Standard", es: "Por defecto", ja: "既定", zh: "默认" });
+    ok("P26: the preset the builder named « Défaut » reads " + Object.values(seen).join(" / ") + " (en, fr, de, es, ja, zh); « Clara at 65 (EN) » stays as written");
   }
 
   assert.deepStrictEqual(errors, [], "no page error");
