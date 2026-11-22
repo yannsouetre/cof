@@ -8576,7 +8576,7 @@ function cohDecorate(issues){let ch=false;
   return ch}
 {const _rc=runChecks;runChecks=function(){const issues=_rc.apply(this,arguments);if(cohDecorate(issues))renderIssues(issues);return issues}}
 {const _f=findingHtml;findingHtml=function(i,icon){return _f.call(this,i,i&&i.code==="ai-check"?"":icon)}}   /* the AI's lines carry 🤖, not a second icon (mock-up 1) */
-{const _reset=resetState;resetState=function(){_reset();S._cohAgeNotes={};S._cohBuildShown=new Set()}}
+{const _reset=resetState;resetState=function(){_reset();S._cohAgeNotes={};S._cohShown=new Set();S._cohBuildShown=new Set()}}   /* a new file: its pictures are asked about again */
 /* mock-up 2: nothing leaves before this answer */
 async function cohConfirm(pids){if(CK.noAsk)return true;const n=pids.length,i=pids.reduce((s,p)=>s+cohImages(p).length,0),demo=aiState().p.id==="mock";
   const html=`<p>${tp("Le builder va envoyer à votre fournisseur d'IA les <b>textes</b> et les <b>vignettes</b> de <b>{n} preset(s)</b> ({i} image(s)).",{n,i})}</p><p>${t("Cet envoi <b>consomme des crédits</b> de votre clé. Les contrôles habituels, eux, restent faits dans ce navigateur.")}</p>${demo?`<p class="cknote">${esc(t("Fournisseur « Démo » : des réponses d'exemple, hors ligne — aucune image n'est vraiment analysée, aucun crédit n'est consommé."))}</p>`:""}<p class="cknote"><label class="inline" style="margin:0"><input type="checkbox" data-cohnoask> ${esc(t("Ne plus me le demander pendant cette session"))}</label></p>`;
