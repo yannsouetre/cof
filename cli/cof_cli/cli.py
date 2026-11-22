@@ -379,12 +379,13 @@ def cmd_import(a):
         print(f"ERROR  {e} — nothing written", file=sys.stderr)
         return 1
     worst, out_json = 0, []
-    if getattr(a, "adult", False) and len(dests) > 1:   # L5: a character without an avatar got no age at write time (« no face, no age »): declared here
+    if getattr(a, "adult", False):                      # L5: a character without an avatar got no age at write time (« no face, no age »): declared here
+        # 1.2.3.2 (integration, cross-effect j): with a single character too — `--adult` is the user's declaration (ages == {"": 18})
         from .model import default_preset_id as _dp
         for d in dests:
             mp_ = d / "manifest.json"; m_ = json.loads(mp_.read_text("utf-8")); pid_ = _dp(m_)
             pr_ = (m_.get("presets") or {}).get(pid_) if pid_ else None
-            if isinstance(pr_, dict) and "age_override" not in pr_ and (str(m_.get("name") or "").strip().lower() in ages):
+            if isinstance(pr_, dict) and "age_override" not in pr_ and (str(m_.get("name") or "").strip().lower() in ages or (len(dests) == 1 and "" in ages)):
                 pr_["age_override"] = {"value": 18, "unit": "years", "basis": "declared"}
                 mp_.write_text(json.dumps(m_, ensure_ascii=False, indent=2) + "\n", "utf-8")
     for d in dests:

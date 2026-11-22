@@ -218,3 +218,30 @@ def test_import_adult_several_characters(tmp_path, capsys):
     o = capsys.readouterr().out
     warns = [l for l in o.splitlines() if l.startswith("WARN") and "declared adult" in l]
     assert len(warns) == 1 and "Lou" in warns[0], warns
+
+
+def test_import_adult_single_character_without_avatar(tmp_path, capsys):
+    """1.2.3.2 (integration, cross-effect j): `cof import --adult` with ONE character and no avatar (a chat without a card, or a card
+    imported with --no-avatar) wrote no age at all — `--adult` is the user's declaration: « adult, no specific age » is written, as
+    with several characters; the minor-signal refusal comes first, unchanged."""
+    chat = tmp_path / "wren.jsonl"
+    L = [json.dumps({"chat_metadata": {"integrity": "0"}, "user_name": "u", "character_name": "u"})]
+    for i, x in enumerate(["The orchard needs pruning before the frost.", "Can I help?", "Bring the ladder, then."]):
+        L.append(json.dumps({"name": "Sam" if i % 2 else "Wren Calloway", "is_user": bool(i % 2), "is_system": False,
+                             "send_date": f"2026-11-06T18:0{i}:00.000Z", "mes": x, "extra": {}}))
+    chat.write_text("\n".join(L) + "\n", "utf-8")
+    assert main(["import", str(chat), "-o", str(tmp_path / "c"), "--adult"]) == 0
+    m = manifest(tmp_path / "c")
+    assert m["presets"]["default"]["age_override"] == AGELESS, m["presets"]
+    assert preset_ageless(m, "default") and not young_preset(m, "default")
+    # a card imported without its avatar: the same
+    assert main(["import", str(card(tmp_path, "An ancient dragon who guards the pass.")), "--no-avatar", "-o", str(tmp_path / "n"), "--adult"]) == 0
+    assert manifest(tmp_path / "n")["presets"]["default"]["age_override"] == AGELESS
+    # without --adult: no age, as before (a preset of unknown age, treated as a minor's)
+    assert main(["import", str(chat), "-o", str(tmp_path / "u")]) == 0
+    assert "age_override" not in manifest(tmp_path / "u")["presets"]["default"]
+    # a text that suggests a minor: refused first, nothing kept
+    capsys.readouterr()
+    assert main(["import", str(card(tmp_path, "Lou, 15, a quiet student.", "Lou")), "--no-avatar", "-o", str(tmp_path / "l"), "--adult"]) == 2
+    assert "refused" in capsys.readouterr().err
+    assert not (tmp_path / "l" / "manifest.json").exists()
