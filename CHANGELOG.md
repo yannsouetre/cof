@@ -8,6 +8,8 @@
 
 - **`cof pack` — a refused pack leaves the folder's manifest as it was (H6).** The asset hashes were « repaired » in the folder's `manifest.json` before the checks, so a pack refused (folder not conformant, a hard rule, a name the container refuses) had already rewritten it. The manifest is now restored byte for byte whenever nothing is packed; a pack that goes through writes the refreshed manifest as before. New `cli/tests/test_lot2_h6_refused_pack.py`.
 
+- **`cof validate` — the compression ratio is checked above 1 MiB (H5).** The anti zip-bomb ratio (100:1) applied to every member: a few KiB of repetitive JSON in a valid folder gave a `.cof` that `cof validate` refused, and that structural error hid every other finding. It now applies to members of more than 1 MiB uncompressed (the floor `cof import` already used for platform exports); the message gives the size: « suspicious compression ratio (> 100:1 on 3,145,728 bytes): notes/zeros.json ». The 4 GiB total cap is unchanged. `docs/IMPLEMENTING.md`'s sample reader follows. New `cli/tests/test_lot2_h5_ratio_floor.py`.
+
 ## 1.2.3.1 — 2026-11-29 (an update of 1.2.3: the first users' fixes, a calmer player)
 
 **Fixes reported by the first users, and a calmer player.** An update of 1.2.3, tooling only, no change to the format: a 1.2.3.1 tool reads and writes exactly the files a 1.2.3 tool does.

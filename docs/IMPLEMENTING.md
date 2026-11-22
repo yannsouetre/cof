@@ -105,7 +105,7 @@ A reference implementation of steps 3–5 is ~60 lines (`cli/cof_cli/model.py`: 
 import json, re, zipfile
 MIME = b"application/vnd.cof.character+zip"
 SAFE = re.compile(r"^(?!/)(?!.*\.\.)[A-Za-z0-9._/-]+\Z")            # SPEC § 1.1 path rule
-MAX_ENTRIES, MAX_TOTAL, MAX_RATIO, MAX_JSON = 10_000, 4 << 30, 100, 16 << 20   # tools: 100:1, 4 GiB; the entry and JSON caps are this sample's own
+MAX_ENTRIES, MAX_TOTAL, MAX_RATIO, MAX_JSON = 10_000, 4 << 30, 100, 16 << 20   # tools: 100:1 above 1 MiB, 4 GiB; the entry and JSON caps are this sample's own
 
 def _no_constant(name):
     raise ValueError("not JSON (RFC 8259): " + name)                # NaN, Infinity, -Infinity
@@ -131,7 +131,7 @@ def open_cof(path):
     for i in infos[1:]:
         if not SAFE.match(i.filename) or i.flag_bits & 0x1:          # path rule; encryption forbidden
             raise ValueError("unsafe or encrypted entry: " + i.filename)
-        if i.compress_size and i.file_size / i.compress_size > MAX_RATIO:
+        if i.file_size > 1 << 20 and i.file_size / max(i.compress_size, 1) > MAX_RATIO:   # small repetitive JSON is not a bomb
             raise ValueError("suspicious compression ratio: " + i.filename)
     m = _json(z, "manifest.json")
     major, minor = (int(x) for x in str(m.get("cof", "")).split("."))
