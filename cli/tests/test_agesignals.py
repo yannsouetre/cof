@@ -86,7 +86,7 @@ def test_python_detector(text, ages, word):
 def test_js_twin_equal():
     js = ROOT / "tools/shared/cofage.js"
     prog = ("const A=require(%s);const cases=JSON.parse(process.argv[1]);"
-            "console.log(JSON.stringify({patterns:A.PATTERNS,numbers:A.NUMBER_WORDS,labels:A.LABELS,out:cases.map(t=>A.minorSignals(t)),"
+            "console.log(JSON.stringify({patterns:A.PATTERNS,numbers:A.NUMBER_WORDS,guards:A.GUARDS,labels:A.LABELS,out:cases.map(t=>A.minorSignals(t)),"
             "ageless:[A.isAgelessAge({value:18,unit:'years',basis:'declared',ageless_adult:true}),A.isAgelessAge({value:19,ageless_adult:true}),"
             "A.isAgelessAge({value:18,ageless_adult:'true'}),A.isAgelessAge({value:18,basis:'apparent',ageless_adult:true})]}))") % json.dumps(str(js))
     texts = [c[0] for c in CASES]
@@ -94,6 +94,7 @@ def test_js_twin_equal():
     got = json.loads(r.stdout)
     assert got["patterns"] == A.PATTERNS
     assert got["numbers"] == A.NUMBER_WORDS
+    assert got["guards"] == A.GUARDS          # 1.2.3.2: the look-behinds that keep « fifty-eight » from reading as 8
     assert got["labels"] == A.LABELS
     assert got["out"] == [A.minor_signals(t) for t in texts]
     assert got["ageless"] == [True, False, False, False]

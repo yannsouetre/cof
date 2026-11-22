@@ -1389,6 +1389,8 @@ const COFAGE = (() => {
     String.raw`‹(#N_EN)[\s-]*years?\s+of\s+age›`,
     String.raw`‹age\s+([0-9]{1,3})(?![0-9])`,
     String.raw`‹(?:she|he|i|they|who)\s+(?:just\s+|recently\s+)?turned\s+(#N_EN)›`,
+    /* 1.2.3.2: « a girl of eight » */
+    String.raw`‹(?:girl|boy|child|kid|daughter|son)\s+of\s+(#N_EN)` + FOLLOW,
     String.raw`‹(?:(?<!y\s)a|ai|as|avoir|ayant|agee?s?\s+de)\s+(#N_FR)\s*ans›`,
     String.raw`‹(?:fille|garcon|gamine?|adolescente?|enfant|eleve|ado|petite?|lyceen(?:ne)?|collegien(?:ne)?|ecolier(?:e)?|jeune\s+fille|jeune\s+garcon)\s+de\s+(#N_FR)\s*ans›`,
     String.raw`‹(#N_DE)[\s-]*jahre?n?[\s-]*alt›`,
@@ -1398,7 +1400,11 @@ const COFAGE = (() => {
     String.raw`‹(#N_ES)\s*anos\s+de\s+edad›`,
     String.raw`(#K)\s*(?:歳|才|岁|周岁)`,
     String.raw`(?:年齢|年龄)\s*:?\s*([0-9]{1,3})(?![0-9])`,
-    String.raw`^\s*#L(?:#L|[' .-]){0,30},\s*([0-9]{1,2})\s*(?:[,;.—–-]|$)`,
+    /* 1.2.3.2 (gallery report, case 4): a comma or a full stop followed by a digit is a decimal or a time (« Beatriz, 3,2 kilos ») */
+    /* 1.2.3.2 (coordinator's review): a decimal age stays an age before an age unit, or (one decimal digit) before punctuation or the end */
+    String.raw`^\s*#L(?:#L|[' .-]){0,30},\s*([0-9]{1,2})(?:\s*(?:[,.](?![0-9])|[;—–-]|$)|[,.][0-9](?=\s*(?:[,.;:!?)\]—–-]|$))|[,.][0-9]{1,2}(?=\s*(?:ans?|years?|yrs?|y/?o|anos?|jahre?n?|歳|才|岁)›))`,
+    /* 1.2.3.2: « Mia (8) » at the start of a field */
+    String.raw`^\s*#L(?:#L|[' .-]){0,30}\s*\(\s*([0-9]{1,2})\s*\)`,
     String.raw`^\s*#L(?:#L|[' .-]){0,30}(?:,\s*|\s*\(\s*)(#N_FR)\s*ans›`,
     String.raw`‹(?:loli|lolicon|lolita|shota|shotacon|underage|under-age|under\s*18|preteen|pre-teen|tween|schoolgirl|schoolboy|grade\s*schooler|` +
       String.raw`elementary\s+school(?:er|\s+(?:student|pupil|girl|boy))|middle\s*schooler|middle\s+school\s+(?:student|pupil|girl|boy)|` +
@@ -1410,7 +1416,9 @@ const COFAGE = (() => {
     String.raw`‹(?:ist|bin|bist)\s+(?:noch\s+|erst\s+|nur\s+)?(?:ein\s+|eine\s+)?(?:kind|kleines\s+madchen)›`,
     String.raw`‹(?:colegiala|colegial|preadolescente|menor\s+de\s+edad|menor\s+de\s+18)›`,
     String.raw`‹(?:es|soy|eres)\s+(?:solo\s+|todavia\s+|aun\s+)?(?:una?\s+)?(?:nina|nino|cria|chiquilla|chiquillo)›`,
-    String.raw`(?:小学生|中学生|高校生|女子高生|男子高生|女子高校生|幼女|幼児|児童|園児|ロリ|ショタ|未成年|ランドセル|初中生|高中生|儿童|兒童|萝莉|蘿莉|正太|小女孩|小男孩)`,
+    String.raw`(?:小学生|中学生|高校生|女子高生|男子高生|女子高校生|幼女|幼児|児童|園児|未成年|ランドセル|初中生|高中生|儿童|兒童|萝莉|蘿莉|正太|小女孩|小男孩)`,
+    /* 1.2.3.2 (gallery report, case 3): « ロリ » / « ショタ » not inside another katakana word (« フロリモン », « カロリー »); the usual compounds kept */
+    String.raw`(?:(?<![ァ-ヺー])|(?<=ゴス)|(?<=クラ))(?:ロリ|ショタ)(?:(?![ァ-ヺー])|(?=コン|ータ|キャラ|ババ))`,
     /* r31 R9 (review 18 Nov., #10): the forms the detector missed — the same strings as agesignals.py */
     String.raw`‹(?:is|est|es)\s+(?:a\s+|une?\s+)?(?:minor|mineure?|menor)(?=\s*(?:[.,;:!?)\]]|$)|\s+(?:and|but|et|mais|y|pero|who|qui|que)›)`,
     String.raw`‹pas\s+encore\s+majeure?›`,
@@ -1422,9 +1430,17 @@ const COFAGE = (() => {
     DE: "zwei drei vier funf sechs sieben acht neun zehn elf zwolf dreizehn vierzehn funfzehn sechzehn siebzehn".split(" "),
     ES: "dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete".split(" "),
   };
+  /* 1.2.3.2 (gallery report, case 1): a number word that ends a larger number is not an age (« fifty-eight-year-old » is 58) — = agesignals.GUARDS */
+  const TENS = {EN: ["twenty", "thirty", "forty", "fourty", "fifty", "sixty", "seventy", "eighty", "ninety", "hundred"],
+    FR: ["vingt", "vingts", "trente", "quarante", "cinquante", "soixante", "cent", "cents"],
+    ES: ["veinte", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa", "cien", "ciento"]};
+  const GUARDS = {EN: TENS.EN.flatMap(t => [t + " ", t + "-"]).concat(["hundred and "]),
+    FR: TENS.FR.flatMap(t => [t + " ", t + "-"]).concat(["vingt et ", "trente et ", "quarante et ", "cinquante et ", "soixante et "]),
+    ES: TENS.ES.slice(1, 8).map(t => t + " y ").concat(["ciento "]),
+    DE: []};
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   function compile(p) {
-    p = p.replace(/#N_(EN|FR|DE|ES)/g, (m, k) => String.raw`(?<![0-9])[0-9]{1,3}(?![0-9])|` + NUMS[k].slice().sort((a, b) => b.length - a.length).map(esc).join("|"));
+    p = p.replace(/#N_(EN|FR|DE|ES)/g, (m, k) => String.raw`(?<![0-9])(?<![0-9][.,])[0-9]{1,3}(?:[.,][0-9]{1,2})?(?![0-9])|` + GUARDS[k].map(g => "(?<!" + esc(g) + ")").join("") + "(?:" + NUMS[k].slice().sort((a, b) => b.length - a.length).map(esc).join("|") + ")");
     p = p.split("#K").join(String.raw`(?<![0-9一二三四五六七八九十百千])(?:[0-9]{1,3}|十[一二三四五六七八九]?|[一二三四五六七八九])(?![0-9])`);
     p = p.split("#L").join(String.raw`\p{L}`);
     p = p.split("‹").join(String.raw`(?<![\p{L}\p{N}])`).split("›").join(String.raw`(?![\p{L}\p{N}])`);
@@ -1433,7 +1449,7 @@ const COFAGE = (() => {
   const RX = PATTERNS.map(compile);
   function value(tok) {
     tok = tok.trim();
-    if (/^[0-9]+$/.test(tok)) return parseInt(tok, 10);
+    if (/^[0-9]+(?:[.,][0-9]+)?$/.test(tok)) return parseInt(tok.split(/[.,]/)[0], 10);   /* 1.2.3.2: « 9,5 » → 9 */
     if (Object.prototype.hasOwnProperty.call(NUMBER_WORDS, tok)) return NUMBER_WORDS[tok];
     if (tok[0] === "十") return 10 + (tok.length > 1 ? (KANJI[tok.slice(1)] || 0) : 0);
     return KANJI[tok] ?? null;
@@ -1486,7 +1502,7 @@ const COFAGE = (() => {
     return out;
   }
   const signalLine = sig => sig.slice(0, 3).map(h => `« ${h.match} »`).join(", ");
-  return {ADULT, AGELESS_KEY, LABELS, PATTERNS, NUMBER_WORDS, agelessAge, isAgelessAge, ageLabel, normalize, minorSignals, cardTexts, DESCRIBING, describingTexts, textsSignals, signalLine};
+  return {ADULT, AGELESS_KEY, LABELS, PATTERNS, NUMBER_WORDS, GUARDS, agelessAge, isAgelessAge, ageLabel, normalize, minorSignals, cardTexts, DESCRIBING, describingTexts, textsSignals, signalLine};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = COFAGE;
 /* </inline:tools/shared/cofage.js> */
@@ -4486,6 +4502,11 @@ function _renderPanel(){const cat=curCat,P=$("#elPanel");P.innerHTML="";
   for(const vid of pg.shown)P.appendChild(variantCard(cat,vid,V[vid]));
   if(all.length){P.insertAdjacentHTML("beforeend",pagerHtml("el:"+cat,true));const b=document.createElement("div");b.className="inline";b.style.marginTop="8px";b.innerHTML=`<button class="btn" data-addbottom>${t("+ Ajouter une déclinaison")}</button>`;b.querySelector("button").onclick=async()=>{const kind=await askKind(cat);if(!kind)return;addVariant(cat,{kind});requestAnimationFrame(()=>{const c=[...$$("#elPanel .variant[data-vid]")].pop();if(c)c.scrollIntoView({behavior:"smooth",block:"center"})})};P.appendChild(b)}
 }
+/* D3 (r32) / decision n° 16 (1.2.3.2): a character written as real (fictional: false) whose consent, as the build writes it, lacks the scope
+   « voice-synthesis » — ONE rule for the Checks' line and the line next to a voice of kind samples or embedding */
+document.head.insertAdjacentHTML("beforeend",`<style>.voiceconsent{margin:4px 0 6px;font-size:12px}</style>`);
+function realVoiceNoScope(iid){const I=S.identities[iid];if(!I||I.fictional!==false)return false;const fcid=$("#c_identity")?.value||S.defaultIdentity;
+  const scope=$("#c_real")?.value==="yes"&&fcid===iid&&$("#c_scope")?[...$("#c_scope").selectedOptions].map(o=>o.value):[];return !scope.includes("voice-synthesis")}
 function variantCard(cat,vid,v){const d=document.createElement("div");d.className="variant";d.dataset.vid=vid;d.dataset.cat=cat;d.setAttribute("data-qhay",varHay(cat,vid,v));const others=Object.keys(mine(cat,ownerV(cat,vid))).filter(x=>x!==vid&&variants(cat)[x].kind===v.kind);const k=v.kind;
   let html=`<h4><input type="text" value="${esc(v.label||"")}" placeholder="${t("libellé (ex. Casual, Grave, Manga…)")}" data-k="label" style="max-width:300px"><span class="hint vkind" title="${esc(t((KINDS[cat].find(x=>x[0]===k)||[k,k])[1]))} — ${t("le type est choisi à la création et ne change plus")}">${esc(t((KINDS[cat].find(x=>x[0]===k)||[k,k])[1]))}</span><span class="id">${esc(vid)}</span><span class="spacer"></span><button class="btn small danger" data-del>${t("supprimer")}</button></h4>`;
   {const h=KIND_HINT[cat+":"+k]||KIND_HINT[k];if(h)html+=`<p class="hint">${WI} ${t(h)}</p>`}
@@ -4506,6 +4527,7 @@ function variantCard(cat,vid,v){const d=document.createElement("div");d.classNam
   if(k==="description")html+=`<label>${t("Description")}</label><textarea data-k="text" style="min-height:120px">${esc(v.text||"")}</textarea>`;
   if(cat==="personality"&&k==="card")html+=personalityForm(v);
   if(cat==="identity_weights")html+=weightsForm(v);
+  if(cat==="voice"&&(k==="samples"||k==="embedding")&&realVoiceNoScope(ownerV(cat,vid)))html+=`<p class="hint voiceconsent" data-voiceconsent>⚠ ${esc((x=>x.charAt(0).toUpperCase()+x.slice(1))(t("voix d'une personne réelle sans la portée de consentement « synthèse vocale » (voice-synthesis) — le fichier reste possible, mais un outil qui respecte le format ne doit pas synthétiser cette voix tant que cette portée manque.")))}</p>`;   /* decision n° 16: the Checks' line, the same words, where the voice is added */
   if(cat==="voice"&&k==="samples")html+=voiceForm(vid,v,true);if(cat==="voice"&&k==="described")html+=voiceForm(vid,v,false);if(cat==="voice"&&(k==="embedding"||v.engines?.length))html+=enginesForm(vid,v);
   if(cat==="volume3d"&&k==="daz")html+=dazForm(vid,v);
   if(cat==="volume3d"&&k!=="other"&&k!=="daz")html+=`<div class="row">${field("Fichier",`<span class="fbtn"><button type="button" class="btn small" data-pick>📂 ${t("Choisir un fichier")}</button><input type="file" data-file="model" accept="${k==="point-cloud"?".spz,.ply,.splat":k==="print"?".3mf,.stl":k==="environment"?".glb,.usdz,.spz,.ply,.splat,.gltf,.obj":".vrm,.glb,.usdz,.gltf,.obj,.fbx"}" hidden></span>`)}${k==="mesh"?field("Rig",sel('data-k="rig"',["VRMC_vrm-1.0","unity-humanoid","mixamo","ue-mannequin","metahuman","smplx-1.1","anny-104","anny-163","mhr","custom"].map(r=>[r,r]),v.rig||"VRMC_vrm-1.0")):""}${k==="face-mesh"?field("Topologie",sel('data-k="topology"',["FLAME-2023","MediaPipe-468","ARKit","ICT-FaceKit","MetaHuman","custom"].map(r=>[r,r]),v.topology||"custom"))+field("Blendshapes",sel('data-k="blendshapes"',["ARKit-52","UnifiedExpressions-1.0","VRM-presets","none"].map(r=>[r,r]),v.blendshapes||"none")):""}</div><div class="hint">${v.path?t("fichier :")+" "+v.path:""}</div>`;
@@ -5001,7 +5023,7 @@ function buildFailed(e,sel){const m=t("échec")+" : "+((e&&e.message)||String(e)
 function runChecks(){S._checked=true;const issues=[];const push=(sev,msg,code)=>issues.push(code?{sev,msg,code}:{sev,msg});castChecks(push);cycleChecks(push);if(!Object.keys(S.presets||{}).length)push("error",t("Aucun preset : le fichier n'aurait aucune façon de présenter le personnage — ajoutez un preset à l'étape Presets."),"no-preset");else if(!S.presets[S.defaultPreset])push("error",t("Le preset par défaut n'existe pas — choisissez-en un à l'étape Presets."),"no-default-preset");   /* M1 (lot 15) */missingLines(push);uncitedLines(push);for(const p_ of (S._pathFixed||[]).length?unrepairedPaths():[])push("error",t("Ce fichier ne peut pas être réparé automatiquement : le chemin « {p} » est encore cité ; corrigez ou retirez l'élément qui le cite.").replace("{p}",p_),"path-unrepaired");for(const [o,n] of S._pathFixed||[])push("minor",t("Chemin non conforme au format (« {o} ») : le fichier est écrit « {n} » à la reconstruction.").replace("{o}",o).replace("{n}",n),"path-fixed");ageRangeChecks(push);unreadableAgeLines(push);ipMergeLines(push);{const fcid=$("#c_identity")?.value||S.defaultIdentity;for(const [iid,I] of Object.entries(S.identities||{}))if(iid!==fcid&&I.consent&&typeof I.consent==="object")push("major",`${I.name||iid} : ${t("le consentement écrit sur ce personnage n'est pas repris à la reconstruction : le builder n'en garde qu'un, celui de l'étape Droits (« Identité concernée »).")}`,"consent-not-kept")}   /* C1 (r32): never a silent loss */
   /* D3 (r32): the twin of cof validate's warning « real person — voice.v1 need(s) consent scope 'voice-synthesis' » — a voice element of kind
      samples or embedding owned by a character written as real (fictional: false) whose consent, as the build writes it, lacks the scope */
-  {const fcid=$("#c_identity")?.value||S.defaultIdentity;for(const [iid,I] of Object.entries(S.identities||{})){if(I.fictional!==false)continue;const scope=$("#c_real")?.value==="yes"&&fcid===iid?[...$("#c_scope").selectedOptions].map(o=>o.value):[];if(scope.includes("voice-synthesis"))continue;
+  {for(const [iid,I] of Object.entries(S.identities||{})){if(!realVoiceNoScope(iid))continue;
     const vs=Object.keys(S.elements.voice?.variants||{}).filter(vid=>{const k=(resolveVariant("voice",vid)||{}).kind;return (k==="samples"||k==="embedding")&&ownerV("voice",vid)===iid}).map(vid=>"voice."+vid);   /* one line per character, its first three voices, as the CLI */
     if(vs.length)push("major",`${vs.slice(0,3).join(", ")}${vs.length>3?"…":""} : ${t("voix d'une personne réelle sans la portée de consentement « synthèse vocale » (voice-synthesis) — le fichier reste possible, mais un outil qui respecte le format ne doit pas synthétiser cette voix tant que cette portée manque.")}`,"voice-consent-scope")}}for(const [iid,I] of Object.entries(S.identities||{}))if(I._fictionalUnreadable)push("error",`${I.name||iid} : ${t("« Fictif ? » illisible dans le fichier (« {v} ») : lu comme une personne réelle. Choisissez la réponse à l'étape Personnage.").replace("{v}",()=>I._fictionalUnreadable)}`,"fictional-unreadable");{const seen=new Set();const chk=(p_)=>{if(typeof p_!=="string"||!p_||seen.has(p_))return;seen.add(p_);if(!COF_PATH.test(p_))push("error",t("Chemin refusé par le format : « {p} » — retirez ce fichier ou ajoutez-le de nouveau (son nom sera nettoyé).").replace("{p}",p_),"path-refused")};for(const a_ of S.assets||[]){if(a_.uri)continue;chk(archivePath(a_));chk(a_.transcript)}for(const m_ of Object.values(S.memories||{}))for(const x of m_.media||[])chk(x.path);for(const m_ of Object.values(S.psyche||{}))for(const x of m_.media||[])chk(x.path);for(const k of S.passthrough.files.keys())chk(k)}   /* L2 (lot 15): what the self-check would refuse at the end, said at step 7 when the builder can know it */for(const [iid,I] of Object.entries(S.identities||{})){const g=(I.given_name||"").trim(),n=(I.name||"").trim();if(g&&n&&!n.toLowerCase().includes(g.toLowerCase()))push("minor",`${t("Identité")} ${iid} : ${t("le prénom « {g} » n'apparaît pas dans le nom « {n} » — corrigez « Prénom » ou le nom affiché.").replace("{g}",g).replace("{n}",n)}`,"given-name")}   /* E2 (lot 15): the CLI's warning (cast.py), mirrored */for(const g of S._mergedAssets||[])if(!(S._zipDups||[]).some(([m])=>m===g.path))push("minor",t("Deux entrées du manifeste désignaient le même fichier « {p} » : elles sont réunies.").replace("{p}",g.path),"assets-merged");   /* E3 (lot 15): the silent merge said (when the member is written several times, the B6 line already says it) */for(const I of Object.values(S.identities||{}))if(I&&I.ip==="original"&&String(I.franchise||"").trim())push("major",fill(t("« {n} » est déclaré original, mais une œuvre est indiquée (« {f} ») : le fichier sera donc déclaré « non original ». Pour le garder original, retirez l'œuvre dans Identité."),{n:iso(I.name||""),f:iso(String(I.franchise).trim())}),"ip-conflict");   /* A3 (lot 15); D13 = B (owner, 22 Nov.): every character, named, « major » (never an error) — the build writes it « not original » (cardOriginal) */for(const [m,c] of S._zipDups||[])push("minor",t("Ce fichier n'est pas conforme : le membre « {m} » y figure {n} fois. Seule la dernière copie est lue. Reconstruisez-le pour le réparer.").replace("{m}",m).replace("{n}",c));   /* B6 */
   dupImageLines(push);   /* DUP (r32B) */

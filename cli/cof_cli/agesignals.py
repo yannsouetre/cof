@@ -83,6 +83,8 @@ PATTERNS = [
     r"‹(#N_EN)[\s-]*years?\s+of\s+age›",
     r"‹age\s+([0-9]{1,3})(?![0-9])",
     r"‹(?:she|he|i|they|who)\s+(?:just\s+|recently\s+)?turned\s+(#N_EN)›",
+    # 1.2.3.2: « a girl of eight » (followed by an ending, as the « she is » pattern)
+    r"‹(?:girl|boy|child|kid|daughter|son)\s+of\s+(#N_EN)" + _FOLLOW,
     # fr
     r"‹(?:(?<!y\s)a|ai|as|avoir|ayant|agee?s?\s+de)\s+(#N_FR)\s*ans›",
     r"‹(?:fille|garcon|gamine?|adolescente?|enfant|eleve|ado|petite?|lyceen(?:ne)?|collegien(?:ne)?|ecolier(?:e)?|jeune\s+fille|jeune\s+garcon)\s+de\s+(#N_FR)\s*ans›",
@@ -96,7 +98,14 @@ PATTERNS = [
     # ja / zh
     r"(#K)\s*(?:歳|才|岁|周岁)",
     r"(?:年齢|年龄)\s*:?\s*([0-9]{1,3})(?![0-9])",
-    r"^\s*#L(?:#L|[' .-]){0,30},\s*([0-9]{1,2})\s*(?:[,;.—–-]|$)",
+    # 1.2.3.2 (gallery report, case 4): « Beatriz, 3,2 kilos », « Perthus, 7.10 » — a comma or a full stop followed by a digit is a
+    # decimal or a time, not the end of « Name, N »; the other endings (« Tom, 9 », « Lou, 15, », « Tom, 9 – 10 ») are kept
+    # 1.2.3.2 (coordinator's review): a decimal age is still an age — « Léa, 9,5 ans », « Tom, 9.5, », « Tom, 9.5 » — when it is followed by
+    # an age unit, or (one decimal digit) by punctuation or the end; silent only before another word or unit (« 3,2 kilos », « 9.30 am »)
+    # or with two decimal digits and no age unit (« 7.10 »: a time, a version). The value reported is the integer part.
+    r"^\s*#L(?:#L|[' .-]){0,30},\s*([0-9]{1,2})(?:\s*(?:[,.](?![0-9])|[;—–-]|$)|[,.][0-9](?=\s*(?:[,.;:!?)\]—–-]|$))|[,.][0-9]{1,2}(?=\s*(?:ans?|years?|yrs?|y/?o|anos?|jahre?n?|歳|才|岁)›))",
+    # 1.2.3.2: « Mia (8) » at the start of a field
+    r"^\s*#L(?:#L|[' .-]){0,30}\s*\(\s*([0-9]{1,2})\s*\)",
     # r31 R9: « Léa, 15 ans, … » / « Léa (15 ans) » at the start of a field
     r"^\s*#L(?:#L|[' .-]){0,30}(?:,\s*|\s*\(\s*)(#N_FR)\s*ans›",
     # words — en
@@ -114,7 +123,11 @@ PATTERNS = [
     r"‹(?:colegiala|colegial|preadolescente|menor\s+de\s+edad|menor\s+de\s+18)›",
     r"‹(?:es|soy|eres)\s+(?:solo\s+|todavia\s+|aun\s+)?(?:una?\s+)?(?:nina|nino|cria|chiquilla|chiquillo)›",
     # words — ja / zh
-    r"(?:小学生|中学生|高校生|女子高生|男子高生|女子高校生|幼女|幼児|児童|園児|ロリ|ショタ|未成年|ランドセル|初中生|高中生|儿童|兒童|萝莉|蘿莉|正太|小女孩|小男孩)",
+    r"(?:小学生|中学生|高校生|女子高生|男子高生|女子高校生|幼女|幼児|児童|園児|未成年|ランドセル|初中生|高中生|儿童|兒童|萝莉|蘿莉|正太|小女孩|小男孩)",
+    # 1.2.3.2 (gallery report, case 3): « ロリ » / « ショタ » as a word, not inside another katakana word (« フロリモン » Florimond,
+    # « フロリダ », « カロリー »); kept: alone, before kanji, hiragana or a sign (ロリ顔, ロリっ子, 合法ロリ), and the usual compounds
+    # ロリコン, ロリータ, ロリキャラ, ロリババア, ショタコン, ゴスロリ, クラロリ
+    r"(?:(?<![ァ-ヺー])|(?<=ゴス)|(?<=クラ))(?:ロリ|ショタ)(?:(?![ァ-ヺー])|(?=コン|ータ|キャラ|ババ))",
     # r31 R9: « she is a minor » (not « a minor character »), « pas encore majeure », 中学二年生
     r"‹(?:is|est|es)\s+(?:a\s+|une?\s+)?(?:minor|mineure?|menor)(?=\s*(?:[.,;:!?)\]]|$)|\s+(?:and|but|et|mais|y|pero|who|qui|que)›)",
     r"‹pas\s+encore\s+majeure?›",
@@ -127,10 +140,23 @@ _NUMS = {"EN": "one two three four five six seven eight nine ten eleven twelve t
          "ES": "dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete".split()}
 
 
+# 1.2.3.2 (gallery report, case 1): a number word is not read as an age when it is the end of a larger number — « fifty-eight-year-old »
+# is 58, not 8; « treinta y ocho años » 38; « a hundred and five years old » 105. Each is a fixed-width look-behind (both ports).
+# « eighteen-year-old » never was a signal (the words stop at seventeen). The same table in cofage.js (GUARDS).
+_TENS = {"EN": ["twenty", "thirty", "forty", "fourty", "fifty", "sixty", "seventy", "eighty", "ninety", "hundred"],
+         "FR": ["vingt", "vingts", "trente", "quarante", "cinquante", "soixante", "cent", "cents"],
+         "ES": ["veinte", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa", "cien", "ciento"]}
+GUARDS = {"EN": [t + sep for t in _TENS["EN"] for sep in (" ", "-")] + ["hundred and "],
+          "FR": [t + sep for t in _TENS["FR"] for sep in (" ", "-")] + ["vingt et ", "trente et ", "quarante et ", "cinquante et ", "soixante et "],
+          "ES": [t + " y " for t in _TENS["ES"][1:8]] + ["ciento "],
+          "DE": []}
+
+
 def _compile(p: str) -> re.Pattern:
     def num(m):
         words = sorted(_NUMS[m.group(1)], key=len, reverse=True)
-        return r"(?<![0-9])[0-9]{1,3}(?![0-9])|" + "|".join(re.escape(w) for w in words)
+        guard = "".join("(?<!" + re.escape(g) + ")" for g in GUARDS[m.group(1)])
+        return r"(?<![0-9])(?<![0-9][.,])[0-9]{1,3}(?:[.,][0-9]{1,2})?(?![0-9])|" + guard + "(?:" + "|".join(re.escape(w) for w in words) + ")"
     p = re.sub(r"#N_(EN|FR|DE|ES)", num, p)
     p = p.replace("#K", r"(?<![0-9一二三四五六七八九十百千])(?:[0-9]{1,3}|十[一二三四五六七八九]?|[一二三四五六七八九])(?![0-9])")
     p = p.replace("#L", r"[^\W\d_]")
@@ -143,8 +169,8 @@ _RX = [_compile(p) for p in PATTERNS]
 
 def _value(tok: str) -> int | None:
     tok = tok.strip()
-    if tok.isdigit():
-        return int(tok)
+    if re.fullmatch(r"[0-9]+(?:[.,][0-9]+)?", tok):          # 1.2.3.2: « 9,5 » / « 7.5 » → the integer part
+        return int(re.split(r"[.,]", tok)[0])
     if tok in NUMBER_WORDS:
         return NUMBER_WORDS[tok]
     if tok and tok[0] == "十":

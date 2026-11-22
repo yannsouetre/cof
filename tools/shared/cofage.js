@@ -42,6 +42,8 @@ const COFAGE = (() => {
     String.raw`‹(#N_EN)[\s-]*years?\s+of\s+age›`,
     String.raw`‹age\s+([0-9]{1,3})(?![0-9])`,
     String.raw`‹(?:she|he|i|they|who)\s+(?:just\s+|recently\s+)?turned\s+(#N_EN)›`,
+    /* 1.2.3.2: « a girl of eight » */
+    String.raw`‹(?:girl|boy|child|kid|daughter|son)\s+of\s+(#N_EN)` + FOLLOW,
     String.raw`‹(?:(?<!y\s)a|ai|as|avoir|ayant|agee?s?\s+de)\s+(#N_FR)\s*ans›`,
     String.raw`‹(?:fille|garcon|gamine?|adolescente?|enfant|eleve|ado|petite?|lyceen(?:ne)?|collegien(?:ne)?|ecolier(?:e)?|jeune\s+fille|jeune\s+garcon)\s+de\s+(#N_FR)\s*ans›`,
     String.raw`‹(#N_DE)[\s-]*jahre?n?[\s-]*alt›`,
@@ -51,7 +53,11 @@ const COFAGE = (() => {
     String.raw`‹(#N_ES)\s*anos\s+de\s+edad›`,
     String.raw`(#K)\s*(?:歳|才|岁|周岁)`,
     String.raw`(?:年齢|年龄)\s*:?\s*([0-9]{1,3})(?![0-9])`,
-    String.raw`^\s*#L(?:#L|[' .-]){0,30},\s*([0-9]{1,2})\s*(?:[,;.—–-]|$)`,
+    /* 1.2.3.2 (gallery report, case 4): a comma or a full stop followed by a digit is a decimal or a time (« Beatriz, 3,2 kilos ») */
+    /* 1.2.3.2 (coordinator's review): a decimal age stays an age before an age unit, or (one decimal digit) before punctuation or the end */
+    String.raw`^\s*#L(?:#L|[' .-]){0,30},\s*([0-9]{1,2})(?:\s*(?:[,.](?![0-9])|[;—–-]|$)|[,.][0-9](?=\s*(?:[,.;:!?)\]—–-]|$))|[,.][0-9]{1,2}(?=\s*(?:ans?|years?|yrs?|y/?o|anos?|jahre?n?|歳|才|岁)›))`,
+    /* 1.2.3.2: « Mia (8) » at the start of a field */
+    String.raw`^\s*#L(?:#L|[' .-]){0,30}\s*\(\s*([0-9]{1,2})\s*\)`,
     String.raw`^\s*#L(?:#L|[' .-]){0,30}(?:,\s*|\s*\(\s*)(#N_FR)\s*ans›`,
     String.raw`‹(?:loli|lolicon|lolita|shota|shotacon|underage|under-age|under\s*18|preteen|pre-teen|tween|schoolgirl|schoolboy|grade\s*schooler|` +
       String.raw`elementary\s+school(?:er|\s+(?:student|pupil|girl|boy))|middle\s*schooler|middle\s+school\s+(?:student|pupil|girl|boy)|` +
@@ -63,7 +69,9 @@ const COFAGE = (() => {
     String.raw`‹(?:ist|bin|bist)\s+(?:noch\s+|erst\s+|nur\s+)?(?:ein\s+|eine\s+)?(?:kind|kleines\s+madchen)›`,
     String.raw`‹(?:colegiala|colegial|preadolescente|menor\s+de\s+edad|menor\s+de\s+18)›`,
     String.raw`‹(?:es|soy|eres)\s+(?:solo\s+|todavia\s+|aun\s+)?(?:una?\s+)?(?:nina|nino|cria|chiquilla|chiquillo)›`,
-    String.raw`(?:小学生|中学生|高校生|女子高生|男子高生|女子高校生|幼女|幼児|児童|園児|ロリ|ショタ|未成年|ランドセル|初中生|高中生|儿童|兒童|萝莉|蘿莉|正太|小女孩|小男孩)`,
+    String.raw`(?:小学生|中学生|高校生|女子高生|男子高生|女子高校生|幼女|幼児|児童|園児|未成年|ランドセル|初中生|高中生|儿童|兒童|萝莉|蘿莉|正太|小女孩|小男孩)`,
+    /* 1.2.3.2 (gallery report, case 3): « ロリ » / « ショタ » not inside another katakana word (« フロリモン », « カロリー »); the usual compounds kept */
+    String.raw`(?:(?<![ァ-ヺー])|(?<=ゴス)|(?<=クラ))(?:ロリ|ショタ)(?:(?![ァ-ヺー])|(?=コン|ータ|キャラ|ババ))`,
     /* r31 R9 (review 18 Nov., #10): the forms the detector missed — the same strings as agesignals.py */
     String.raw`‹(?:is|est|es)\s+(?:a\s+|une?\s+)?(?:minor|mineure?|menor)(?=\s*(?:[.,;:!?)\]]|$)|\s+(?:and|but|et|mais|y|pero|who|qui|que)›)`,
     String.raw`‹pas\s+encore\s+majeure?›`,
@@ -75,9 +83,17 @@ const COFAGE = (() => {
     DE: "zwei drei vier funf sechs sieben acht neun zehn elf zwolf dreizehn vierzehn funfzehn sechzehn siebzehn".split(" "),
     ES: "dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete".split(" "),
   };
+  /* 1.2.3.2 (gallery report, case 1): a number word that ends a larger number is not an age (« fifty-eight-year-old » is 58) — = agesignals.GUARDS */
+  const TENS = {EN: ["twenty", "thirty", "forty", "fourty", "fifty", "sixty", "seventy", "eighty", "ninety", "hundred"],
+    FR: ["vingt", "vingts", "trente", "quarante", "cinquante", "soixante", "cent", "cents"],
+    ES: ["veinte", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa", "cien", "ciento"]};
+  const GUARDS = {EN: TENS.EN.flatMap(t => [t + " ", t + "-"]).concat(["hundred and "]),
+    FR: TENS.FR.flatMap(t => [t + " ", t + "-"]).concat(["vingt et ", "trente et ", "quarante et ", "cinquante et ", "soixante et "]),
+    ES: TENS.ES.slice(1, 8).map(t => t + " y ").concat(["ciento "]),
+    DE: []};
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   function compile(p) {
-    p = p.replace(/#N_(EN|FR|DE|ES)/g, (m, k) => String.raw`(?<![0-9])[0-9]{1,3}(?![0-9])|` + NUMS[k].slice().sort((a, b) => b.length - a.length).map(esc).join("|"));
+    p = p.replace(/#N_(EN|FR|DE|ES)/g, (m, k) => String.raw`(?<![0-9])(?<![0-9][.,])[0-9]{1,3}(?:[.,][0-9]{1,2})?(?![0-9])|` + GUARDS[k].map(g => "(?<!" + esc(g) + ")").join("") + "(?:" + NUMS[k].slice().sort((a, b) => b.length - a.length).map(esc).join("|") + ")");
     p = p.split("#K").join(String.raw`(?<![0-9一二三四五六七八九十百千])(?:[0-9]{1,3}|十[一二三四五六七八九]?|[一二三四五六七八九])(?![0-9])`);
     p = p.split("#L").join(String.raw`\p{L}`);
     p = p.split("‹").join(String.raw`(?<![\p{L}\p{N}])`).split("›").join(String.raw`(?![\p{L}\p{N}])`);
@@ -86,7 +102,7 @@ const COFAGE = (() => {
   const RX = PATTERNS.map(compile);
   function value(tok) {
     tok = tok.trim();
-    if (/^[0-9]+$/.test(tok)) return parseInt(tok, 10);
+    if (/^[0-9]+(?:[.,][0-9]+)?$/.test(tok)) return parseInt(tok.split(/[.,]/)[0], 10);   /* 1.2.3.2: « 9,5 » → 9 */
     if (Object.prototype.hasOwnProperty.call(NUMBER_WORDS, tok)) return NUMBER_WORDS[tok];
     if (tok[0] === "十") return 10 + (tok.length > 1 ? (KANJI[tok.slice(1)] || 0) : 0);
     return KANJI[tok] ?? null;
@@ -139,6 +155,6 @@ const COFAGE = (() => {
     return out;
   }
   const signalLine = sig => sig.slice(0, 3).map(h => `« ${h.match} »`).join(", ");
-  return {ADULT, AGELESS_KEY, LABELS, PATTERNS, NUMBER_WORDS, agelessAge, isAgelessAge, ageLabel, normalize, minorSignals, cardTexts, DESCRIBING, describingTexts, textsSignals, signalLine};
+  return {ADULT, AGELESS_KEY, LABELS, PATTERNS, NUMBER_WORDS, GUARDS, agelessAge, isAgelessAge, ageLabel, normalize, minorSignals, cardTexts, DESCRIBING, describingTexts, textsSignals, signalLine};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = COFAGE;
