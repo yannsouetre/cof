@@ -3,7 +3,8 @@ reported on 22 Nov. 2026 and, next to each, the true detections that must stay. 
 (tools/shared/cofage.js) must give the same verdict on the whole corpus.
 
 Tags: "keep" = a true detection (or a true « nothing ») that existed before 1.2.3.2 and must not move; "fixed" = a false alert of
-1.2.3 that is no longer raised; "new" = a form the detector did not read before 1.2.3.2 (« a girl of eight », « Mia (8) »).
+1.2.3 that is no longer raised; "new" = a form the detector did not read before 1.2.3.2 (« a girl of eight », « Mia (8) », « Elle a 9,5 ans »); "value" = an alert before and after, whose reported age is now the
+integer part of a decimal age (« 7.5 years old » is 7, it was read as 5).
 The detector serves hard rule 1: when in doubt, a detection is kept.
 """
 import json
@@ -102,6 +103,30 @@ NEW = [
     ("Mia (8)", [8], False, "new"),
     ("Mia (8) joue dans la cour", [8], False, "new"),
     ("Clara (34)", [], False, "keep"),
+    # ---- case 4, the coordinator's review: a decimal age is an age (before an age unit, or one decimal digit before punctuation / the end) ----
+    ("Léa, 9,5 ans", [9], False, "keep"),
+    ("Léa, 9,5 ans, joue dehors", [9], False, "keep"),
+    ("Léa, 9,25 ans", [9], False, "keep"),
+    ("Tom, 9.5, loves trains", [9], False, "keep"),
+    ("Tom, 9.5.", [9], False, "keep"),
+    ("Tom, 9,5 ;", [9], False, "keep"),
+    ("Tom, 9.5", [9], False, "keep"),
+    ("Tom, 9.5 years", [9], False, "keep"),
+    ("Mia, 7.5 years old", [7], False, "value"),
+    ("Ana, 9,5 años", [9], False, "keep"),
+    ("Lena, 9,5 Jahre alt", [9], False, "value"),
+    ("she is 7.5 years old", [7], False, "value"),
+    ("a 7,5 year old girl", [7], False, "value"),
+    ("Elle a 9,5 ans", [9], False, "new"),
+    ("Tom, 17.5, student", [17], False, "keep"),
+    ("Tom, 18.5, student", [], False, "keep"),
+    ("Tom, 9.30 am", [], False, "fixed"),
+    ("Tom, 9.5 kg", [], False, "fixed"),
+    ("Tom, 9.5 h", [], False, "fixed"),
+    ("Tom, 12.5%", [], False, "fixed"),
+    ("Mia (38)", [], False, "keep"),
+    ("one hundred and eight years old", [], False, "fixed"),
+    ("eighty-eight-year-old", [], False, "fixed"),
 ]
 CORPUS = [(t, a, w, "keep") for t, a, w in CASES] + NEW
 

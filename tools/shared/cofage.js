@@ -54,7 +54,8 @@ const COFAGE = (() => {
     String.raw`(#K)\s*(?:歳|才|岁|周岁)`,
     String.raw`(?:年齢|年龄)\s*:?\s*([0-9]{1,3})(?![0-9])`,
     /* 1.2.3.2 (gallery report, case 4): a comma or a full stop followed by a digit is a decimal or a time (« Beatriz, 3,2 kilos ») */
-    String.raw`^\s*#L(?:#L|[' .-]){0,30},\s*([0-9]{1,2})\s*(?:[,.](?![0-9])|[;—–-]|$)`,
+    /* 1.2.3.2 (coordinator's review): a decimal age stays an age before an age unit, or (one decimal digit) before punctuation or the end */
+    String.raw`^\s*#L(?:#L|[' .-]){0,30},\s*([0-9]{1,2})(?:\s*(?:[,.](?![0-9])|[;—–-]|$)|[,.][0-9](?=\s*(?:[,.;:!?)\]—–-]|$))|[,.][0-9]{1,2}(?=\s*(?:ans?|years?|yrs?|y/?o|anos?|jahre?n?|歳|才|岁)›))`,
     /* 1.2.3.2: « Mia (8) » at the start of a field */
     String.raw`^\s*#L(?:#L|[' .-]){0,30}\s*\(\s*([0-9]{1,2})\s*\)`,
     String.raw`^\s*#L(?:#L|[' .-]){0,30}(?:,\s*|\s*\(\s*)(#N_FR)\s*ans›`,
@@ -92,7 +93,7 @@ const COFAGE = (() => {
     DE: []};
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   function compile(p) {
-    p = p.replace(/#N_(EN|FR|DE|ES)/g, (m, k) => String.raw`(?<![0-9])[0-9]{1,3}(?![0-9])|` + GUARDS[k].map(g => "(?<!" + esc(g) + ")").join("") + "(?:" + NUMS[k].slice().sort((a, b) => b.length - a.length).map(esc).join("|") + ")");
+    p = p.replace(/#N_(EN|FR|DE|ES)/g, (m, k) => String.raw`(?<![0-9])(?<![0-9][.,])[0-9]{1,3}(?:[.,][0-9]{1,2})?(?![0-9])|` + GUARDS[k].map(g => "(?<!" + esc(g) + ")").join("") + "(?:" + NUMS[k].slice().sort((a, b) => b.length - a.length).map(esc).join("|") + ")");
     p = p.split("#K").join(String.raw`(?<![0-9一二三四五六七八九十百千])(?:[0-9]{1,3}|十[一二三四五六七八九]?|[一二三四五六七八九])(?![0-9])`);
     p = p.split("#L").join(String.raw`\p{L}`);
     p = p.split("‹").join(String.raw`(?<![\p{L}\p{N}])`).split("›").join(String.raw`(?![\p{L}\p{N}])`);
@@ -101,7 +102,7 @@ const COFAGE = (() => {
   const RX = PATTERNS.map(compile);
   function value(tok) {
     tok = tok.trim();
-    if (/^[0-9]+$/.test(tok)) return parseInt(tok, 10);
+    if (/^[0-9]+(?:[.,][0-9]+)?$/.test(tok)) return parseInt(tok.split(/[.,]/)[0], 10);   /* 1.2.3.2: « 9,5 » → 9 */
     if (Object.prototype.hasOwnProperty.call(NUMBER_WORDS, tok)) return NUMBER_WORDS[tok];
     if (tok[0] === "十") return 10 + (tok.length > 1 ? (KANJI[tok.slice(1)] || 0) : 0);
     return KANJI[tok] ?? null;

@@ -100,7 +100,10 @@ PATTERNS = [
     r"(?:年齢|年龄)\s*:?\s*([0-9]{1,3})(?![0-9])",
     # 1.2.3.2 (gallery report, case 4): « Beatriz, 3,2 kilos », « Perthus, 7.10 » — a comma or a full stop followed by a digit is a
     # decimal or a time, not the end of « Name, N »; the other endings (« Tom, 9 », « Lou, 15, », « Tom, 9 – 10 ») are kept
-    r"^\s*#L(?:#L|[' .-]){0,30},\s*([0-9]{1,2})\s*(?:[,.](?![0-9])|[;—–-]|$)",
+    # 1.2.3.2 (coordinator's review): a decimal age is still an age — « Léa, 9,5 ans », « Tom, 9.5, », « Tom, 9.5 » — when it is followed by
+    # an age unit, or (one decimal digit) by punctuation or the end; silent only before another word or unit (« 3,2 kilos », « 9.30 am »)
+    # or with two decimal digits and no age unit (« 7.10 »: a time, a version). The value reported is the integer part.
+    r"^\s*#L(?:#L|[' .-]){0,30},\s*([0-9]{1,2})(?:\s*(?:[,.](?![0-9])|[;—–-]|$)|[,.][0-9](?=\s*(?:[,.;:!?)\]—–-]|$))|[,.][0-9]{1,2}(?=\s*(?:ans?|years?|yrs?|y/?o|anos?|jahre?n?|歳|才|岁)›))",
     # 1.2.3.2: « Mia (8) » at the start of a field
     r"^\s*#L(?:#L|[' .-]){0,30}\s*\(\s*([0-9]{1,2})\s*\)",
     # r31 R9: « Léa, 15 ans, … » / « Léa (15 ans) » at the start of a field
@@ -153,7 +156,7 @@ def _compile(p: str) -> re.Pattern:
     def num(m):
         words = sorted(_NUMS[m.group(1)], key=len, reverse=True)
         guard = "".join("(?<!" + re.escape(g) + ")" for g in GUARDS[m.group(1)])
-        return r"(?<![0-9])[0-9]{1,3}(?![0-9])|" + guard + "(?:" + "|".join(re.escape(w) for w in words) + ")"
+        return r"(?<![0-9])(?<![0-9][.,])[0-9]{1,3}(?:[.,][0-9]{1,2})?(?![0-9])|" + guard + "(?:" + "|".join(re.escape(w) for w in words) + ")"
     p = re.sub(r"#N_(EN|FR|DE|ES)", num, p)
     p = p.replace("#K", r"(?<![0-9一二三四五六七八九十百千])(?:[0-9]{1,3}|十[一二三四五六七八九]?|[一二三四五六七八九])(?![0-9])")
     p = p.replace("#L", r"[^\W\d_]")
@@ -166,8 +169,8 @@ _RX = [_compile(p) for p in PATTERNS]
 
 def _value(tok: str) -> int | None:
     tok = tok.strip()
-    if tok.isdigit():
-        return int(tok)
+    if re.fullmatch(r"[0-9]+(?:[.,][0-9]+)?", tok):          # 1.2.3.2: « 9,5 » / « 7.5 » → the integer part
+        return int(re.split(r"[.,]", tok)[0])
     if tok in NUMBER_WORDS:
         return NUMBER_WORDS[tok]
     if tok and tok[0] == "十":
