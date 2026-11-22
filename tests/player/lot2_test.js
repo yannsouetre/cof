@@ -9,6 +9,9 @@
  *        still resumed; an adult preset is unchanged.
  *   P26  a preset the builder named « Défaut » (its name in every language) is shown in the interface's language; an author's
  *        own name stays as written.
+ *   E18  an adult preset whose character has intimate or nude pictures (never shown by the player) says how many in the notes
+ *        (fixture: tests/fixtures/hardrules/f03, zipped as is, and a copy without its 15-year preset); a minor preset and a file
+ *        without such pictures say nothing of the kind.
  * The example file is read from viewer/samples (never written); derived copies and transcripts go to the work dir.
  */
 "use strict";
@@ -44,6 +47,17 @@ with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as o:
     for k, d in files.items(): o.writestr(k, d)
 `;
 const derive = (src, name, code) => { const f = path.join(WORK, name + ".cof"); const r = spawnSync("python3", ["-c", DERIVE, src, f, code], { encoding: "utf-8" }); assert.strictEqual(r.status, 0, r.stderr); return f; };
+const ZIP = `
+import os, sys, zipfile
+src, dst = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(dst, "w") as z:
+    z.writestr(zipfile.ZipInfo("mimetype"), "application/vnd.cof.character+zip", compress_type=zipfile.ZIP_STORED)
+    for d, _, fs in sorted(os.walk(src)):
+        for f in sorted(fs):
+            rel = os.path.relpath(os.path.join(d, f), src).replace(os.sep, "/")
+            if rel != "mimetype": z.write(os.path.join(d, f), rel)
+`;
+const zipFixture = (name) => { const f = path.join(WORK, name + ".cof"); const r = spawnSync("python3", ["-c", ZIP, path.join(ROOT, "tests", "fixtures", "hardrules", name), f], { encoding: "utf-8" }); assert.strictEqual(r.status, 0, r.stderr); return f; };
 const transcript = (name, preset, userText) => {
   const f = path.join(WORK, name + ".transcript.md");
   fs.writeFileSync(f, `---\ncof_transcript: 1\nsource: cof-player\npresets: ["${preset}"]\nuser_persona: You\n---\n\n## 1 · Clara Mercier · 2026-11-01T10:00:00Z\n> Hello.\n\n## 2 · You · 2026-11-01T10:01:00Z\n> ${userText}\n\n## 3 · Clara Mercier · 2026-11-01T10:02:00Z\n> Let us talk about something else.\n`);
@@ -117,6 +131,35 @@ const transcript = (name, preset, userText) => {
     }
     assert.deepStrictEqual(seen, { en: "Default", fr: "Défaut", de: "Standard", es: "Por defecto", ja: "既定", zh: "默认" });
     ok("P26: the preset the builder named « Défaut » reads " + Object.values(seen).join(" / ") + " (en, fr, de, es, ja, zh); « Clara at 65 (EN) » stays as written");
+  }
+
+  // ==== E18: an adult preset says that the character's intimate pictures exist (the player never shows them) =====================
+  {
+    const f03 = zipFixture("f03-shared-asset-intimate-adult-face15");
+    const adultOnly = derive(f03, "f03-adult-only", `del m["presets"]["jeune"]; del m["elements"]["appearance"]["variants"]["face"]; m["default_preset"] = "adulte"`);
+    const notes = (page) => page.evaluate(() => window.__player.P.gate.notes.map(x => x.text));
+    let page = await newPage(); await open(page, adultOnly);
+    let nt = await notes(page);
+    assert.ok(await page.evaluate(() => window.__player.P.gate.adult), "the preset is adult");
+    assert.ok(nt.includes("This file holds 1 intimate picture of the character, which the player never shows."), JSON.stringify(nt));
+    assert.ok(/intimate picture/.test(await page.evaluate(() => document.querySelector("#notesPop").textContent + document.querySelector("#msgs").textContent)), "said in the notes, on the page");
+    await page.ctx.close();
+    page = await newPage({ lang: "fr" }); await open(page, adultOnly);
+    nt = await notes(page);
+    assert.ok(nt.includes("Ce fichier contient 1 image intime du personnage, que le player ne montre jamais."), JSON.stringify(nt));
+    await page.ctx.close();
+    ok("E18: an adult preset with an intimate picture says « This file holds 1 intimate picture of the character, which the player never shows. » (fr: « Ce fichier contient 1 image intime du personnage, que le player ne montre jamais. »)");
+    page = await newPage(); await open(page, f03);
+    for (const pid of ["adulte", "jeune"]) {
+      await page.selectOption("#selPreset", pid); await page.waitForFunction(p => window.__player.P.pid === p, pid); await page.waitForTimeout(200);
+      const g = await page.evaluate(() => ({ adult: window.__player.P.gate.adult, notes: window.__player.P.gate.notes.map(x => x.text) }));
+      assert.strictEqual(g.notes.some(x => /intimate picture/.test(x)), g.adult, pid + ": " + JSON.stringify(g));
+    }
+    await page.ctx.close();
+    page = await newPage(); await open(page);
+    assert.ok(!(await notes(page)).some(x => /intimate picture/.test(x)), "Clara: nothing of the kind");
+    await page.ctx.close();
+    ok("E18: never in a preset that is not adult (f03, its 15-year preset), never for a file without such pictures (Clara)");
   }
 
   assert.deepStrictEqual(errors, [], "no page error");

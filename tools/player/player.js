@@ -70,7 +70,7 @@ const I18N = { en: {
   err_network: "The provider could not be reached.", err_safety: "Refused by the provider's safety filter.", err_unsupported: "Not supported by this provider.",
   "err_bad-json": "The model did not answer valid JSON.", err_aborted: "Stopped.", err_server: "The provider returned an error.", "err_bad-request": "The request was refused.",
   k_wound: "wound", k_value: "value", k_belief: "belief", k_want: "want", k_need: "need", k_fear: "fear", k_stance: "stance", k_taste: "taste", k_habit: "habit", k_contradiction: "contradiction", k_rule: "rule", k_moment: "moment", k_period: "period",
-  c_core: "core", "c_about-user": "toward you", c_salient: "salient", c_strong: "strong", c_said: "“{w}” said", c_era: "“{w}”: time of life", presetDefaultName: "Default", c_named: "“{w}” in it", c_linked: "linked", c_recent: "recent", c_sampled: "drawn", c_lived: "lived", c_personal: "personal",
+  c_core: "core", "c_about-user": "toward you", c_salient: "salient", c_strong: "strong", c_said: "“{w}” said", c_era: "“{w}”: time of life", presetDefaultName: "Default", intimatePics: "This file holds {n} intimate picture(s) of the character, which the player never shows.", c_named: "“{w}” in it", c_linked: "linked", c_recent: "recent", c_sampled: "drawn", c_lived: "lived", c_personal: "personal",
   x_budget: "budget", x_personal: "personal", x_secret: "secret", x_dangerous: "dangerous", x_explicit: "explicit", "x_after-now": "after her present", "x_not-yet": "not yet", x_ended: "ended",
   x_consent: "consent", "x_contradiction-side": "contradiction", "x_period-cap": "period full", "x_same-event": "same event", "x_derives-from": "other version", "x_inappropriate-minor": "minor", x_unreadable: "unreadable",
   f_pleased: "pleased", f_amused: "amused", f_interested: "interested", f_relaxed: "relaxed", f_affectionate: "affectionate", f_worried: "worried", f_sad: "sad", f_angry: "angry",
@@ -170,7 +170,7 @@ const I18N = { en: {
   err_network: "Le fournisseur est injoignable.", err_safety: "Refusé par le filtre de sécurité du fournisseur.", err_unsupported: "Non pris en charge par ce fournisseur.",
   "err_bad-json": "Le modèle n'a pas répondu en JSON valide.", err_aborted: "Arrêté.", err_server: "Le fournisseur a renvoyé une erreur.", "err_bad-request": "La requête a été refusée.",
   k_wound: "blessure", k_value: "valeur", k_belief: "croyance", k_want: "désir", k_need: "besoin", k_fear: "peur", k_stance: "position", k_taste: "goût", k_habit: "habitude", k_contradiction: "contradiction", k_rule: "règle", k_moment: "moment", k_period: "période",
-  c_core: "noyau", "c_about-user": "envers vous", c_salient: "important", c_strong: "fort", c_said: "« {w} » cité", c_era: "« {w} » : époque de la vie", presetDefaultName: "Défaut", c_named: "« {w} » y figure", c_linked: "lié", c_recent: "récent", c_sampled: "tiré", c_lived: "vécu", c_personal: "personnel",
+  c_core: "noyau", "c_about-user": "envers vous", c_salient: "important", c_strong: "fort", c_said: "« {w} » cité", c_era: "« {w} » : époque de la vie", presetDefaultName: "Défaut", intimatePics: "Ce fichier contient {n} image(s) intime(s) du personnage, que le player ne montre jamais.", c_named: "« {w} » y figure", c_linked: "lié", c_recent: "récent", c_sampled: "tiré", c_lived: "vécu", c_personal: "personnel",
   x_budget: "budget", x_personal: "personnel", x_secret: "secret", x_dangerous: "dangereux", x_explicit: "explicite", "x_after-now": "après son présent", "x_not-yet": "pas encore", x_ended: "terminé",
   x_consent: "consentement", "x_contradiction-side": "contradiction", "x_period-cap": "période pleine", "x_same-event": "même événement", "x_derives-from": "autre version", "x_inappropriate-minor": "mineur", x_unreadable: "illisible",
   f_pleased: "content", f_amused: "amusé", f_interested: "intéressé", f_relaxed: "détendu", f_affectionate: "affectueux", f_worried: "inquiet", f_sad: "triste", f_angry: "fâché",
@@ -262,7 +262,7 @@ const I18N = { en: {
   "err_no-key": "Kein API-Schlüssel: öffnen Sie die Einstellungen und fügen Sie Ihren Schlüssel ein.", "err_bad-key": "Der Anbieter hat den Schlüssel abgelehnt.", err_quota: "Kontingent oder Ratenlimit erreicht.", err_network: "Der Anbieter ist nicht erreichbar.", err_safety: "Vom Sicherheitsfilter des Anbieters abgelehnt.",
   err_unsupported: "Von diesem Anbieter nicht unterstützt.", "err_bad-json": "Das Modell hat kein gültiges JSON geliefert.", err_aborted: "Gestoppt.", err_server: "Der Anbieter meldet einen Fehler.", "err_bad-request": "Die Anfrage wurde abgelehnt.",
   k_wound: "Wunde", k_value: "Wert", k_belief: "Überzeugung", k_want: "Wunsch", k_need: "Bedürfnis", k_fear: "Angst", k_stance: "Haltung", k_taste: "Vorliebe", k_habit: "Gewohnheit", k_contradiction: "Widerspruch", k_rule: "Regel", k_moment: "Moment", k_period: "Zeitraum",
-  c_core: "Kern", "c_about-user": "Ihnen gegenüber", c_salient: "bedeutend", c_strong: "stark", c_said: "„{w}“ erwähnt", c_era: "„{w}“: Lebensabschnitt", presetDefaultName: "Standard", c_named: "„{w}“ kommt darin vor", c_linked: "verknüpft", c_recent: "jüngst", c_sampled: "gezogen", c_lived: "erlebt", c_personal: "persönlich",
+  c_core: "Kern", "c_about-user": "Ihnen gegenüber", c_salient: "bedeutend", c_strong: "stark", c_said: "„{w}“ erwähnt", c_era: "„{w}“: Lebensabschnitt", presetDefaultName: "Standard", intimatePics: "Diese Datei enthält intime Bilder der Figur ({n}): Der Player zeigt sie nie.", c_named: "„{w}“ kommt darin vor", c_linked: "verknüpft", c_recent: "jüngst", c_sampled: "gezogen", c_lived: "erlebt", c_personal: "persönlich",
   x_budget: "Budget", x_personal: "persönlich", x_secret: "geheim", x_dangerous: "gefährlich", x_explicit: "explizit", "x_after-now": "nach ihrer Gegenwart", "x_not-yet": "noch nicht", x_ended: "beendet", x_consent: "Einwilligung", "x_contradiction-side": "Widerspruch", "x_period-cap": "Zeitraum voll", "x_same-event": "gleiches Ereignis", "x_derives-from": "andere Version", "x_inappropriate-minor": "minderjährig", x_unreadable: "unlesbar",
   f_pleased: "zufrieden", f_amused: "amüsiert", f_interested: "interessiert", f_relaxed: "entspannt", f_affectionate: "zärtlich", f_worried: "besorgt", f_sad: "traurig", f_angry: "verärgert",
   mdTitle: "Gespräch mit {name}", mdMeta: "Preset {preset} · {date} · COF Player · Anbieter {provider}",
@@ -353,7 +353,7 @@ const I18N = { en: {
   "err_no-key": "Sin clave de API: abre los ajustes.", "err_bad-key": "El proveedor rechazó la clave.", err_quota: "Cuota o límite alcanzado.", err_network: "No se puede contactar con el proveedor.", err_safety: "Rechazado por el filtro de seguridad del proveedor.",
   err_unsupported: "No compatible con este proveedor.", "err_bad-json": "El modelo no respondió con JSON válido.", err_aborted: "Detenido.", err_server: "El proveedor devolvió un error.", "err_bad-request": "La solicitud fue rechazada.",
   k_wound: "herida", k_value: "valor", k_belief: "creencia", k_want: "deseo", k_need: "necesidad", k_fear: "miedo", k_stance: "postura", k_taste: "gusto", k_habit: "hábito", k_contradiction: "contradicción", k_rule: "regla", k_moment: "momento", k_period: "periodo",
-  c_core: "núcleo", "c_about-user": "hacia ti", c_salient: "importante", c_strong: "fuerte", c_said: "«{w}» dicho", c_era: "«{w}»: etapa de la vida", presetDefaultName: "Por defecto", c_named: "«{w}» aparece", c_linked: "enlazado", c_recent: "reciente", c_sampled: "sorteado", c_lived: "vivido", c_personal: "personal",
+  c_core: "núcleo", "c_about-user": "hacia ti", c_salient: "importante", c_strong: "fuerte", c_said: "«{w}» dicho", c_era: "«{w}»: etapa de la vida", presetDefaultName: "Por defecto", intimatePics: "Este archivo contiene {n} imagen(es) íntima(s) del personaje, que el player nunca muestra.", c_named: "«{w}» aparece", c_linked: "enlazado", c_recent: "reciente", c_sampled: "sorteado", c_lived: "vivido", c_personal: "personal",
   x_budget: "presupuesto", x_personal: "personal", x_secret: "secreto", x_dangerous: "peligroso", x_explicit: "explícito", "x_after-now": "después de su presente", "x_not-yet": "aún no", x_ended: "terminado", x_consent: "consentimiento", "x_contradiction-side": "contradicción", "x_period-cap": "periodo lleno", "x_same-event": "mismo suceso", "x_derives-from": "otra versión", "x_inappropriate-minor": "menor", x_unreadable: "ilegible",
   f_pleased: "contento", f_amused: "divertido", f_interested: "interesado", f_relaxed: "relajado", f_affectionate: "cariñoso", f_worried: "preocupado", f_sad: "triste", f_angry: "enfadado",
   mdTitle: "Conversación con {name}", mdMeta: "Preset {preset} · {date} · COF Player · proveedor {provider}",
@@ -444,7 +444,7 @@ const I18N = { en: {
   "err_no-key": "没有 API 密钥：请打开设置并粘贴你的密钥。", "err_bad-key": "服务商拒绝了密钥。", err_quota: "已达配额或速率限制。", err_network: "无法连接服务商。", err_safety: "被服务商的安全过滤器拒绝。",
   err_unsupported: "此服务商不支持。", "err_bad-json": "模型没有返回有效的 JSON。", err_aborted: "已停止。", err_server: "服务商返回错误。", "err_bad-request": "请求被拒绝。",
   k_wound: "创伤", k_value: "价值观", k_belief: "信念", k_want: "愿望", k_need: "需要", k_fear: "恐惧", k_stance: "态度", k_taste: "喜好", k_habit: "习惯", k_contradiction: "矛盾", k_rule: "准则", k_moment: "时刻", k_period: "时期",
-  c_core: "核心", "c_about-user": "对你", c_salient: "重要", c_strong: "强", c_said: "提到“{w}”", c_era: "“{w}”：人生阶段", presetDefaultName: "默认", c_named: "其中有“{w}”", c_linked: "关联", c_recent: "最近", c_sampled: "抽取", c_lived: "经历", c_personal: "个人",
+  c_core: "核心", "c_about-user": "对你", c_salient: "重要", c_strong: "强", c_said: "提到“{w}”", c_era: "“{w}”：人生阶段", presetDefaultName: "默认", intimatePics: "此文件含有该角色的 {n} 张亲密图像：播放器从不显示它们。", c_named: "其中有“{w}”", c_linked: "关联", c_recent: "最近", c_sampled: "抽取", c_lived: "经历", c_personal: "个人",
   x_budget: "预算", x_personal: "个人", x_secret: "秘密", x_dangerous: "危险", x_explicit: "露骨", "x_after-now": "晚于角色的当下", "x_not-yet": "尚未", x_ended: "已结束", x_consent: "同意", "x_contradiction-side": "矛盾", "x_period-cap": "时期已满", "x_same-event": "同一事件", "x_derives-from": "另一版本", "x_inappropriate-minor": "未成年", x_unreadable: "无法读取",
   f_pleased: "满意", f_amused: "觉得有趣", f_interested: "感兴趣", f_relaxed: "放松", f_affectionate: "亲切", f_worried: "担心", f_sad: "难过", f_angry: "生气",
   mdTitle: "与 {name} 的对话", mdMeta: "预设 {preset} · {date} · COF Player · 服务商 {provider}",
@@ -535,7 +535,7 @@ const I18N = { en: {
   "err_no-key": "API キーがありません。設定を開いてキーを貼り付けてください。", "err_bad-key": "プロバイダーがキーを拒否しました。", err_quota: "クォータまたはレート制限に達しました。", err_network: "プロバイダーに接続できません。", err_safety: "プロバイダーの安全フィルターで拒否されました。",
   err_unsupported: "このプロバイダーでは使えません。", "err_bad-json": "モデルが有効な JSON を返しませんでした。", err_aborted: "停止しました。", err_server: "プロバイダーがエラーを返しました。", "err_bad-request": "リクエストが拒否されました。",
   k_wound: "傷", k_value: "価値観", k_belief: "信念", k_want: "望み", k_need: "欲求", k_fear: "恐れ", k_stance: "態度", k_taste: "好み", k_habit: "習慣", k_contradiction: "矛盾", k_rule: "規範", k_moment: "瞬間", k_period: "時期",
-  c_core: "核", "c_about-user": "あなたへ", c_salient: "重要", c_strong: "強い", c_said: "「{w}」に言及", c_era: "「{w}」：人生の時期", presetDefaultName: "既定", c_named: "「{w}」が登場", c_linked: "つながり", c_recent: "最近", c_sampled: "抽選", c_lived: "体験", c_personal: "個人",
+  c_core: "核", "c_about-user": "あなたへ", c_salient: "重要", c_strong: "強い", c_said: "「{w}」に言及", c_era: "「{w}」：人生の時期", presetDefaultName: "既定", intimatePics: "このファイルにはキャラクターの親密な画像が {n} 枚あります。プレイヤーはそれらを表示しません。", c_named: "「{w}」が登場", c_linked: "つながり", c_recent: "最近", c_sampled: "抽選", c_lived: "体験", c_personal: "個人",
   x_budget: "予算", x_personal: "個人", x_secret: "秘密", x_dangerous: "危険", x_explicit: "露骨", "x_after-now": "現在より後", "x_not-yet": "まだ", x_ended: "終了", x_consent: "同意", "x_contradiction-side": "矛盾", "x_period-cap": "時期が満杯", "x_same-event": "同じ出来事", "x_derives-from": "別の版", "x_inappropriate-minor": "未成年", x_unreadable: "読めない",
   f_pleased: "満足", f_amused: "面白い", f_interested: "興味", f_relaxed: "くつろぎ", f_affectionate: "親愛", f_worried: "心配", f_sad: "悲しい", f_angry: "怒り",
   mdTitle: "{name} との会話", mdMeta: "プリセット {preset} · {date} · COF Player · プロバイダー {provider}",
@@ -1343,6 +1343,20 @@ function nudeAssets() {
   for (let grew = true; grew;) { grew = false; for (const a of A) if (typeof a.derived_from === "string" && out.has(a.derived_from) && !out.has(a.id)) { out.add(a.id); grew = true; } }
   return out;
 }
+/* E18 (lot 2): the intimate or nude pictures of the preset's character (appearance and the other non-memory categories) — the player
+   never shows them, whatever the settings; the notes say how many there are (an adult preset only) */
+function intimatePictures(pid) {
+  const m = M(), owner = SI.presetOwner(m, pid), out = new Set();
+  for (const [cat, e] of Object.entries(m.elements || {})) {
+    if (cat === "memories" || !isObj(e) || !isObj(e.variants)) continue;
+    for (const vid of Object.keys(e.variants)) {
+      const v = SI.resolveVariant(m, cat, vid);
+      if (!isObj(v) || !(v.kind === "intimate" || v.nudity === true) || (typeof v.identity === "string" && owner && v.identity !== owner)) continue;
+      for (const a of Array.isArray(v.images) ? v.images : []) if (typeof a === "string") out.add(a);
+    }
+  }
+  return out.size;
+}
 function presetImages(pid) {
   // the preset's applied appearance variants, never an intimate or nude one (hard rule for minors; the player never shows them at all),
   // nor an asset that a nude or intimate variant also uses (r31 R1)
@@ -1454,6 +1468,7 @@ function gateFor(pid) {
   g.ageUnknown = g.age === null;
   g.adult = g.age !== null && g.age >= 18;
   g.allowSexual = g.adult && perms.allowSexualUsage === true && intimateOk;
+  if (g.adult) { const k = intimatePictures(pid); if (k) g.notes.push({ text: t("intimatePics", { n: k }) }); }   // E18 (lot 2): said, never a silent restriction
   if (g.minor) g.notes.unshift({ rule: true, text: t("minorNote", { name, age: t("ageYears", { n: Math.floor(g.age) }) }) });
   else if (g.ageUnknown) g.notes.unshift({ rule: true, text: t("ageUnknown") });
   return g;
