@@ -1420,6 +1420,31 @@ def _psyche_left_out(src: Path, out: Path) -> tuple[list[str], list[str]] | None
     return [v for v in gone if v not in held], [v for v in gone if v in held]
 
 
+def _extract_ip_lines(src: Path, out: Path) -> None:
+    """H10 (1.2.3.2): `cof extract` said nothing of the source file's licence mark (tags.ip). It is file-level, so the extracted part
+    carries it whatever character it holds: one line names it. « original » with a work named is written « not original », as `cof pack`
+    and the builder do (decision 13 = B), with its own line."""
+    from .convert import ip_original_note, ip_reading
+    from .ops import _ip_mark
+    try:
+        src_ip = ((json.loads((src / "manifest.json").read_text("utf-8")).get("tags") or {}).get("ip"))
+        m = json.loads((out / "manifest.json").read_text("utf-8"))
+    except (OSError, ValueError, AttributeError):
+        return
+    tags = m.get("tags") if isinstance(m.get("tags"), dict) else None
+    ip2, work = ip_reading(tags.get("ip") if tags else None)
+    if work:
+        tags["ip"] = ip2
+        (out / "manifest.json").write_text(json.dumps(m, ensure_ascii=False, indent=2) + "\n", "utf-8")
+        print("NOTE   " + ip_original_note(work))
+    mark = _ip_mark(src_ip)
+    if mark:
+        now = _ip_mark(tags.get("ip") if tags else None)
+        print(f"NOTE   licence mark of the source file: {mark} — "
+              + ("kept: tags.ip is file-level, so the extracted part carries it whatever character it holds (hard rule 3 applies to its exports)"
+                 if now == mark else f"the extracted part says {now or 'nothing'} (check tags.ip)"))
+
+
 def cmd_extract(a):
     src = Path(a.src)
     final = Path(a.out)
@@ -1449,6 +1474,7 @@ def cmd_extract(a):
                 print("NOTE     " + ", ".join(held + lost))
         for n in notes:
             print(f"WARN   {n}")
+        _extract_ip_lines(d, out)                                # H10 (1.2.3.2): the source file's licence mark, said
         from .ops import strip_card_payloads_dir, unlist_lived_from_young
         for n in strip_card_payloads_dir(out):
             print(f"WARN   {n}")
