@@ -312,7 +312,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
   </aside>
   <button class="handle" type="button" id="sideHandle" aria-controls="side" aria-expanded="false" hidden><span class="hic" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><use href="#ico-unfold"/></svg></span><span id="handleName">What she has in mind</span><span class="hcnt" id="handleCnt" hidden></span></button>
 </div>
-<footer class="foot"><span data-t="footer">COF Player — part of the Character Open File project. Your conversation stays in this browser tab; messages go only to the provider you choose.</span> · <a href="../builder/" data-t="builderLink">Builder</a> · <a href="../viewer/" data-t="explorerLink">Explorer</a></footer>
+<footer class="foot"><span data-t="footer">COF Player — part of the Character Open File project. Your conversation stays in this browser tab; messages go only to the provider you choose.</span> · <a href="../builder/" data-t="builderLink">Builder</a> · <a href="../viewer/" data-t="explorerLink">Explorer</a> · <a href="../index.html" id="homeLink" style="white-space:nowrap">Character Open File</a></footer>
 
 <!-- settings -->
 <div class="dlg" id="dlgSettings" role="dialog" aria-modal="true" aria-labelledby="setT"><div class="dbox">
@@ -6125,6 +6125,8 @@ function applyLang() {
   /* J14 (lot 1, integration): the footer's Builder and Explorer links carry the page's language — a ?lang=xx of the home page holds for
      this visit only (it is not stored), so without it the builder and the explorer would fall back to the browser's language */
   for (const [k, href] of [["builderLink", "../builder/"], ["explorerLink", "../viewer/"]]) { const a = document.querySelector(`footer a[data-t="${k}"]`); if (a) a.setAttribute("href", href + "?lang=" + LANG); }
+  /* P10 (lot 2): the way back to the project's home page, in the page's language (the six home pages; the project's name, untranslated) */
+  { const h = $("#homeLink"); if (h) h.setAttribute("href", "../" + (LANG === "en" ? "index.html" : `index.${LANG}.html`)); }
   $("#selLang").innerHTML = Object.keys(I18N).map(k => `<option value="${k}"${k === LANG ? " selected" : ""}>${LANG_NAMES[k]}</option>`).join("");
   paintTheme(); setFoldLabel(); paintMode();
   if (P.cof) { fillSelectors(); renderHeader(); renderNotices(); }

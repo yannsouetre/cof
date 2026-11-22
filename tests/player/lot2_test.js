@@ -12,6 +12,7 @@
  *   E18  an adult preset whose character has intimate or nude pictures (never shown by the player) says how many in the notes
  *        (fixture: tests/fixtures/hardrules/f03, zipped as is, and a copy without its 15-year preset); a minor preset and a file
  *        without such pictures say nothing of the kind.
+ *   P10  the footer links back to the project's home page, in the page's language (the six home pages exist).
  *   P29  the header's summary, when longer than its room, ends at a word with « … » (it was cut in the middle of a word).
  * The example file is read from viewer/samples (never written); derived copies and transcripts go to the work dir.
  */
@@ -177,6 +178,23 @@ const transcript = (name, preset, userText) => {
     assert.strictEqual((await page.textContent("#charSub")).split(" · ")[0], "Horlogère du vieux Lyon.");
     await page.ctx.close();
     ok("P29: a long summary reads « " + first + " » (cut at a word, with « … »); a short one is untouched");
+  }
+
+  // ==== P10: the way back to the home page, from the footer ======================================================================
+  {
+    const seen = [];
+    for (const lg of ["en", "fr", "de", "es", "ja", "zh"]) {
+      const page = await newPage({ lang: lg });
+      const a = await page.evaluate(() => { const h = document.querySelector("footer #homeLink"); return h ? { href: h.getAttribute("href"), text: h.textContent, vis: h.getClientRects().length > 0 } : null; });
+      const want = lg === "en" ? "../index.html" : `../index.${lg}.html`;
+      assert.ok(a && a.href === want && a.text === "Character Open File" && a.vis, lg + ": " + JSON.stringify(a));
+      assert.ok(fs.existsSync(path.join(ROOT, want.slice(3))), want + " exists");
+      await page.click("footer #homeLink"); await page.waitForLoadState();
+      assert.ok(page.url().endsWith(want.slice(2)) && (await page.evaluate(() => document.documentElement.lang)).startsWith(lg), lg + ": " + page.url());
+      seen.push(want.slice(3));
+      await page.ctx.close();
+    }
+    ok("P10: the footer's « Character Open File » leads back to the home page in the page's language: " + seen.join(", "));
   }
 
   assert.deepStrictEqual(errors, [], "no page error");

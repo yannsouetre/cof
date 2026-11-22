@@ -3587,6 +3587,8 @@ function applyLang() {
   /* J14 (lot 1, integration): the footer's Builder and Explorer links carry the page's language — a ?lang=xx of the home page holds for
      this visit only (it is not stored), so without it the builder and the explorer would fall back to the browser's language */
   for (const [k, href] of [["builderLink", "../builder/"], ["explorerLink", "../viewer/"]]) { const a = document.querySelector(`footer a[data-t="${k}"]`); if (a) a.setAttribute("href", href + "?lang=" + LANG); }
+  /* P10 (lot 2): the way back to the project's home page, in the page's language (the six home pages; the project's name, untranslated) */
+  { const h = $("#homeLink"); if (h) h.setAttribute("href", "../" + (LANG === "en" ? "index.html" : `index.${LANG}.html`)); }
   $("#selLang").innerHTML = Object.keys(I18N).map(k => `<option value="${k}"${k === LANG ? " selected" : ""}>${LANG_NAMES[k]}</option>`).join("");
   paintTheme(); setFoldLabel(); paintMode();
   if (P.cof) { fillSelectors(); renderHeader(); renderNotices(); }
