@@ -791,6 +791,7 @@ Object.assign(I18N.en, {
   resNoMatch: "The participants do not match this file ({names}): the conversation cannot be resumed here.",
   resExplicitNo: "This conversation is marked explicit, and this preset can have no explicit content: it cannot be resumed here.",
   resExplicitFlag: "This conversation is marked explicit: turn on “Explicit content: memories and images” in the settings to resume it.",
+  resIntimateMinor: "This conversation has words that look intimate, and in this preset the character is a minor or of unknown age: it cannot be resumed here.",
   resReplace: "Resuming replaces the conversation in progress in this tab.", resDone: "Conversation resumed ({file}, {n} messages): go on writing.",
   intA: "The conversation itself, as a memory", intANote: "One memory per character, in the period “{period}”, with the verbatim transcript — personal, never canon. Saved again after going on, it is updated, never doubled.",
   intAUpd: "Already in this file: it will be updated.", intSum: "Gist written by the model (one sentence) instead of the mechanical one", intSumNo: "(needs a real model, not the demonstration)",
@@ -818,6 +819,7 @@ Object.assign(I18N.fr, {
   resNoMatch: "Les participants ne correspondent pas à ce fichier ({names}) : la conversation ne peut pas être reprise ici.",
   resExplicitNo: "Cette conversation est marquée explicite et ce preset ne peut avoir aucun contenu explicite : elle ne peut pas être reprise ici.",
   resExplicitFlag: "Cette conversation est marquée explicite : activez « Contenu explicite : souvenirs et images » dans les réglages pour la reprendre.",
+  resIntimateMinor: "Cette conversation contient des mots qui semblent intimes, et dans ce preset le personnage est mineur ou d'âge inconnu : elle ne peut pas être reprise ici.",
   resReplace: "Reprendre remplace la conversation en cours dans cet onglet.", resDone: "Conversation reprise ({file}, {n} messages) : continuez à écrire.",
   intA: "La conversation elle-même, en souvenir", intANote: "Un souvenir par personnage, dans la période « {period} », avec la transcription intégrale — personnel, jamais canon. Réenregistré après avoir continué, il est mis à jour, jamais dédoublé.",
   intAUpd: "Déjà dans ce fichier : il sera mis à jour.", intSum: "Résumé écrit par le modèle (une phrase) au lieu du résumé mécanique", intSumNo: "(il faut un vrai modèle, pas la démonstration)",
@@ -845,6 +847,7 @@ Object.assign(I18N.de, {
   resNoMatch: "Die Teilnehmer passen nicht zu dieser Datei ({names}): Das Gespräch kann hier nicht fortgesetzt werden.",
   resExplicitNo: "Dieses Gespräch ist als explizit markiert, und dieses Preset darf keine expliziten Inhalte haben: Es kann hier nicht fortgesetzt werden.",
   resExplicitFlag: "Dieses Gespräch ist als explizit markiert: Schalten Sie „Explizite Inhalte: Erinnerungen und Bilder“ in den Einstellungen ein, um es fortzusetzen.",
+  resIntimateMinor: "Dieses Gespräch enthält Wörter, die intim wirken, und in diesem Preset ist die Figur minderjährig oder ihr Alter unbekannt: Es kann hier nicht fortgesetzt werden.",
   resReplace: "Fortsetzen ersetzt das laufende Gespräch in diesem Tab.", resDone: "Gespräch fortgesetzt ({file}, {n} Nachrichten): Schreiben Sie weiter.",
   intA: "Das Gespräch selbst, als Erinnerung", intANote: "Eine Erinnerung pro Figur, im Zeitraum „{period}“, mit dem wörtlichen Protokoll — persönlich, nie Kanon. Nach dem Weiterreden erneut gespeichert, wird sie aktualisiert, nie verdoppelt.",
   intAUpd: "Schon in dieser Datei: Die Erinnerung wird aktualisiert.", intSum: "Vom Modell geschriebene Zusammenfassung (ein Satz) statt der mechanischen", intSumNo: "(braucht ein echtes Modell, nicht die Demonstration)",
@@ -872,6 +875,7 @@ Object.assign(I18N.es, {
   resNoMatch: "Los participantes no corresponden a este archivo ({names}): la conversación no se puede retomar aquí.",
   resExplicitNo: "Esta conversación está marcada como explícita y este preset no puede tener contenido explícito: no se puede retomar aquí.",
   resExplicitFlag: "Esta conversación está marcada como explícita: activa «Contenido explícito: recuerdos e imágenes» en los ajustes para retomarla.",
+  resIntimateMinor: "Esta conversación tiene palabras que parecen íntimas y, en este preset, el personaje es menor o de edad desconocida: no se puede retomar aquí.",
   resReplace: "Retomar sustituye la conversación en curso en esta pestaña.", resDone: "Conversación retomada ({file}, {n} mensajes): sigue escribiendo.",
   intA: "La conversación misma, como recuerdo", intANote: "Un recuerdo por personaje, en el periodo «{period}», con la transcripción literal — personal, nunca canon. Guardado de nuevo tras continuar, se actualiza, nunca se duplica.",
   intAUpd: "Ya está en este archivo: se actualizará.", intSum: "Resumen escrito por el modelo (una frase) en lugar del mecánico", intSumNo: "(hace falta un modelo real, no la demostración)",
@@ -899,6 +903,7 @@ Object.assign(I18N.zh, {
   resNoMatch: "参与者与此文件不符（{names}）：不能在这里继续这段对话。",
   resExplicitNo: "这段对话被标记为露骨，而此预设不能有露骨内容：不能在这里继续。",
   resExplicitFlag: "这段对话被标记为露骨：要继续，请在设置中打开“露骨内容：记忆与图像”。",
+  resIntimateMinor: "这段对话含有看似亲密的词语，而在此预设中角色未成年或年龄未知：不能在这里继续。",
   resReplace: "继续这段对话会替换此标签页中正在进行的对话。", resDone: "已继续对话（{file}，{n} 条消息）：请接着写。",
   intA: "对话本身，作为一段记忆", intANote: "每个角色一段记忆，归入“{period}”这一时期，附逐字记录——属于个人，绝不属于正典。继续聊之后再次保存会更新它，不会重复。",
   intAUpd: "此文件中已有：将会更新。", intSum: "由模型写摘要（一句话），代替机械摘要", intSumNo: "（需要真正的模型，不能用演示）",
@@ -926,6 +931,7 @@ Object.assign(I18N.ja, {
   resNoMatch: "参加者がこのファイルと一致しません（{names}）。ここでは会話を再開できません。",
   resExplicitNo: "この会話は露骨と記されており、このプリセットは露骨な内容を持てません。ここでは再開できません。",
   resExplicitFlag: "この会話は露骨と記されています。再開するには設定で「露骨な内容：記憶と画像」をオンにしてください。",
+  resIntimateMinor: "この会話には親密に見える言葉が含まれており、このプリセットのキャラクターは未成年か年齢不明です。ここでは再開できません。",
   resReplace: "再開すると、このタブで進行中の会話が置き換えられます。", resDone: "会話を再開しました（{file}、メッセージ {n} 件）。続けて書いてください。",
   intA: "会話そのものを記憶として", intANote: "キャラクターごとに 1 つの記憶を、期間「{period}」の中に、逐語の記録つきで — 個人的なもので、正典にはなりません。続けたあとでもう一度保存すると更新され、重複しません。",
   intAUpd: "このファイルにすでにあります：更新されます。", intSum: "機械的な要約の代わりにモデルが書く要約（1 文）", intSumNo: "（デモではなく本物のモデルが必要です）",
@@ -2615,6 +2621,10 @@ async function resumeFrom(pr, origin) {
     const g = pids.length > 1 ? groupGate(pids) : gateFor(pids[0]);
     if (!g.allowSexual) return say(t("resExplicitNo"));
     if (!P.flags.explicit) return say(t("resExplicitFlag"));
+  }
+  {                                                   // E19 (lot 2, hard rule 1): a minor or an unknown age resumes no text the intimate-word hint flags
+    const g = pids.length > 1 ? groupGate(pids) : gateFor(pids[0]);
+    if ((g.minor || g.ageUnknown) && out.some(x => intimateHint(x.content))) return say(t("resIntimateMinor"));
   }
   const unsaved = P.msgs.filter(x => x.role === "user").length > (P.savedTurns || 0);
   if (unsaved && !(await confirmBox(t("resReplace"), t("resume")))) return false;
