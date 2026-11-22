@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Explorer (viewer/index.html) — small fixes of lot 2 (1.2.3.2), on the published sample wren-calloway.cof (an adult, no age shown here):
    P8 « Contenu signalé : none » — the values of tags.content in words, in the six languages, with the page's own colon.
+   F2 an age with a decimal in the language's own way (« 34,5 » in French), in a memory's date and a psyche node's « since / until ».
    Usage: node tests/viewer/explorer_lot2_test.js [repo-root]. Exit code 1 on any failure. */
 const fs = require("fs"), path = require("path"), http = require("http");
 const { chromium } = require("playwright");
@@ -35,6 +36,23 @@ const WREN = fs.readFileSync(path.join(ROOT, "viewer", "samples", "wren-calloway
     }
     const keys = await (async () => { const page = await open("en"); const k = await page.evaluate(() => ["en", "fr", "de", "es", "zh", "ja"].map(l => Object.keys((l === "en" ? EN : T[l]).contentW || {}).sort().join(","))); await page.context().close(); return k; })();
     check(new Set(keys).size === 1 && keys[0].split(",").length === 12, "P8: the twelve values of the schema in the six languages " + keys[0]);
+  }
+
+  { /* F2 — adult ages only (nothing under 18 on any screen of this test) */
+    const page = await open("fr");
+    const r = await page.evaluate(() => { const out = {};
+      for (const l of ["fr", "en", "de", "es", "zh", "ja"]) { LANG = l; out[l] = [numL(34.5), numL(5000), numL(40), numL(41.25)]; }
+      LANG = "fr";
+      out.when = whenLabel("moment", { when: { age: { value: 34.5, unit: "years" } } }, "fr");
+      out.period = whenLabel("period", { when: { from: { age: { value: 30.5, unit: "years" } }, to: { age: { value: 31.5, unit: "years" } } } }, "fr");
+      out.since = String(psySince({ since: { age: { value: 22.5, unit: "years" } } }));
+      return out; });
+    check(JSON.stringify(r.fr) === JSON.stringify(["34,5", "5000", "40", "41,3"]) && r.de[0] === "34,5" && r.es[0] === "34,5", "F2: a decimal comma in French, German, Spanish " + JSON.stringify([r.fr, r.de, r.es]));
+    check(r.en[0] === "34.5" && r.zh[0] === "34.5" && r.ja[0] === "34.5" && r.en[1] === "5000", "F2: a point in English, Chinese, Japanese; no grouping " + JSON.stringify([r.en, r.zh, r.ja]));
+    check(/34,5/.test(r.when) && !/34\.5/.test(r.when) && /30,5/.test(r.period) && /31,5/.test(r.period) && /22,5/.test(r.since), "F2: a memory's date, a period and a psyche node's « since » in French " + JSON.stringify([r.when, r.period, r.since]));
+    const src = fs.readFileSync(path.join(ROOT, "viewer", "index.html"), "utf8");
+    check(!/\+(fa|ta|a)\.toFixed\(1\)/.test(src), "F2: no age is printed with toFixed any more");
+    check(page.errors.length === 0, "F2: no page error " + page.errors.join(" | ")); await page.context().close();
   }
 
   await browser.close(); server.close();

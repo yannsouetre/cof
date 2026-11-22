@@ -20,6 +20,8 @@
 
 - **Explorer — the content flags in words (P8).** « Contenu signalé : none » showed the raw values of `tags.content`, untranslated, with a French colon in every language. The twelve values of the schema are now words in the six languages (FR « Contenu signalé : aucun », EN « Content flags: none »; « nudité », « violence », « psyché dangereuse »…), the raw value in the tooltip (« tags.content: none »), with the page's own colon. New `tests/viewer/explorer_lot2_test.js`.
 
+- **Explorer — a decimal age in the language's own way (F2).** An age with a decimal was printed « 34.5 » in every language; it is now « 34,5 » in French, German and Spanish (`Intl.NumberFormat`, no grouping: « 5000 »), in a memory's date, a period and a psyche node's « since / until ». `tests/viewer/explorer_lot2_test.js`.
+
 ## 1.2.3.1 — 2026-11-29 (an update of 1.2.3: the first users' fixes, a calmer player)
 
 **Fixes reported by the first users, and a calmer player.** An update of 1.2.3, tooling only, no change to the format: a 1.2.3.1 tool reads and writes exactly the files a 1.2.3 tool does.
