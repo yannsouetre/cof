@@ -55,6 +55,7 @@ def conv(vid, label, lines, tags, extra_v=None, extra_n=None):
 conv("evf", "The kitten at the vet", ["The vet says we cannot tell the kitten's sex yet.", "Then we wait.", "We wait, and we name it later."], ["sillytavern", "imported", "mentions:sexual"])
 conv("evp", "The orchard", ["The orchard needs pruning before the frost.", "Can I help?", "Bring the ladder, then."], ["sillytavern", "imported"])
 conv("evx", "A marked conversation", ["The light on the river was lovely.", "It was.", "Let us walk back."], ["imported"], {"nudity": True}, {"explicit": "nudity"})
+conv("evw", "The sketches", ["Tell me the naked truth about your sketches.", "They are only drafts.", "Show me anyway."], ["sillytavern", "imported"])
 exec(code)
 json.dump(m, open(os.path.join(d, "manifest.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 sys.path.insert(0, sys.argv[5])
@@ -97,6 +98,7 @@ const EN = {
   flag: "Flagged at import: this conversation mentions sexual content.", exp: "This conversation is marked explicit.",
   minor: "This preset is a minor's: it cannot be resumed here.", unknown: "The age of this preset is not known, so it is treated as a minor's: it cannot be resumed here.",
   group: "A participant is a minor or of unknown age, so the whole conversation is treated as with a minor: it cannot be resumed here.",
+  words: "This conversation has words that look intimate.",   // 1.2.3.2 (integration, b): E19's refusal, in the same family
 };
 
 (async () => {
@@ -167,6 +169,12 @@ const EN = {
     const f = item(L, /kitten/), p = item(L, /orchard/);
     assert.ok(f && f.disabled && f.why === EN.flag + " " + EN.unknown && f.whyVisible, "flagged, unknown age: " + JSON.stringify(f));
     assert.ok(p && !p.disabled, "plain, unknown age: resumable");
+    const w = item(L, /sketches/);
+    assert.ok(w && w.disabled && w.why === EN.words + " " + EN.unknown && w.whyVisible, "words the hint flags, saved in the file without a flag, unknown age: " + JSON.stringify(w));
+    assert.ok(!/words that look intimate/.test(item(L, /kitten/).why), "flagged AND words: one reason (the import's flag), not two");
+    const said = await page.evaluate(async () => { const all = await window.__player.savedConversations(); const c = all.find(x => /sketches/.test(x.label)); const r = await window.__player.resumeFrom(c.parsed, { name: c.label, own: true, explicit: c.explicit, flagged: c.flagged }); return [r, document.querySelector("#resMsg").textContent]; });
+    assert.deepStrictEqual(said, [false, EN.words + " " + EN.unknown], "resumeFrom itself refuses it with the same reason: " + JSON.stringify(said));
+    ok("unknown-age preset (1.2.3.2): a conversation saved in the file whose words the hint flags, without the import's flag, is listed disabled with one reason (« …look intimate. » + the tail); flagged and words: one reason");
     await close(page);
     const sel = await page.evaluate(() => window.__player.selectionFor("the kitten at the vet", "default"));
     assert.strictEqual(sel.excluded["memories/evf"], "inappropriate-minor", JSON.stringify(sel.excluded));
@@ -185,6 +193,16 @@ const EN = {
     assert.ok(f && f.disabled && f.why === EN.flag + " " + EN.group && f.whyVisible, "flagged, group with a minor: " + JSON.stringify(f));
     await close(page);
     ok("group with a minor: the flagged conversation disabled, « the whole conversation is treated as with a minor » under it");
+    const w = item(L, /sketches/);
+    assert.ok(w && w.disabled && w.why === EN.words + " " + EN.group, "words the hint flags, group with a minor: " + JSON.stringify(w));
+    const fromFile = await page.evaluate(async () => {
+      const pl = window.__player;
+      const tr = pl.parseTranscript("---\ncof_transcript: 1\nsource: cof-player\npresets: [\"default\", \"m1-default\"]\nuser_persona: Sam\n---\n\n## 1 · Sam · 2026-11-01T10:00:00Z\n> Tell me the naked truth about your sketches.\n");
+      const r = await pl.resumeFrom(tr, { name: "t.md", own: false, explicit: false });
+      return [r, document.querySelector("#resMsg").textContent];
+    });
+    assert.ok(fromFile[0] === false && /^This conversation has words that look intimate\. A participant is a minor or of unknown age/.test(fromFile[1]), "a transcript file in a group with a minor: refused, one reason " + JSON.stringify(fromFile));
+    ok("group with a minor (1.2.3.2): a saved conversation and a transcript file whose words the hint flags are refused with one reason (words + group)");
     await page.context().close();
   }
   /* the selection in a group with a minor: the adult member's flagged conversation stays out too (minorScene) */
@@ -210,6 +228,7 @@ const EN = {
     const L = await resList(page);
     const f = item(L, /kitten/);
     assert.ok(f && !f.disabled && f.why === null, "flagged, adult: resumable " + JSON.stringify(f));
+    assert.ok(item(L, /sketches/) && !item(L, /sketches/).disabled, "words the hint flags, adult preset: resumable, unchanged");
     const idx = L.indexOf(f);
     await page.click(`#resList [data-res="${idx}"]`); await page.waitForTimeout(500);
     assert.ok(await page.evaluate(() => window.__player.P.msgs.some(m => m.role === "assistant" && /kitten/.test(m.content || ""))), "resumed in the adult preset");
@@ -222,9 +241,9 @@ const EN = {
   // ---- the new strings in the six languages -----------------------------------------------------------------------------
   {
     const page = await newPage();
-    const miss = await page.evaluate(() => { const I = typeof I18N !== "undefined" ? I18N : null; return I ? ["fr", "en", "de", "es", "zh", "ja"].flatMap(l => ["resLeadFlag", "resLeadExplicit", "resTailMinor", "resTailUnknown", "resTailGroup"].filter(k => !(I[l] && typeof I[l][k] === "string" && I[l][k].trim())).map(k => l + ":" + k)) : ["no I18N"]; });
+    const miss = await page.evaluate(() => { const I = typeof I18N !== "undefined" ? I18N : null; return I ? ["fr", "en", "de", "es", "zh", "ja"].flatMap(l => ["resLeadFlag", "resLeadExplicit", "resLeadWords", "resTailMinor", "resTailUnknown", "resTailGroup"].filter(k => !(I[l] && typeof I[l][k] === "string" && I[l][k].trim())).map(k => l + ":" + k)) : ["no I18N"]; });
     assert.deepStrictEqual(miss, [], "missing strings " + JSON.stringify(miss));
-    ok("the five new strings exist in the six languages");
+    ok("the six strings exist in the six languages (resLeadWords: 1.2.3.2)");
     await page.context().close();
   }
 
