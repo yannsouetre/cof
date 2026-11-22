@@ -2299,6 +2299,21 @@ function intimateHint(text) {
   s = s.replace(/(?<![\p{L}])\p{L}(?:[ .*]\p{L}(?![\p{L}])){2,}/gu, m => m.replace(/[ .*]/g, ""));   // « s e x » → « sex »
   return INTIMATE_RE.test(s);
 }
+/* P31 (1.2.3.2): the conversation's context in an image request — the role-play asterisks taken out (« *smiles* » → « smiles. »,
+   « **really** » → « really »), one line, and when it is longer than `max`, its end cut at a sentence boundary: it starts at the
+   beginning of a sentence (after « . ! ? … » or their CJK forms), never in the middle of one; a single sentence longer than `max`
+   is cut at a word, with « … » in front. */
+function imageContext(text, max) {
+  max = max || 600;
+  let s = cleanLine(String(text || "").replace(/\*\*([^*\n]+)\*\*/g, "$1").replace(/\*([^*\n]+)\*/g, (m, a) => " " + a.trim() + (/[.!?…。！？]["»”’)\]]*$/.test(a.trim()) ? " " : ". "))
+    .replace(/\*+/g, " ").replace(/_{2,}/g, " ")).replace(/\s+([,.;:!?…])/g, "$1").replace(/\s{2,}/g, " ").trim();
+  if (s.length <= max) return s;
+  const tail = s.slice(-max), re = /[.!?…。！？](?:["»”’)\]]*)\s+(?=\S)|[。！？](?=\S)/g;
+  const m = re.exec(tail), cut = m ? m.index + m[0].length : -1;
+  if (cut > 0 && cut < tail.length) return tail.slice(cut).trim();
+  const sp = tail.indexOf(" ");
+  return "… " + (sp >= 0 && sp < tail.length - 1 ? tail.slice(sp + 1) : tail).trim();
+}
 function lastTurnsText(n) { return P.msgs.filter(x => (x.role === "user" || x.role === "assistant") && !x.greeting).slice(-(n || 4)).map(x => x.content).join("\n"); }
 function sceneLine() {                               // the moment, from the conversation only (the file's `scene` is never sent)
   if (!P.cof) return "";
@@ -2331,7 +2346,7 @@ async function illustrate() {
     `Illustration of a scene with the character${refs.length ? " shown in the reference image(s)" : ""}: ${who}${style ? `; style: ${style}` : ""}.`,
     refs.length ? `Keep the face, hair and overall look of the character exactly as in the reference image(s).` : "",
     moment ? `The moment: ${moment}` : "",
-    `Context of the conversation (for setting and mood only, no text in the image): ${cleanLine(recent).slice(-600)}`,
+    `Context of the conversation (for setting and mood only, no text in the image): ${imageContext(recent, 600)}`,   // P31: whole sentences, no asterisks
     intimate ? `Adult character (${age}); the user confirmed an intimate scene: stay within the provider's own rules.` : noAge ? `Safe for work: no nudity, nothing sexual or suggestive.` : `Fully clothed, safe for work.`,
   ].filter(Boolean).join("\n");
   const ep = P.epoch;
@@ -3933,6 +3948,6 @@ async function benchZip() {   // stored entries only: the files are already comp
   download(new Blob([...parts, ...central, new Uint8Array(eocd.buffer)], { type: "application/zip" }), "cof-player-bench-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".zip");
 }
 window.__bench = { get busy() { return BENCH.busy; }, get done() { return BENCH.done; }, get turns() { return BENCH.turns; }, get steps() { return BENCH.steps; }, get files() { return BENCH.files; }, report: () => benchReport() };
-window.__player = { greetingOf, userIn, proposeLived, itemHtml, memMediaItems, renderPanel, P, participantKind, kindNotice, CONTEXT_BLOCKS, openCof, writeLived, transcriptMd, chatJsonl, parseTranscript, parseJsonl, resumeFrom, convExisting, savedConversations, prepareConv, selectionFor, designate, buildSystem, gateFor, labelOne, intimateHint, mdEsc, boundary: () => BOUNDARY,
+window.__player = { greetingOf, userIn, proposeLived, itemHtml, memMediaItems, renderPanel, P, participantKind, kindNotice, CONTEXT_BLOCKS, openCof, writeLived, transcriptMd, chatJsonl, parseTranscript, parseJsonl, resumeFrom, convExisting, savedConversations, prepareConv, selectionFor, designate, imageContext, buildSystem, gateFor, labelOne, intimateHint, mdEsc, boundary: () => BOUNDARY,
   memMediaBlock, memMediaItems, nudeAssets, primaryImage, referenceImages, humanShaped, illuOff, turnMedia, evokedMedia, applyMode, currentMode, startGroup, I18N };   // tests
 if (BENCH_ON) benchMount();   // L8: player/?bench

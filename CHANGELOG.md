@@ -52,6 +52,8 @@
 
 - **`cof import --adult` with a single character and no avatar writes « adult, no specific age » (found during the review of lot 1; it predates lot 1).** A chat without a card, or a card imported with `--no-avatar`, was written without any age (« no face, no age ») when it was the only character: `--adult`, the user's declaration, was lost and the preset stayed of unknown age. It is now declared after the write, as with several characters, after the existing minor-signal refusal (unchanged). Test: `cli/tests/test_ageless.py::test_import_adult_single_character_without_avatar`.
 
+- **Player — « Illustrate »: the conversation's context in whole sentences, without asterisks (P31).** The context of the conversation sent in the image request was the last 600 characters, cut in the middle of a sentence and carrying the role-play asterisks (« …: , gazing toward the window with a faint, warm smile.* I think about… »). It now starts at the beginning of a sentence and keeps whole sentences (at most 600 characters; a single sentence longer than that is cut at a word, after « … »), and `*actions*` and `**stress**` are plain text (an action becomes a sentence). Checked on the request built with the Demo provider, on the merged « Illustrate » of 1.2.3.2 (a character that is not human-shaped). Test: `tests/player/nonhuman_illustrate_test.js` (P31).
+
 ## 1.2.3.1 — 2026-11-29 (an update of 1.2.3: the first users' fixes, a calmer player)
 
 **Fixes reported by the first users, and a calmer player.** An update of 1.2.3, tooling only, no change to the format: a 1.2.3.1 tool reads and writes exactly the files a 1.2.3 tool does.

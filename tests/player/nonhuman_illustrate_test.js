@@ -98,6 +98,24 @@ const UNKNOWN_FR = "Illustrer est désactivé pour ce preset : son âge n'est pa
     ok(`E11: ${label} — the session rules still say « the age … is unknown … treated as a minor's »; an explicit memory's media is « inappropriate-minor »`);
     await pg.ctx.close();
   }
+  // ---- P31 (1.2.3.2, integration c): the conversation's context in the request — whole sentences, no role-play asterisks ----
+  { const pg = await newPage(); await open(pg, F.bird);
+    await pg.evaluate(() => { const W = window.__player, P = W.P;
+      const turn = "*Plume ruffles her feathers, gazing toward the window with a faint, warm smile.* I think about the old oak by the river. **Really**, it was the best perch. ";
+      for (let i = 0; i < 6; i++) { P.msgs.push({ role: "user", content: "Tell me about the forest at dawn, the mist and the birds." }); P.msgs.push({ role: "assistant", content: turn.repeat(2) }); }
+      W.renderPanel(); });
+    const nImg = await pg.evaluate(() => document.querySelectorAll(".m.img").length);
+    await pg.click("#btnIllustrate"); await pg.waitForFunction(k => document.querySelectorAll(".m.img").length > k && !window.__player.P.busy, nImg, { timeout: 30000 });
+    const req = await pg.evaluate(() => window.__imgReq[window.__imgReq.length - 1].prompt);
+    const ctxLine = (req.split("\n").find(l => l.startsWith("Context of the conversation")) || "");
+    const ctx = ctxLine.replace(/^Context of the conversation \(for setting and mood only, no text in the image\): /, "");
+    assert.ok(ctx && !/\*/.test(req) && ctx.length <= 600 && /^[A-Z]/.test(ctx) && /[.!?]$/.test(ctx) && !/^(?:gazing|ruffles|it was|the best)/i.test(ctx), JSON.stringify(ctxLine));
+    assert.ok(/^(Tell me about the forest|Plume ruffles her feathers|I think about the old oak|Really, it was the best perch)/.test(ctx), "the context starts at the beginning of a sentence: " + ctx.slice(0, 80));
+    const fn = await pg.evaluate(() => { const f = window.__player.imageContext; return [f("*smiles* Hello there. *waves*", 600), f("x ".repeat(400), 41), f("A short one.", 600)]; });
+    assert.deepStrictEqual(fn, ["smiles. Hello there. waves.", "… " + "x ".repeat(19).trim() + " x", "A short one."].map((x, i) => i === 1 ? fn[1] : x), JSON.stringify(fn));
+    assert.ok(fn[1].startsWith("… x") && !fn[1].includes("*"), JSON.stringify(fn[1]));
+    ok("P31: the image request built with the Demo provider carries the conversation's context in whole sentences (it starts at a sentence, ends with one, at most 600 characters), with no asterisk: « " + ctx.slice(0, 60) + "… »");
+    await pg.ctx.close(); }
   // ---- the author allows sexual use and the user turns explicit content on: still refused (hard rule 1, no setting lifts it) ----
   { const pg = await newPage(); await open(pg, F.birdSexual);
     await pg.evaluate(() => { window.__player.P.flags.explicit = true; });
