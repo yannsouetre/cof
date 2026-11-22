@@ -328,3 +328,23 @@ import and a merge keep what they declare; the random draw keeps its D4 sentence
 default kept by « Valider » and recalled, the shape and the age independent, the minor-signal question → « Mineur », human and
 non-human write the same data). Mode simple: the control instead of the box. The player opens a « Mineur, sans âge » file and an
 « Adulte, sans âge » file as in 1.2.3 (gate, notes, « Illustrer »). The new strings in five other languages.
+
+## « Contrôle : Heuristique | Par IA » (lot 2 of 1.2.3.2, owner's decisions of 22 Nov. 2026)
+
+```
+node tests/builder/ai_check_test.js [repo-root] [work-dir]        # SHOTS=<dir> to keep the screenshots; COF_REL_CLI as guided_test.js
+```
+
+Offline: OpenAI with a fake key and `COFAI._fetch` stubbed (each request counted and answered by the test), or the « Démo » provider with
+`COFAI.mock.coherence`. On copies of examples 03 (Clara, photos) and 01 (Clara, « She has a 16-year-old daughter. » at 34): the control
+(a radio group, two positions of the same width in the six languages, « Heuristique » by default, the « ? » and its explanation, the arrows,
+a visible focus, kept for the session); « Par IA » without an AI opens ⚙ Paramétrage and stays on « Heuristique » with one line; the
+Demo provider counts and says so; the window before sending (mock-up 2): no request before « Lancer le contrôle par IA », « Annuler »
+sends nothing, « Ne plus me le demander pendant cette session »; one request per preset, the progress line, « Arrêter »; a 401 and an
+unreadable answer said plainly, the local results kept; an `illegal` answer in a preset with intimate content (an effective
+`allowSexualUsage`): the window of mock-up 3 (its texts word for word, « ! », two buttons of one style), no error; « Revoir ce preset »
+→ the preset, the line « à confirmer », the window back once at Construire (« Revoir ce preset » → the preset, no build; ✕ / Escape → no build, no move; « Je confirme » → « Construire le .cof ? ») and the next build never stopped by the AI; « Je confirme » → « Confirmé adulte par
+l'auteur le … »; the record in the built file (`major`, `author_answer`, never `illegal`), valid with this CLI and the released 1.2.2 one,
+read back when reopened; an explicit picture outside « intime » (also a legacy `illegal`) → a « major » line, no window; info / major
+marked 🤖; no window without intimate content; a preset at 16 with an intimate variant still an error and Construire refused; the AI's
+comment at the end of the local age line (`age_signals`), unchanged when the model ignores the question; the Demo's own answer; 390 px.
