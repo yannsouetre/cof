@@ -1764,6 +1764,10 @@ AICHECK = {
 "Contrôle par IA annulé : rien n'a été envoyé.": ("AI check cancelled: nothing was sent.","KI-Prüfung abgebrochen: Es wurde nichts gesendet.","Control por IA cancelado: no se ha enviado nada.","AI 检查已取消：未发送任何内容。","AI チェックを取り消しました。何も送信されていません。"),
 "Contrôle par IA : preset {k} sur {n} (« {p} »)…": ("AI check: preset {k} of {n} (“{p}”)…","KI-Prüfung: Preset {k} von {n} („{p}“)…","Control por IA: preset {k} de {n} («{p}»)…","AI 检查：第 {k} 个预设，共 {n} 个（“{p}”）…","AI チェック：プリセット {k} / {n}（「{p}」）…"),
 "envoi…": ("sending…","wird gesendet…","enviando…","发送中…","送信中…"),
+# review of 22 Nov.: one name for one thing — the one-preset block, shown on « Par IA » only
+"Un seul preset": ("A single preset","Ein einzelnes Preset","Un solo preset","单个预设","1 つのプリセットだけ"),
+"Pour dépenser moins de crédits, contrôlez un seul preset.": ("To spend fewer credits, check a single preset.","Um weniger Guthaben zu verbrauchen, prüfen Sie ein einzelnes Preset.","Para gastar menos créditos, controle un solo preset.","想少消耗额度，可以只检查一个预设。","クレジットの消費を抑えるには、1 つのプリセットだけをチェックしてください。"),
+"Contrôler ce preset par IA": ("Check this preset by AI","Dieses Preset per KI prüfen","Controlar este preset por IA","由 AI 检查这个预设","このプリセットを AI でチェック"),
 }
 
 
