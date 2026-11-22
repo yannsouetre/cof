@@ -107,6 +107,27 @@ const FR_LINE = n => `${n} conversation(s) évoquant un contenu sexuel ne sont p
   await page.evaluate(P => { S.presets[P.young].age_override = 18; S.presets[P.young]._ageless = true; }, P);
   h = await held(); check(h.young.includes(fv), "« adulte, sans âge précis »: adult, holds it " + JSON.stringify(h.young));
 
+  /* 1.2.3.2 (integration, i): a file whose conversation carries no flag (imported before 1.2.3.1 — here o2, written after the author
+     unticked it) and whose text the import's keyword pass reads as sexual: opened, the Checks PROPOSE the flag under « À relire » while
+     the character has a « Mineur » preset; nothing is ticked by the builder; the checkbox is on the card; ticked by the author, the line goes */
+  const UNFL = (vid, l) => `memories.${vid} « ${iso(l)} » : cette conversation n'a pas le signalement de l'import, mais son texte semble évoquer un contenu sexuel — à relire : si c'est le cas, cochez « Conversation évoquant un contenu sexuel » sur la conversation (rien n'est coché sans vous).`;
+  const openFile = async f => { const b64 = fs.readFileSync(f).toString("base64"); await page.evaluate(async b64 => { const u8 = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); await openCofFile(new File([u8], "old.cof")); }, b64); await page.waitForTimeout(300); };
+  await openFile(o2);
+  const st = await page.evaluate(() => { const fv = Object.keys(S.memories).find(k => S.memories[k].kind === "moment" && /kitten|vet/i.test(JSON.stringify(S.memories[k].node.gist || {}) + (S.memories[k].label || ""))) || Object.keys(S.memories).find(k => (S._convUnflagged || []).includes(k));
+    return { fv, label: fv && S.memories[fv].label, tags: fv && (S.memories[fv].node.tags || []), prop: (S._convUnflagged || []).slice(), lines: runChecks().filter(i => /n'a pas le signalement de l'import/.test(i.msg)).map(i => [i.sev, i.msg]) }; });
+  check(st.prop.length === 1 && st.prop[0] === st.fv && !st.tags.includes("mentions:sexual"), "i: opened, the unflagged conversation is found, and nothing is ticked by the builder " + JSON.stringify({ prop: st.prop, tags: st.tags }));
+  check(st.lines.length === 1 && st.lines[0][0] === "minor" && st.lines[0][1] === UNFL(st.fv, st.label), "i: the Checks propose the flag under « À relire »: « " + (st.lines[0] || ["", ""])[1] + " »");
+  await page.evaluate(fv => { go("memories"); (S._fold = S._fold || {})["m:memories:" + fv] = false; memReveal(fv); renderMemories(); }, st.fv);
+  const box2 = `#memList .variant[data-vid="${st.fv}"] [data-mflag]`;
+  check(await page.isVisible(box2) && !(await page.isChecked(box2)), "i: the checkbox is on the conversation's card, unticked");
+  await page.check(box2);
+  check(await page.evaluate(() => runChecks().filter(i => /n'a pas le signalement de l'import/.test(i.msg)).length) === 0 && await page.evaluate(fv => (S.memories[fv].node.tags || []).includes("mentions:sexual"), st.fv), "i: ticked by the author: the tag is written, the proposal goes");
+  /* no « Mineur » preset: nothing proposed (the flag changes nothing for adult presets) */
+  await openFile(o2);
+  await page.evaluate(() => { for (const [pid, p] of Object.entries(S.presets)) { p.age_override = 30; delete p._ageless; } });
+  check(await page.evaluate(() => runChecks().filter(i => /n'a pas le signalement de l'import/.test(i.msg)).length) === 0, "i: every preset adult: no proposal");
+  check(await page.evaluate(() => typeof I18N.en["{v} « {l} » : cette conversation n'a pas le signalement de l'import, mais son texte semble évoquer un contenu sexuel — à relire : si c'est le cas, cochez « Conversation évoquant un contenu sexuel » sur la conversation (rien n'est coché sans vous)."] === "string"), "i: the line in the other languages");
+
   check(errors.length === 0, "no page error " + errors.slice(0, 3).join(" | "));
   await browser.close(); server.close();
   process.exit(ok ? 0 : 1);

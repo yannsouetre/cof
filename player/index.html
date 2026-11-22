@@ -3813,6 +3813,7 @@ async function openCof(buf, fileName) {
   P.iid = SI.presetOwner(m, SI.defaultPresetId(m)) || ids[0] || null;
   P.pid = SI.defaultPresetId(m);
   fillSelectors();
+  P.convWords = null; try { P.convWords = await convWordScan(); } catch (e) { P.convWords = null; }   // hard rule 1 (1.2.3.2, i)
   await selectPreset(P.pid, true);
   // the first time a file with memory media is opened, one line says the option exists (owner's review of 13 Nov.)
   if (P.ps.memMedia === "off" && P.arc.hash && !P.gate.block && fileHasMemMedia()) {
@@ -4565,13 +4566,43 @@ function designate(context, pid) {
 }
 
 /* ================================================================ one turn */
+/* hard rule 1 (1.2.3.2, integration i): a conversation saved in the file (imported before 1.2.3.1, or by any tool) without the import's
+   flag, whose transcript the intimate-word hint flags (or that cannot be read: when in doubt, refuse), is read by the selection AS IF it
+   carried the flag — so it is never selected in a preset of a minor or of unknown age, nor in a scene with one, and « Ce qu'elle a en
+   tête » counts it under « Laissés de côté » (« mineur »), as a flagged one. Adult presets are unchanged (the shared rule decides). The
+   file is never changed: the selection reads a view (selCof). Scanned once when the file opens. */
+async function convWordScan() {
+  const m = M(), V = ((m.elements || {}).memories || {}).variants || {}, A = ASSETS(), hits = new Set();
+  for (const [vid, v] of Object.entries(V)) {
+    if (!v || v.kind !== "moment" || !Array.isArray(v.media) || SEL.mentionsSexual(P.cof.memories[vid] || {})) continue;
+    for (const aid of v.media) {
+      const a = A[aid]; if (!a || a.mediaType !== "text/markdown") continue;
+      let tx = null; try { const b = await bytesOf(a.path, 8 * 1024 * 1024); tx = b ? new TextDecoder().decode(b) : null; } catch (e) { tx = null; }
+      if (tx === null) { hits.add(vid); break; }                                   // unreadable: treated as flagged (hard rule 1)
+      if (!/^\ufeff?---\r?\ncof_transcript:/.test(tx)) continue;
+      const pr = parseTranscript(tx);
+      if (!pr || pr.msgs.some(x => intimateHint(String(x.text || "")))) { hits.add(vid); break; }
+    }
+  }
+  return hits;
+}
+let SEL_VIEW = null;
+function selCof() {
+  const h = P.convWords; if (!h || !h.size) return P.cof;
+  if (SEL_VIEW && SEL_VIEW.src === P.cof && SEL_VIEW.h === h) return SEL_VIEW.cof;
+  const mem = P.cof.memories || {}, over = {};
+  for (const v of h) if (isObj(mem[v])) over[v] = Object.assign({}, mem[v], { tags: [...(Array.isArray(mem[v].tags) ? mem[v].tags : []), SEL.SEXUAL_MENTION_TAG] });
+  const view = Object.assign({}, P.cof, { memories: new Proxy(mem, { get: (o, k) => Object.prototype.hasOwnProperty.call(over, k) ? over[k] : o[k] }) });
+  SEL_VIEW = { src: P.cof, h, cof: view };
+  return view;
+}
 function selectionFor(context, pid) {
   pid = pid || P.pid;
   const g = pid === P.pid && !P.group ? P.gate : gateFor(pid);
   // in a group, the strictest participant decides for the scene: a minor or an unknown age anywhere and nothing explicit for anyone
   const allowExplicit = g.allowSexual && P.flags.explicit && !(P.group && P.group.minorScene);
   const des = designate(context, pid);               // decision n° 9 = B (lot 2): the subjects the player, as a host, names
-  const sel = SEL.select(P.cof, { preset: pid, context, focus: [...des.keys()].map(v => "memories/" + v), budget: P.ps.budget, budgetUnit: "items", temperature: P.ps.selTemp,
+  const sel = SEL.select(selCof(), { preset: pid, context, focus: [...des.keys()].map(v => "memories/" + v), budget: P.ps.budget, budgetUnit: "items", temperature: P.ps.selTemp,
     personal: P.flags.personal, keepSecrets: P.flags.keepSecrets, hostActs: !P.flags.dangerous, allowExplicit, today: todayISO(),
     unknownAgeMinor: true, minorScene: !!(P.group && P.group.minorScene) });   // hard rule 1 (1.2.3.1): a flagged conversation stays out of a scene with a minor
   sel.designated = des;
@@ -6511,7 +6542,7 @@ async function benchZip() {   // stored entries only: the files are already comp
   download(new Blob([...parts, ...central, new Uint8Array(eocd.buffer)], { type: "application/zip" }), "cof-player-bench-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".zip");
 }
 window.__bench = { get busy() { return BENCH.busy; }, get done() { return BENCH.done; }, get turns() { return BENCH.turns; }, get steps() { return BENCH.steps; }, get files() { return BENCH.files; }, report: () => benchReport() };
-window.__player = { greetingOf, userIn, proposeLived, itemHtml, memMediaItems, renderPanel, P, participantKind, kindNotice, CONTEXT_BLOCKS, openCof, writeLived, transcriptMd, chatJsonl, parseTranscript, parseJsonl, resumeFrom, convExisting, savedConversations, prepareConv, selectionFor, designate, imageContext, livedYoung, livedHit, normaliseProposals, renderLived, buildSystem, gateFor, labelOne, intimateHint, mdEsc, boundary: () => BOUNDARY,
+window.__player = { greetingOf, userIn, proposeLived, itemHtml, memMediaItems, renderPanel, P, participantKind, kindNotice, CONTEXT_BLOCKS, openCof, writeLived, transcriptMd, chatJsonl, parseTranscript, parseJsonl, resumeFrom, convExisting, savedConversations, prepareConv, selectionFor, designate, imageContext, livedYoung, livedHit, convWordScan, selCof, normaliseProposals, renderLived, buildSystem, gateFor, labelOne, intimateHint, mdEsc, boundary: () => BOUNDARY,
   memMediaBlock, memMediaItems, nudeAssets, primaryImage, referenceImages, humanShaped, illuOff, turnMedia, evokedMedia, applyMode, currentMode, startGroup, I18N };   // tests
 if (BENCH_ON) benchMount();   // L8: player/?bench
 

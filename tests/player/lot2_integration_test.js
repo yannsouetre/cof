@@ -8,6 +8,9 @@
  *      the rule; a proposed memory or psyche revision whose text the intimate-word hint flags is dropped with ONE line and can never be
  *      ticked (nor an edited text the hint flags); an adult preset is unchanged (no rule line, nothing dropped). The revision note says
  *      that the preset lists both nodes, the author's and the new one (six languages).
+ *   i  a conversation saved in the file WITHOUT the import's flag (imported before 1.2.3.1) whose transcript the hint flags is not
+ *      selected in a minor's or an unknown-age preset (« Laissés de côté : … mineur »), is selected as before in the adult preset; the
+ *      file is never changed.
  * The example file is read from viewer/samples (never written); derived copies go to the work dir.
  */
 "use strict";
@@ -49,6 +52,18 @@ const UNK = `sl0 = m["presets"][m["default_preset"]].get("slots") or {}
 m["presets"]["unk"] = {"identity": m["presets"][m["default_preset"]].get("identity", "id1"), "label": "Unknown age", "slots": {k: list(sl0[k]) for k in ("personality", "psyche") if k in sl0}}
 m["presets"]["unk"]["slots"]["memories"] = ["ev1"]
 `;   // only slots whose variants carry no age (an aged voice, picture or memory moment would give the preset an age)
+/* a conversation saved in the file before the import's flag existed: tags without mentions:sexual, a transcript the hint flags */
+const OLDCONV = UNK + `
+tr = "---\\ncof_transcript: 1\\nsource: import:sillytavern/jsonl\\ncharacter: Clara Mercier\\nuser_persona: Sam\\n---\\n\\n## 1 · Clara Mercier · undated\\n> Good morning.\\n\\n## 2 · Sam · undated\\n> Tell me the naked truth about your sketches.\\n\\n## 3 · Clara Mercier · undated\\n> They are only drafts.\\n"
+put("elements/memories/evo/chat-1.md", tr)
+m["assets"].append({"id": "a-mem-evo-chat-1", "path": "elements/memories/evo/chat-1.md", "role": "memory-media", "mediaType": "text/markdown", "language": "en", "bytes": len(tr.encode()), "sha256": "0" * 64, "license": "LicenseRef-Personal"})
+m["elements"]["memories"]["variants"]["evo"] = {"kind": "moment", "label": "The sketches", "memory": "elements/memories/evo/memory.json", "media": ["a-mem-evo-chat-1"], "identity": "id1"}
+put("elements/memories/evo/memory.json", json.dumps({"gist": {"en": "A conversation with Sam about my sketches."}, "nature": ["experienced"], "origin": "lived", "visibility": "canon", "disclosure": "open", "salience": 100, "tags": ["sillytavern", "imported"]}))
+for pid in ("unk", "en-12", m["default_preset"]):
+    sl = m["presets"][pid].setdefault("slots", {})
+    sl["memories"] = list(sl.get("memories") or []) + ["evo"]
+`;
+
 (async () => {
   await new Promise(res => server.listen(0, res));
   const URL_ = `http://localhost:${server.address().port}/player/`;
@@ -136,6 +151,27 @@ m["presets"]["unk"]["slots"]["memories"] = ["ev1"]
     const r = await propose(page, "default");
     assert.ok(/HARD RULE: a participant of this scene is a minor or of unknown age, so the whole scene is treated as with a minor: no memory and no revision/.test(r.sys) && r.dropped >= 1 && !r.gists.some(g => /naked/.test(g)), JSON.stringify(r));
     ok("h: a group with a minor — the adult member's prompt carries the scene's rule, the flagged proposals are dropped");
+    await page.ctx.close();
+  }
+
+  // ==== i: an unflagged conversation whose transcript the hint flags =======================================================
+  {
+    const f = derive("oldconv", OLDCONV);
+    const page = await newPage("fr"); await open(page, f);
+    const st = await page.evaluate(() => { const W = window.__player, P = W.P, out = {};
+      out.scan = [...(P.convWords || [])];
+      out.tags = P.cof.memories.evo.tags.slice();
+      for (const pid of ["unk", "en-12", P.cof.manifest.default_preset]) { const s = W.selectionFor("Tell me about your sketches", pid); out[pid] = { ex: s.excluded["memories/evo"] || null, sel: s.memories.includes("evo") }; }
+      P.pid = "unk"; P.gate = W.gateFor("unk"); P.lastSel = W.selectionFor("Tell me about your sketches", "unk"); W.renderPanel();
+      out.panel = (document.querySelector("#panel .left") || {}).textContent || "";
+      return out; });
+    assert.deepStrictEqual(st.scan, ["evo"], JSON.stringify(st));
+    assert.ok(!st.tags.includes("mentions:sexual"), "the file's node is not changed " + JSON.stringify(st.tags));
+    assert.ok(st.unk.ex === "inappropriate-minor" && !st.unk.sel && st["en-12"].ex === "inappropriate-minor" && !st["en-12"].sel, JSON.stringify(st));
+    const ad = st[Object.keys(st).find(k => !["scan", "tags", "unk", "en-12", "panel"].includes(k))];
+    assert.ok(ad.ex !== "inappropriate-minor", "adult preset: not left out on that ground " + JSON.stringify(ad));
+    assert.ok(/^Laissés de côté :.*mineur 1/.test(st.panel), "« Ce qu'elle a en tête » says it with the existing « left out » words: " + st.panel);
+    ok("i: an unflagged conversation whose transcript the hint flags — left out in the unknown-age and the minor's presets (« " + st.panel.slice(0, 60) + "… »), not on that ground in the adult one; the file's node unchanged");
     await page.ctx.close();
   }
 
