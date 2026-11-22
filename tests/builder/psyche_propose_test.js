@@ -83,7 +83,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   await page.route(BASE + "/chat/completions", async route => { sent = JSON.parse(route.request().postData()); sent.auth = route.request().headers()["authorization"]; await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ choices: [{ message: { role: "assistant", content: "Voici la proposition :\n```json\n" + JSON.stringify(FIXTURE) + "\n```" } }] }) }); });
   /* the gateway is set where every AI call of the builder is set: ⚙ Paramétrage (COFAI.settings) — « Modèle local » = any OpenAI-compatible endpoint */
   await page.evaluate(() => go("checks")); check(await page.evaluate(() => /Aucune IA n'est configurée/.test(document.getElementById("cohAi").textContent) && !!document.querySelector("#cohAi [data-aiopen]") && !document.getElementById("ai_url") && !document.getElementById("ai_key")), "Checks step: no endpoint / key fields of its own; one line and the button that opens ⚙ Paramétrage");
-  await page.evaluate(() => { document.getElementById("cohAi").closest("details").open = true; }); await page.click("#cohAi [data-aiopen]"); await page.waitForSelector("#dlg.on .aipanel");
+  await page.evaluate(() => { const d = document.getElementById("cohAi").closest("details"); if (d) d.open = true; }); await page.click("#cohAi [data-aiopen]");   /* lot 2 (1.2.3.2): the fieldset left the fold */ await page.waitForSelector("#dlg.on .aipanel");
   await page.selectOption("#dlg [data-ai=provider]", "local"); await page.fill("#dlg [data-ai=baseUrl]", BASE + "/"); await page.fill("#dlg [data-ai=model]", "stub-model"); await page.fill("#dlg [data-ai=key]", "sk-test");
   check(await page.evaluate(() => /pas un service à part/.test(document.querySelector("#dlg .aiadv").textContent)), "the panel says under « Avancé » that the coherence gateway is an OpenAI-compatible endpoint, not a separate service");
   await page.click("#dlg .dbtns button"); await page.waitForTimeout(100);
@@ -269,7 +269,10 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   /* the coherence check of the Checks step goes to the same AI (text and the preset's images, one request) */
   await page.unroute(BASE + "/chat/completions"); let coh = null;
   await page.route(BASE + "/chat/completions", async route => { coh = JSON.parse(route.request().postData()); coh.auth = route.request().headers()["authorization"]; await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ model: "stub-model", choices: [{ message: { role: "assistant", content: '{"score":77,"issues":[{"severity":"minor","check":"style","elements":[],"message":"stub remark"}]}' } }] }) }); });
-  await page.evaluate(() => { go("checks"); document.getElementById("cohAi").closest("details").open = true; }); await page.click("#btnAI");
+  await page.evaluate(() => { go("checks"); const d = document.getElementById("cohAi").closest("details"); if (d) d.open = true; }); await page.click("#btnAI");
+  /* lot 2 (1.2.3.2, owner, 22 Nov.): nothing is sent before the confirmation window — no request yet, then « Lancer le contrôle par IA » */
+  await page.waitForSelector("#dlg.on .dbtns .primary", { timeout: 10000 }); check(coh === null && /Lancer le contrôle par IA/.test(await page.textContent("#dlg.on h3")), "the coherence check asks before sending (nothing sent yet)");
+  await page.click("#dlg.on .dbtns .primary");
   await page.waitForFunction(() => /77\/100/.test(document.getElementById("aiStatus").textContent), null, { timeout: 15000 }).catch(() => { });
   check(!!coh && coh.model === "stub-model" && coh.auth === "Bearer sk-test" && Array.isArray(coh.messages[1].content) && coh.messages[1].content.some(c => c.type === "image_url") && /77\/100/.test(await page.textContent("#aiStatus")), "the coherence check: the provider, model and key of ⚙ Paramétrage, text and images in one request, the score shown");
   check(!errors.length, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
