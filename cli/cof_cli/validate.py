@@ -897,16 +897,19 @@ def validate_dir(src: Path, rep: Report, *, recompute: bool = True, _schema: boo
         if best:
             manifest["thumbnail"] = best["path"]
         manifest.setdefault("tags", {})["auto"] = auto_tags(manifest)
-        # languages = union of personality / voice sample languages
-        langs = set(manifest.get("languages") or [])
-        for v in (elements.get("personality") or {}).get("variants", {}).values():
-            if v.get("language"):
-                langs.add(v["language"])
-        for a in manifest.get("assets", []):
-            if a.get("role") == "voice-sample" and a.get("language"):
-                langs.add(a["language"])
+        # languages = union of personality / voice sample languages. H19 (1.2.3.2): in order, never sorted — the first one is the file's
+        # default language for the readers (`languages[0]`); the declared order is kept, a new language is added after it (the default
+        # preset's language first when nothing is declared)
+        from .memories import preset_language
+        langs = [x for x in (manifest.get("languages") or []) if isinstance(x, str) and x]
+        found = [preset_language(manifest, dp)] if not langs else []
+        found += [v.get("language") for v in (elements.get("personality") or {}).get("variants", {}).values() if isinstance(v, dict)]
+        found += [a.get("language") for a in manifest.get("assets", []) if isinstance(a, dict) and a.get("role") == "voice-sample"]
+        for x in found:
+            if isinstance(x, str) and x and x not in langs:
+                langs.append(x)
         if langs:
-            manifest["languages"] = sorted(langs)
+            manifest["languages"] = list(dict.fromkeys(langs))
     rep.info["completeness"] = comp["file"]
     rep.info["presets"] = {k: v["score"] for k, v in comp["presets"].items()}
     rep.info["coverage"] = comp["coverage"]
