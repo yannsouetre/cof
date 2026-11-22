@@ -287,6 +287,14 @@ def merge_dirs(sources: list[Path], dst: Path, notes: list[str] | None = None) -
     contents = list(dict.fromkeys(c for cs in content_srcs for c in (cs if isinstance(cs, list) else []) if isinstance(c, str)))
     if contents:                                          # tags.content: the union of the sources' (r32-F M6) — what one character carries, the file says
         out.setdefault("tags", {})["content"] = [c for c in contents if c != "none"] or ["none"]
+    from .convert import ip_original_note, ip_reading
+    read_srcs = []
+    for nm, ip in ip_srcs:                                # D13 = B (hard rule 2): « original » with a work named is « not original », as the builder writes it
+        ip2, work = ip_reading(ip)
+        if work:
+            notes.append(ip_original_note(work, who=repr(nm), what="the merged file says"))
+        read_srcs.append((nm, ip2))
+    ip_srcs = read_srcs
     mip = merge_ip([ip for _, ip in ip_srcs])
     if mip is not None:
         out.setdefault("tags", {})["ip"] = mip

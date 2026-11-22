@@ -663,6 +663,9 @@ def import_charx(path: Path, dest: Path, *, age=None, basis: str = "declared", n
                                        "franchise": named.get("franchise"), "based_on": named.get("based_on")}
                     if named:
                         checks.append("restored from x_cof.json: tags.ip names " + " / ".join(named.values()) + " (a licensed or derived character: hard rule 3 applies to exports)")
+                    if named and original and ip.get("original") is not False:   # D13 = B: --original with a work named is written « not original », as the builder
+                        from .convert import ip_original_note
+                        checks.append(ip_original_note(" / ".join(named.values()), who="--original"))
                 if ip.get("original") is True and not original:
                     checks.append("NOT restored — x_cof.json says tags.ip.original true: an imported card stays of unknown origin (original false); --original says it is yours")
             if rights.get("fictional") is False and not real:

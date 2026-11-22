@@ -80,6 +80,13 @@ def cmd_pack(a):
         _print_report(rep, a.json)
         print("Folder not conformant: fix it or use --force.", file=sys.stderr)
         return 1
+    ip_note = None
+    if manifest and isinstance(manifest.get("tags"), dict):      # D13 = B (hard rule 2): « original » with a work named is written « not original », as the builder
+        from .convert import ip_original_note, ip_reading
+        ip2, work = ip_reading(manifest["tags"].get("ip"))
+        if work:
+            manifest["tags"]["ip"] = ip2
+            ip_note = ip_original_note(work)
     if manifest:
         make_thumbnail(src, manifest)
         from datetime import datetime, timezone
@@ -96,6 +103,8 @@ def cmd_pack(a):
         print(f"ERROR  {e}", file=sys.stderr)
         return 1
     _print_skipped(skipped)
+    if ip_note:
+        print(f"NOTE   {ip_note}")
     for w in rep.warnings:                                        # what touches a hard rule is said even when it does not stop the pack (1.2.3)
         if _HARD_WARN.search(w):
             print(f"WARN   {w}")
@@ -129,6 +138,14 @@ def cmd_draft(a):
     if manifest:
         (out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", "utf-8")
         write_self_description(out, manifest)
+    try:                                                          # D13 = B: draft.normalize already writes it « not original » (twin of cofdraft.js); said here in one line
+        from .convert import ip_original_note, ip_reading
+        I0 = json.loads(Path(a.draft).read_text("utf-8")).get("identity") or {}
+        ip0 = I0.get("ip") if isinstance(I0, dict) else None
+        if isinstance(ip0, dict) and (work := ip_reading({k: ip0.get(k) for k in ("original", "franchise", "based_on")})[1]):
+            notes.append({"code": "ipOriginalNamed", "hard": False, "block": False, "msg": ip_original_note(work, who="identity.ip")})
+    except (OSError, ValueError, AttributeError):
+        pass
     for n in notes:
         print(("RULE   " if n["hard"] else "NOTE   ") + n["msg"])
     rep = Report(); validate_dir(out, rep, recompute=False)

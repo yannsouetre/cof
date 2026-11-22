@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 1.2.3.2
+
+- **`cof-cli` — « original » with a work named is written « not original », as the builder (follow-up of decision 13 = B; hard rule on licensed characters).** `cof pack` (the recomputed manifest), `cof merge` (each source read before the most protective merge), `cof import` (a CHARX whose `x_cof.json` names a work, imported with `--original`) and `cof draft build` (which already wrote it, twin of the builder's creation by AI) now read `tags.ip.original: true` next to a non-blank `franchise` or `based_on` as `original: false` — the builder's `cardOriginal` / `fileIp` — and say it in one line when it changes what the author wrote: « NOTE   tags.ip: declared original, but a work is named (« Zorbland Chronicles ») — written « not original » (original: false), as the builder does; to keep it original, remove the work » (`cof merge`: « note: 'Name': … — the merged file says « not original » … »; `cof draft build`: « identity.ip: … »; `cof import`: « --original: … »). Nothing is written differently when no work is named. New `cli/tests/test_lot2_d13_ip_reading.py`, with a parity test against the builder's functions.
+
 ## 1.2.3.1 — 2026-11-29 (an update of 1.2.3: the first users' fixes, a calmer player)
 
 **Fixes reported by the first users, and a calmer player.** An update of 1.2.3, tooling only, no change to the format: a 1.2.3.1 tool reads and writes exactly the files a 1.2.3 tool does.
