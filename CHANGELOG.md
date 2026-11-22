@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 1.2.3.2
+
+- **Player — « Illustrate » for a character without a human shape and without a declared age (E11, owner's decision of 22 November: « Un personnage sans forme humaine ne pose aucun problème »).** A preset of unknown age was refused « Illustrate » whatever the shape. Now a character whose morphology class is not human-shaped by SPEC § 2.2 (`quadruped`, `avian`, `aquatic`, `mechanical`, `amorphous`, `other`) can be illustrated without a declared age; the request asks for a character « not human-shaped … never drawn as a human », with no age and « no nudity, nothing sexual or suggestive ». Everything intimate stays impossible exactly as for a minor: a scene that looks intimate is refused before any setting is read (« This scene looks intimate: the age of {name} is not declared, so it is treated as a minor's and the scene is not illustrated. »), even when the author allows sexual use and explicit content is on; the session rules and the memory media keep the unknown age as a minor's. Human-shaped characters (`human`, `humanoid`, `anthropomorphic-animal`), a class missing or unknown (read as human-shaped), any preset under 18 and group scenes with an unknown age are unchanged. The « more details » text says it. Test: `tests/player/nonhuman_illustrate_test.js`.
+
 ## 1.2.3.1 — 2026-11-29 (an update of 1.2.3: the first users' fixes, a calmer player)
 
 **Fixes reported by the first users, and a calmer player.** An update of 1.2.3, tooling only, no change to the format: a 1.2.3.1 tool reads and writes exactly the files a 1.2.3 tool does.
