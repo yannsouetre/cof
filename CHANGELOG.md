@@ -18,6 +18,8 @@
 
 - **`cof validate` — an entry that is neither an asset nor a sub-file is warned (H3, SPEC § 2.6).** The specification says every entry other than `mimetype`, `manifest.json` and the sub-files named by the manifest MUST be an asset, with its hash; the validator said nothing (a folder's stray files were packed and validated « OK »). Now a warning, never an error, in a folder and in a `.cof`: « 1 file is neither an asset nor a sub-file named by the manifest (SPEC § 2.6: any other entry MUST be an asset, with its hash): notes/draft.txt — list it in assets[] (with its sha256) or remove it; `cof pack` packs it as it is » (at most five named). Not counted: `COF.md`, a README at the root (the examples'), the reserved OS thumbnail, the JSON files named by a sub-file (a memory node's file). The nine examples and the published samples give no such line; one test fixture does (`f03b`, two stray images). New `cli/tests/test_lot2_h3_unlisted_entries.py`.
 
+- **Explorer — the content flags in words (P8).** « Contenu signalé : none » showed the raw values of `tags.content`, untranslated, with a French colon in every language. The twelve values of the schema are now words in the six languages (FR « Contenu signalé : aucun », EN « Content flags: none »; « nudité », « violence », « psyché dangereuse »…), the raw value in the tooltip (« tags.content: none »), with the page's own colon. New `tests/viewer/explorer_lot2_test.js`.
+
 ## 1.2.3.1 — 2026-11-29 (an update of 1.2.3: the first users' fixes, a calmer player)
 
 **Fixes reported by the first users, and a calmer player.** An update of 1.2.3, tooling only, no change to the format: a 1.2.3.1 tool reads and writes exactly the files a 1.2.3 tool does.
