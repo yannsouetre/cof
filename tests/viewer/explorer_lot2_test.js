@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Explorer (viewer/index.html) — small fixes of lot 2 (1.2.3.2), on the published sample wren-calloway.cof (an adult, no age shown here):
    P8 « Contenu signalé : none » — the values of tags.content in words, in the six languages, with the page's own colon.
+   P32 a conversation's *actions* in italic (and **stress** in bold), not raw asterisks.
    F2 an age with a decimal in the language's own way (« 34,5 » in French), in a memory's date and a psyche node's « since / until ».
    Usage: node tests/viewer/explorer_lot2_test.js [repo-root]. Exit code 1 on any failure. */
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -53,6 +54,17 @@ const WREN = fs.readFileSync(path.join(ROOT, "viewer", "samples", "wren-calloway
     const src = fs.readFileSync(path.join(ROOT, "viewer", "index.html"), "utf8");
     check(!/\+(fa|ta|a)\.toFixed\(1\)/.test(src), "F2: no age is printed with toFixed any more");
     check(page.errors.length === 0, "F2: no page error " + page.errors.join(" | ")); await page.context().close();
+  }
+
+  { /* P32 */
+    const page = await open("en");
+    await page.click('[role=tab][data-tab=memories]'); await page.waitForTimeout(400); await page.click("[data-mv=list]"); await page.waitForTimeout(500);
+    const r = await page.evaluate(() => { const m = [...document.querySelectorAll(".mtmsg")]; return { n: m.length, raw: m.filter(x => /\*/.test(x.textContent)).length,
+      it: m.map(x => [...x.querySelectorAll("i")].map(i => i.textContent)).flat(), first: m[0] ? m[0].innerHTML : "" }; });
+    check(r.n > 0 && r.raw === 0 && r.it.includes("Wren looks up from a half-inked chart, a pen behind her ear."), "P32: the actions in italic, no raw asterisk " + JSON.stringify({ n: r.n, raw: r.raw, it: r.it.slice(0, 2) }));
+    const u = await page.evaluate(() => [trEmph("a *b* and **c** but 2*3 = 6 *open"), trEmph("&lt;i&gt;x&lt;/i&gt; *y*"), trEmph("**")]);
+    check(u[0] === "a <i>b</i> and <b>c</b> but 2*3 = 6 *open" && u[1] === "&lt;i&gt;x&lt;/i&gt; <i>y</i>" && u[2] === "**", "P32: italic and bold on escaped text; a lone asterisk stays " + JSON.stringify(u));
+    check(page.errors.length === 0, "P32: no page error " + page.errors.join(" | ")); await page.context().close();
   }
 
   await browser.close(); server.close();
