@@ -5,6 +5,8 @@
       the default « Adulte »; the AI's comment on the local age line lands ONCE on the line as the review of lot 1 writes it (one line per
       character and passage, naming its presets), the protective answer winning when the presets' answers differ; a character that is not
       human-shaped with the default « Adulte »: what the request carries (age 18, its morphology class).
+   k. One term per notion: the ⚙ Paramétrage panel and the 📖 Guide name the action « Contrôle par IA », six languages; the score label
+      « cohérence 77/100 » stays.
    Usage: node tests/builder/lot2_integration_test.js [repo-root] [work-dir]. Exit code 1 on any failure. */
 const fs = require("fs"), path = require("path"), http = require("http"), { spawnSync } = require("child_process");
 const { chromium } = require("playwright");
@@ -95,6 +97,19 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   const B = await p.evaluate(() => window.__bundles[0] || null);
   check(B && B.character.age && B.character.age.value === 18 && JSON.stringify(B.preset.age_override) === "18" && B.character.morphology.class === "mechanical" && B.preset.intimate_content === true, "d: a robot « Adulte » by default — the request carries age 18 (the declared adult floor), the class « mechanical », intimate content " + JSON.stringify(B && { age: B.character.age, ao: B.preset.age_override, morph: B.character.morphology }));
   await p.context().close();
+
+  /* ---- k. one term per notion: « Contrôle par IA » in ⚙ Paramétrage and in the guide; the score label stays ---- */
+  p = await newPage();
+  const PANEL = "Ces réglages servent à tout le builder : la création assistée, aléatoire ou d'après un texte ou un fichier, la proposition de psyché (étape Psyché) et le contrôle par IA (étape Contrôles). Il n'y a pas d'autre formulaire d'IA.";
+  const TERM = { fr: "contrôle par IA", en: "AI check", de: "KI-Prüfung", es: "control por IA", zh: "AI 检查", ja: "AI チェック" };
+  const K = await p.evaluate(([PANEL, TERM]) => { const out = {};
+    for (const l of Object.keys(TERM)) { const s = l === "fr" ? PANEL : (I18N[l] || {})[PANEL]; const g = JSON.stringify(GUIDE[l] || []);
+      out[l] = { panel: s || "", inPanel: !!s && s.includes(TERM[l]), guideTerm: g.includes(TERM[l]), guideOld: /cohérence par IA|Contrôle IA<|AI coherence check|KI-Kohärenzprüfung|coherencia por IA|AI 一致性检查|AI による一貫性チェック/.test(g) }; }
+    out.page = document.querySelector("#dlgAiSettings, body").innerHTML.includes("l'avis de cohérence (étape Contrôles)"); return out; }, [PANEL, TERM]);
+  check(Object.keys(TERM).every(l => K[l].inPanel), "k: ⚙ Paramétrage names the action as the Checks do, six languages: " + Object.keys(TERM).map(l => l + " « " + TERM[l] + " »").join(", "));
+  check(K.en.panel === "These settings serve the whole builder: assisted, random and from-a-text-or-file creation, the psyche proposal (Psyche step) and the AI check (Checks step). There is no other AI form.", "k: en « …and the AI check (Checks step) »");
+  check(Object.keys(TERM).every(l => K[l].guideTerm && !K[l].guideOld), "k: the 📖 Guide says the same term, never « cohérence par IA » / « Contrôle IA » / « AI coherence check » " + JSON.stringify(Object.fromEntries(Object.entries(K).filter(([k]) => k !== "page").map(([l, x]) => [l, [x.guideTerm, x.guideOld]]))));
+  check(await p.evaluate(() => /cohérence \{n\}\/100|cohérence/.test(Object.keys(I18N.en).find(k => /^cohérence/.test(k)) || "cohérence")), "k: the score label « cohérence … /100 » is kept");
 
   check(errors.length === 0, "no page error " + errors.slice(0, 3).join(" | "));
   await browser.close(); server.close();
