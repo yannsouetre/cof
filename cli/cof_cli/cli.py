@@ -63,6 +63,17 @@ def cmd_pack(a):
     # completeness / coverage / languages and leave stale figures in the packed manifest
     mpath = src / "manifest.json"
     try:
+        before = mpath.read_bytes()                               # H6: a refused pack leaves the folder's manifest as it was
+    except OSError:
+        before = None
+    def _restore():
+        if before is not None:
+            try:
+                if mpath.read_bytes() != before:
+                    mpath.write_bytes(before)
+            except OSError:
+                pass
+    try:
         m0 = json.loads(mpath.read_text("utf-8"))
         refresh_asset_index(src, m0, strict=False)
         mpath.write_text(json.dumps(m0, ensure_ascii=False, indent=2) + "\n", "utf-8")
@@ -75,10 +86,12 @@ def cmd_pack(a):
     if hard and a.force:                                          # the three hard rules are never overridable (1.2.3, matrix)
         _print_report(rep, a.json)
         print("Folder breaks a hard rule (minors, real persons' consent): --force never overrides it — nothing packed.", file=sys.stderr)
+        _restore()
         return 1
     if rep.errors and not a.force:
         _print_report(rep, a.json)
         print("Folder not conformant: fix it or use --force.", file=sys.stderr)
+        _restore()
         return 1
     ip_note = None
     if manifest and isinstance(manifest.get("tags"), dict):      # D13 = B (hard rule 2): « original » with a work named is written « not original », as the builder
@@ -101,6 +114,7 @@ def cmd_pack(a):
         pack(src, out, skipped=skipped)
     except ContainerError as e:
         print(f"ERROR  {e}", file=sys.stderr)
+        _restore()
         return 1
     _print_skipped(skipped)
     if ip_note:
