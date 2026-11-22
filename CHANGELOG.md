@@ -10,6 +10,8 @@
 
 - **`cof validate` — the compression ratio is checked above 1 MiB (H5).** The anti zip-bomb ratio (100:1) applied to every member: a few KiB of repetitive JSON in a valid folder gave a `.cof` that `cof validate` refused, and that structural error hid every other finding. It now applies to members of more than 1 MiB uncompressed (the floor `cof import` already used for platform exports); the message gives the size: « suspicious compression ratio (> 100:1 on 3,145,728 bytes): notes/zeros.json ». The 4 GiB total cap is unchanged. `docs/IMPLEMENTING.md`'s sample reader follows. New `cli/tests/test_lot2_h5_ratio_floor.py`.
 
+- **Explorer — a total decompression ceiling (F3, security review « to verify »: confirmed).** Each member was capped (1 GiB, and 100:1 as `cof validate`), but the members are inflated one by one and kept, and nothing capped their sum. Now 4 GiB in total, as `cof validate`: an archive whose declared sizes add up beyond it is refused at open (« This file is not a readable .cof: declared uncompressed size beyond 4096 MiB in total (zip bomb?) »), and what is really inflated is counted, a member that would cross the ceiling being refused (« …: the archive inflates beyond 4096 MiB in total (zip bomb?) »). New `tests/viewer/zip_cap_test.js`.
+
 ## 1.2.3.1 — 2026-11-29 (an update of 1.2.3: the first users' fixes, a calmer player)
 
 **Fixes reported by the first users, and a calmer player.** An update of 1.2.3, tooling only, no change to the format: a 1.2.3.1 tool reads and writes exactly the files a 1.2.3 tool does.
