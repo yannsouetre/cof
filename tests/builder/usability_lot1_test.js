@@ -75,7 +75,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
         const first = vis[0].getBoundingClientRect(); const lines = vis.filter(e => e.getBoundingClientRect().top >= first.bottom - 2).map(e => e.id || e.tagName);
         const out = vis.filter(e => e.getBoundingClientRect().right > innerWidth + 0.5).map(e => e.id || e.tagName);
         const sp = document.querySelector("header h1 span"); return { lines, out, h: hr.height, ai: !!document.getElementById("btnAiSet").getBoundingClientRect().width, ver: (sp && sp.textContent) || "" }; }, lang);
-      check(!r.lines.length && !r.out.length && r.h < 64 && r.ai && /1\.2\.3\.1/.test(r.ver), `9 ${w} px, ${lang}: the header is on one line (${Math.round(r.h)} px), nothing past the edge, « ⚙ » visible, the version text kept ` + JSON.stringify([r.lines, r.out]));
+      check(!r.lines.length && !r.out.length && r.h < 64 && r.ai && /1\.2\.3\.2/.test(r.ver), `9 ${w} px, ${lang}: the header is on one line (${Math.round(r.h)} px), nothing past the edge, « ⚙ » visible, the version text kept ` + JSON.stringify([r.lines, r.out]));
       await p.context().close();
     }
   }
