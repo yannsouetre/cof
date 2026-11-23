@@ -143,6 +143,23 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   check(RP.cls === "minor" && !RP.def && RP.age === null, "2: a real person's new preset — no default, the request carries no age " + JSON.stringify(RP));
   await p.context().close();
 
+  /* ---- third pass, item 3: a preset exported alone carries the AI check's recorded answer (and the other presets' records stay out) ---- */
+  p = await setup(); await p.evaluate(() => { const np = freshPreset(S.defaultIdentity); S.presets[np].label = "Plus tard"; S.presets[np].age_override = 40; delete S.presets[np]._ageNew; renderPresets(); }); await run(p); await p.waitForSelector("#dlg.on [data-ckalert]", { timeout: 20000 });
+  for (let i = 0; i < 4 && await p.$("#dlg.on [data-ckalert]"); i++) { await press(p, "Je confirme : ce personnage est adulte"); await p.waitForTimeout(300); }   // one window per preset and picture
+  await runEnd(p).catch(() => {});
+  const X = await p.evaluate(async () => { window.__dl.length = 0; const pid = S.defaultPreset; const pr = exportPresets([pid], pid);
+    for (let i = 0; i < 100 && !document.getElementById("dlg").classList.contains("on"); i++) await new Promise(r => setTimeout(r, 50));
+    const body = document.querySelector("#dlg .dbody").innerText; document.querySelector("#dlg.on .dbtns .primary").click(); await pr;
+    for (let i = 0; i < 200 && !window.__dl.some(b => b.type === "application/vnd.cof.character+zip"); i++) await new Promise(r => setTimeout(r, 50));
+    const b = window.__dl.filter(x => x.type === "application/vnd.cof.character+zip").pop(); const u = new Uint8Array(await b.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return { b64: btoa(s), pid, body }; });
+  const xf = path.join(WORK, "exported-preset.cof"); fs.writeFileSync(xf, Buffer.from(X.b64, "base64"));
+  const xm = JSON.parse(py(["-c", "import sys,zipfile;sys.stdout.write(zipfile.ZipFile(sys.argv[1]).read('manifest.json').decode())", xf], CLI).stdout);
+  const rec = ((xm.presets[X.pid] || {}).coherence || {}).issues || [];
+  check(Object.keys(xm.presets).length === 1 && rec.some(i => i.author_answer && i.author_answer.answer === "confirmed-adult" && i.severity === "major") && !rec.some(i => i.severity === "illegal"), "3: the preset exported alone carries the AI check's record (« confirmed-adult », major, never illegal); the other preset and its record stay out " + JSON.stringify(Object.keys(xm.presets)));
+  const xv = py(["-m", "cof_cli.cli", "validate", xf], CLI); check(xv.status === 0, "3: the exported preset validates (this CLI)");
+  const REL = process.env.COF_REL_CLI; if (REL && fs.existsSync(REL)) { const r = py(["-m", "cof_cli.cli", "validate", xf], REL); check(r.status === 0, "3: and with the released 1.2.2 CLI"); }
+  await p.context().close();
+
   /* ---- k. one term per notion: « Contrôle par IA » in ⚙ Paramétrage and in the guide; the score label stays ---- */
   p = await newPage();
   const PANEL = "Ces réglages servent à tout le builder : la création assistée, aléatoire ou d'après un texte ou un fichier, la proposition de psyché (étape Psyché) et le contrôle par IA (étape Contrôles). Il n'y a pas d'autre formulaire d'IA.";
