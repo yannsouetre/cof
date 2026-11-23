@@ -52,7 +52,7 @@ const server = http.createServer((q, r) => {
   if (fs.existsSync(p) && fs.statSync(p).isDirectory()) p = path.join(p, "index.html");
   fs.readFile(p, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" }); r.end(d); });
 });
-const UNKNOWN_FR = "Illustrer est désactivé pour ce preset : son âge n'est pas connu, il est donc traité comme celui d'un mineur.";
+const UNKNOWN_FR = "Illustrer est désactivé pour ce preset : sans âge dans le fichier, il est traité comme un mineur.";   // lot 1 review (M4): « sans âge dans le fichier »
 (async () => {
   await new Promise(res => server.listen(0, res));
   const browser = await chromium.launch();
