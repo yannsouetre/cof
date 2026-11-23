@@ -36,8 +36,8 @@ m = json.load(open(os.path.join(d, "manifest.json"), encoding="utf-8"))
 def put(p, data):
     os.makedirs(os.path.dirname(os.path.join(d, p)), exist_ok=True)
     open(os.path.join(d, p), "w", encoding="utf-8").write(data if isinstance(data, str) else json.dumps(data, ensure_ascii=False))
-def conv(vid, label, lines, tags, extra_v=None, extra_n=None):
-    tr = "---\\ncof_transcript: 1\\nsource: import:sillytavern/jsonl\\ncharacter: Clara Mercier\\nuser_persona: Sam\\n---\\n"
+def conv(vid, label, lines, tags, extra_v=None, extra_n=None, cid=None):
+    tr = "---\\ncof_transcript: 1\\nsource: import:sillytavern/jsonl\\n" + ("conversation: %s\\n" % cid if cid else "") + "character: Clara Mercier\\nuser_persona: Sam\\n---\\n"
     for i, x in enumerate(lines):
         tr += "\\n## %d · %s · undated\\n> %s\\n" % (i + 1, "Sam" if i % 2 else "Clara Mercier", x)
     p = "elements/memories/%s/chat-1.md" % vid
@@ -55,8 +55,8 @@ def conv(vid, label, lines, tags, extra_v=None, extra_n=None):
 conv("evf", "The kitten at the vet", ["The vet says we cannot tell the kitten's sex yet.", "Then we wait.", "We wait, and we name it later."], ["sillytavern", "imported", "mentions:sexual"])
 conv("evp", "The orchard", ["The orchard needs pruning before the frost.", "Can I help?", "Bring the ladder, then."], ["sillytavern", "imported"])
 conv("evi", "The sketches", ["Show me your sketches.", "Tell me the naked truth about them.", "They are not finished."], ["imported"])   # review of lot 1, F2: no flag, no mark, an intimate word
-conv("evx", "A marked conversation", ["The light on the river was lovely.", "It was.", "Let us walk back."], ["imported"], {"nudity": True}, {"explicit": "nudity"})
-conv("evw", "The sketches", ["Tell me the naked truth about your sketches.", "They are only drafts.", "Show me anyway."], ["sillytavern", "imported"])
+conv("evx", "A marked conversation", ["The light on the river was lovely.", "It was.", "Let us walk back."], ["imported"], {"nudity": True}, {"explicit": "nudity"}, "cofp-00000000000000aa")
+conv("evw", "The drafts", ["Tell me the naked truth about your sketches.", "They are only drafts.", "Show me anyway."], ["sillytavern", "imported"])
 exec(code)
 json.dump(m, open(os.path.join(d, "manifest.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 sys.path.insert(0, sys.argv[5])
@@ -153,6 +153,10 @@ const EN = {
       const said = await page.evaluate(async () => { const all = await window.__player.savedConversations(); const c = all.find(x => x.flagged); const r = await window.__player.resumeFrom(c.parsed, { name: c.label, own: true, explicit: c.explicit, flagged: c.flagged }); return [r, document.querySelector("#resMsg").textContent]; });
       assert.deepStrictEqual(said, [false, EN.flag + " " + EN.minor], "resumeFrom itself refuses: " + JSON.stringify(said));
       ok("minor's preset: neither a click on the disabled item nor resumeFrom called directly resumes it (the same reason)");
+      /* review 2 of lot 1 (T-1): a transcript loaded from a file whose conversation id is a marked conversation of this file takes its mark */
+      const same = await page.evaluate(async () => { const pr = window.__player.parseTranscript("---\ncof_transcript: 1\nconversation: cofp-00000000000000aa\nuser_persona: Sam\n---\n\n## 1 · Clara Mercier · undated\n> The light on the river was lovely.\n\n## 2 · Sam · undated\n> It was.\n"); const r = await window.__player.resumeFrom(pr, { name: "x.transcript.md", own: false, explicit: false }); return [r, document.querySelector("#resMsg").textContent]; });
+      assert.deepStrictEqual(same, [false, EN.exp + " " + EN.minor], "a loaded transcript of a marked conversation: " + JSON.stringify(same));
+      ok("minor's preset: a transcript loaded from a file with the id of a conversation of this file marked explicit is refused with that reason");
       await close(page);
       const sel = await page.evaluate(() => window.__player.selectionFor("the kitten at the vet", "en-12"));
       assert.strictEqual(sel.excluded["memories/evf"], "inappropriate-minor", JSON.stringify(sel.excluded));
@@ -171,10 +175,10 @@ const EN = {
     const f = item(L, /kitten/), p = item(L, /orchard/);
     assert.ok(f && f.disabled && f.why === EN.flag + " " + EN.unknown && f.whyVisible, "flagged, unknown age: " + JSON.stringify(f));
     assert.ok(p && !p.disabled, "plain, unknown age: resumable");
-    const w = item(L, /sketches/);
+    const w = item(L, /drafts/);
     assert.ok(w && w.disabled && w.why === EN.words + " " + EN.unknown && w.whyVisible, "words the hint flags, saved in the file without a flag, unknown age: " + JSON.stringify(w));
     assert.ok(!/words that look intimate/.test(item(L, /kitten/).why), "flagged AND words: one reason (the import's flag), not two");
-    const said = await page.evaluate(async () => { const all = await window.__player.savedConversations(); const c = all.find(x => /sketches/.test(x.label)); const r = await window.__player.resumeFrom(c.parsed, { name: c.label, own: true, explicit: c.explicit, flagged: c.flagged }); return [r, document.querySelector("#resMsg").textContent]; });
+    const said = await page.evaluate(async () => { const all = await window.__player.savedConversations(); const c = all.find(x => /drafts/.test(x.label)); const r = await window.__player.resumeFrom(c.parsed, { name: c.label, own: true, explicit: c.explicit, flagged: c.flagged }); return [r, document.querySelector("#resMsg").textContent]; });
     assert.deepStrictEqual(said, [false, EN.words + " " + EN.unknown], "resumeFrom itself refuses it with the same reason: " + JSON.stringify(said));
     ok("unknown-age preset (1.2.3.2): a conversation saved in the file whose words the hint flags, without the import's flag, is listed disabled with one reason (« …look intimate. » + the tail); flagged and words: one reason");
     await close(page);
@@ -195,7 +199,7 @@ const EN = {
     assert.ok(f && f.disabled && f.why === EN.flag + " " + EN.group && f.whyVisible, "flagged, group with a minor: " + JSON.stringify(f));
     await close(page);
     ok("group with a minor: the flagged conversation disabled, « the whole conversation is treated as with a minor » under it");
-    const w = item(L, /sketches/);
+    const w = item(L, /drafts/);
     assert.ok(w && w.disabled && w.why === EN.words + " " + EN.group, "words the hint flags, group with a minor: " + JSON.stringify(w));
     const fromFile = await page.evaluate(async () => {
       const pl = window.__player;
@@ -230,7 +234,7 @@ const EN = {
     const L = await resList(page);
     const f = item(L, /kitten/);
     assert.ok(f && !f.disabled && f.why === null, "flagged, adult: resumable " + JSON.stringify(f));
-    assert.ok(item(L, /sketches/) && !item(L, /sketches/).disabled, "words the hint flags, adult preset: resumable, unchanged");
+    assert.ok(item(L, /drafts/) && !item(L, /drafts/).disabled, "words the hint flags, adult preset: resumable, unchanged");
     const idx = L.indexOf(f);
     await page.click(`#resList [data-res="${idx}"]`); await page.waitForTimeout(500);
     assert.ok(await page.evaluate(() => window.__player.P.msgs.some(m => m.role === "assistant" && /kitten/.test(m.content || ""))), "resumed in the adult preset");

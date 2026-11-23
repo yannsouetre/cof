@@ -35,6 +35,7 @@ BUILDER_KEYS = (
     "« {n} », preset « {p} » : déclaré « Adulte » par défaut. Ce preset contient du contenu intime : vérifiez que cette déclaration est juste, elle est sous votre responsabilité.",
     "« {n} », preset « {p} » et ses images : déclarés « Adulte » par défaut. Ce preset contient du contenu intime : vérifiez que cette déclaration est juste, elle est sous votre responsabilité.",
     "Âge refusé : un âge ne peut pas être négatif.", "Âge illisible : saisissez un nombre, par exemple 34 ou 34,5.",
+    "Plus de 150 ans : vérifiez cet âge (une créature peut être très âgée).",
     "Construire le .cof ?", "Confirmer et construire", "Confirmer : adulte",
 )
 LANGS = ("en", "de", "es", "zh", "ja")

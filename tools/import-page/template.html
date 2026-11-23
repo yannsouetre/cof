@@ -327,6 +327,7 @@ function askBox(text,opts){return new Promise(res=>{let d=document.getElementByI
    « Adulte » by default (untouched: recalled in the window before the file is written), not while a text of the card suggests a minor;
    a typed age decides (the other position disabled); « Adulte » without an age writes « adult, no specific age » (= cof import --adult),
    « Mineur » without an age writes no age (a minor's for every tool; with the avatar kept, its age is asked, as a face needs one) */
+function ageIn(el){const r=ageParse(el.value);ageMsg(el,r.err,r.high?t("Plus de 150 ans : vérifiez cet âge (une créature peut être très âgée)."):null);return r}   /* the builder's message under the field (its ageIn keeps the builder's state) */
 function ageTyped(){return ageParse($("#age").value)}
 function ageSync(){if(ST.ageTouched)return;const q=ST.ready?adultSignal():null;ST.ageSig=q;ST.ageCls=q?"minor":"adult";ST.ageDef=!q}
 function ageState(){ageSync();const r=ageTyped();if(r.v!==null&&r.v!==undefined&&!r.err)return {cls:r.v<18?"minor":"adult",lock:true,v:r.v};return {cls:ST.ageCls,lock:false,def:ST.ageCls==="adult"&&ST.ageDef,sig:ST.ageCls==="minor"&&!ST.ageTouched?ST.ageSig:null,err:r.err||null}}
