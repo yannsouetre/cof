@@ -14,6 +14,7 @@
    M3  an answer of the wrong type (issues a string, an object, a number; an array) is said as an unreadable answer, never a raw JS error.
    M1  « critical », « error », « ILLEGAL »: never a silent « info » — case ignored, unknown on an age check → the window, else « major »,
        the raw word shown.
+   M2  the AI's answer is capped (50 findings, the `illegal` ones first; 500 characters each) and what was cut is said.
    Usage: node tests/builder/ai_check_review_test.js [repo-root] [work-dir] [SECTIONS,comma-separated]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), { spawnSync } = require("child_process");
@@ -344,6 +345,19 @@ const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + Stri
       check(D && D.alert, `M1: « ${sev} » on age-legality → the window (the most cautious value), never an « info » line`);
       if (D) await press(p, "Revoir ce preset"); await runEnd(p).catch(() => {});
     }
+    await p.context().close();
+  }
+
+  /* ======================= M2 ======================= */
+  if (want("M2")) {
+    let p = await newPage(); await open(p, CLARA_PHOTOS);
+    const many = Array.from({ length: 300 }, (_, k) => ({ severity: "minor", check: "style", elements: ["f1"], message: "remark " + k + " " + "x".repeat(800) }));
+    many.push({ severity: "illegal", check: "age-legality", elements: ["f1"], message: "the picture may show a person under 18" });
+    await stub(p, { json: { score: 50, issues: many } }); await p.evaluate(() => { go("checks"); ckSet("ai"); CK.noAsk = true; }); await run(p);
+    await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 20000 }).catch(() => {}); const D = await dlg(p); if (D) await press(p, "Revoir ce preset"); await runEnd(p);
+    const R = await p.evaluate(() => { const c = S.coherence.default; return { n: c.issues.length, rec: c.issues.filter(i => i.author_answer).length, max: Math.max(...c.issues.map(i => i.author_answer ? 0 : i.message.length)), line: runChecks().filter(i => /réponse de l'IA réduite/.test(i.msg)).map(i => i.sev + "|" + i.msg) }; });
+    check(D && D.alert && R.n === 50 && R.rec === 1 && R.max <= 500 && R.line.length === 1 && R.line[0] === "info|🤖 Contrôle par IA — preset « Défaut » : réponse de l'IA réduite — 251 remarques au-delà de 50 non gardées, 49 messages coupés à 500 caractères.",
+      "M2: 301 findings → 50 kept, the `illegal` one first (its window opened), messages ≤ 500, said " + JSON.stringify(R));
     await p.context().close();
   }
   check(errors.length === 0, "no page error " + JSON.stringify(errors.slice(0, 3)));
