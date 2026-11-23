@@ -125,6 +125,34 @@ function packed(dir) {
     await p.close();
   }
 
+  /* ---------- n° 15: text typed with no « Langue maîtresse » — the interface's language, said next to the field and once in the Checks ---------- */
+  if (want("15")) {
+    const p = await fresh("de"); await open(p, packed("01-clara-text-only"));
+    await p.evaluate(() => { go("identity"); S.memLang = S.memLang || {}; for (const k of Object.keys(S.identities)) delete S.memLang[k]; renderIdentities(); }); await p.waitForTimeout(300);
+    await p.selectOption("#identityList [data-i=gender]", "other"); await p.fill("#identityList [data-i=gender_label]", "fließend"); await p.waitForTimeout(200);
+    const note = await p.evaluate(() => { const n = document.querySelector("#identityList [data-i=gender_label] + [data-langnote]"); return n ? [n.hidden, n.textContent, !!n.getClientRects().length] : null; });
+    check(note && !note[0] && note[1] === "abgelegt unter „de“ (Sprache der Oberfläche)" && note[2], "15: next to the field, the language the text is stored under " + JSON.stringify(note));
+    await p.evaluate(() => { go("presets"); (S._fold = S._fold || {})["p:" + S.defaultPreset] = false; renderPresets(); }); await p.waitForTimeout(300);
+    await p.evaluate(() => { const d = document.querySelector("#presetList [data-prompt=greeting]").closest("details"); if (d) d.open = true; });
+    await p.fill("#presetList [data-prompt=greeting] >> nth=0", "Hallo!"); await p.waitForTimeout(200);
+    let m = await build(p); const iid = Object.keys(m.identities)[0];
+    check(JSON.stringify(m.identities[iid].gender_label) === JSON.stringify({ de: "fließend" }), "15: the gender detail is stored under the interface's language (de), not a guess " + JSON.stringify(m.identities[iid].gender_label));
+    check(JSON.stringify(m.presets[m.default_preset].prompts.greeting) === JSON.stringify({ de: "Hallo!" }), "15: the greeting too " + JSON.stringify(m.presets[m.default_preset].prompts));
+    const lines = await p.evaluate(() => runChecks().filter(i => /Hauptsprache/.test(i.msg)).map(i => [i.sev, i.msg]));
+    check(lines.length === 1 && lines[0][0] === "minor" && lines[0][1].startsWith("Ohne „Hauptsprache“: 2 Text(e) unter der Sprache der Oberfläche („de“) abgelegt: ") && lines[0][1].endsWith(" — zu prüfen."), "15: the Checks say it once, « à relire » " + JSON.stringify(lines));
+    // a « Langue maîtresse » set: the text goes under it, no note, no line
+    await p.evaluate(() => { S.memLang[S.defaultIdentity] = "en"; go("identity"); renderIdentities(); }); await p.waitForTimeout(200); await p.evaluate(() => langNotesSync());
+    const note2 = await p.evaluate(() => document.querySelector("#identityList [data-i=gender_label] + [data-langnote]")?.hidden);
+    m = await build(p);
+    const lines2 = await p.evaluate(() => runChecks().filter(i => /Hauptsprache/.test(i.msg)).length);
+    check(note2 === true && JSON.stringify(m.identities[iid].gender_label) === JSON.stringify({ en: "fließend" }) && lines2 === 0, "15: with a « Langue maîtresse » (en): stored under it, no note, no line " + JSON.stringify([note2, m.identities[iid].gender_label, lines2]));
+    const fr = await fresh("fr"); await open(fr, packed("01-clara-text-only"));
+    await fr.evaluate(() => { go("identity"); for (const k of Object.keys(S.identities)) delete S.memLang[k]; renderIdentities(); }); await fr.selectOption("#identityList [data-i=gender]", "other"); await fr.fill("#identityList [data-i=gender_label]", "fluide"); await fr.waitForTimeout(200);
+    const nf = await fr.evaluate(() => document.querySelector("#identityList [data-i=gender_label] + [data-langnote]").textContent);
+    check(nf === "rangé sous « fr » (langue de l'interface)", "15: French note « " + nf + " »");
+    await p.close(); await fr.close();
+  }
+
   check(errors.length === 0, "no page error " + errors.join(" | "));
   await browser.close(); server.close(); console.log(ok ? "ALL OK" : "SOME CHECKS FAILED"); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });

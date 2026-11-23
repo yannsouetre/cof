@@ -1834,6 +1834,14 @@ ECARTS = {
 "Classification": ("Rating","Altersfreigabe","Clasificación","分级","レーティング"),
 "non précisé": ("not stated","nicht angegeben","no indicado","未注明","未指定"),
 "Un nombre entier d'années, ou vide.": ("A whole number of years, or empty.","Eine ganze Zahl von Jahren, oder leer.","Un número entero de años, o vacío.","整数年数，或留空。","年数（整数）、または空欄。"),
+"Ce personnage n'a pas de « Langue maîtresse » (étape 1) : un texte tapé ici est rangé sous la langue de l'interface.": ("This character has no “Primary language” (step 1): a text typed here is stored under the interface's language.","Diese Figur hat keine „Hauptsprache“ (Schritt 1): Ein hier eingegebener Text wird unter der Sprache der Oberfläche abgelegt.","Este personaje no tiene «Idioma principal» (paso 1): un texto escrito aquí se guarda bajo el idioma de la interfaz.","此角色没有“主要语言”（第 1 步）：在此输入的文字存放在界面语言下。","このキャラクターには「主言語」がありません（ステップ 1）：ここに入力したテキストはインターフェースの言語で保存されます。"),
+"rangé sous « {l} » (langue de l'interface)": ("stored under “{l}” (the interface's language)","abgelegt unter „{l}“ (Sprache der Oberfläche)","guardado bajo «{l}» (idioma de la interfaz)","存放在“{l}”下（界面语言）","「{l}」で保存（インターフェースの言語）"),
+"précision du genre": ("gender detail","Angabe zum Geschlecht","precisión del género","性别说明","性別の補足"),
+"libellé de relation": ("relation label","Bezeichnung der Beziehung","etiqueta de relación","关系标签","関係のラベル"),
+"description de scène": ("scene description","Szenenbeschreibung","descripción de escena","场景描述","シーンの説明"),
+"message de bienvenue": ("greeting","Begrüßung","mensaje de bienvenida","欢迎语","あいさつ"),
+"preset « {p} »": ("preset “{p}”","Preset „{p}“","preset «{p}»","预设“{p}”","プリセット「{p}」"),
+"Sans « Langue maîtresse », {n} texte(s) rangé(s) sous la langue de l'interface (« {l} ») : {f} — à relire.": ("No “Primary language”: {n} text(s) stored under the interface's language (“{l}”): {f} — to review.","Ohne „Hauptsprache“: {n} Text(e) unter der Sprache der Oberfläche („{l}“) abgelegt: {f} — zu prüfen.","Sin «Idioma principal»: {n} texto(s) guardado(s) bajo el idioma de la interfaz («{l}»): {f} — por revisar.","没有“主要语言”：{n} 段文字存放在界面语言（“{l}”）下：{f} — 待复核。","「主言語」がないため、{n} 件のテキストをインターフェースの言語（「{l}」）で保存：{f} — 要確認。"),
 }
 
 
