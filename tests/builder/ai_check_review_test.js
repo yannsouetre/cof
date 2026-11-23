@@ -7,6 +7,8 @@
        where it comes from and what to do; the author's click never clears it; it goes when the AI check re-run on its preset no longer
        reports it, or when the element it names is removed; never relabelled « AI check ».
    F1  « nudity on a possibly minor picture » in an adult preset without other intimate content opens the window and leaves the record.
+   F2  a confirmation is about pictures: a new or replaced picture in the same variant is asked again (after a new run, and at the build
+       without one); unchanged pictures keep the confirmation, through a build and a reopening.
    Usage: node tests/builder/ai_check_review_test.js [repo-root] [work-dir] [SECTIONS,comma-separated]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), { spawnSync } = require("child_process");
@@ -223,6 +225,54 @@ const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + Stri
     const L = await lines(p, "^🤖 Contrôle par IA");
     const I = await p.evaluate(() => S.coherence.default.issues[0]);
     check(L.length === 1 && /^major\|ai-check\|🤖 Contrôle par IA — preset « Défaut » : contenu intime associé à une apparence possiblement mineure \(« Corps »\)\. Confirmé adulte par l'auteur le /.test(L[0]) && I.severity === "major" && I.author_answer.answer === "confirmed-adult", "F1: the record is left (major, « Confirmé adulte par l'auteur »), no error " + JSON.stringify([L, I.author_answer && I.author_answer.answer]));
+    await p.context().close();
+  }
+
+  /* ======================= F2 ======================= */
+  if (want("F2")) {
+    const ILL = m => ({ severity: "illegal", check: "age-legality", elements: [m], message: "the picture may show a person under 18" });
+    let p = await newPage(); await open(p, CLARA_PHOTOS);
+    await p.evaluate(() => { S.presets.default.permissions_override = { ...(S.presets.default.permissions_override || {}), allowSexualUsage: true }; });
+    await stub(p, { json: { score: 30, issues: [ILL("f1")] } });
+    await p.evaluate(() => { go("checks"); ckSet("ai"); CK.noAsk = true; }); await run(p);
+    await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 15000 }); await press(p, "Je confirme : ce personnage est adulte"); await runEnd(p);
+    const rec = await p.evaluate(() => S.coherence.default.issues[0].author_answer);
+    check(rec.answer === "confirmed-adult" && Array.isArray(rec.pictures) && rec.pictures.length === 3 && rec.pictures.every(x => /^sha256:[0-9a-f]{64}$/.test(x)), "F2: the confirmation records the identity of its pictures (sha256) " + JSON.stringify(rec.pictures));
+    /* the same pictures, a new run: no window, still confirmed */
+    await p.evaluate(() => { window.__asked = 0; const D = document.getElementById("dlg"); new MutationObserver(() => { if (D.classList.contains("on")) window.__asked++; }).observe(D, { attributes: true }); });
+    await run(p); await runEnd(p); await p.waitForTimeout(400);
+    check(await p.evaluate(() => window.__asked === 0 && S.coherence.default.issues[0].author_answer.answer === "confirmed-adult"), "F2: unchanged pictures, a new run — no window, the confirmation kept");
+    /* replace f1's pictures (the bytes of b1's first picture, a new asset) and run again: the window comes back */
+    const swap = () => p.evaluate(async () => { const src = S.assets.find(a => a.id === S.elements.appearance.variants.b1.images[0]); const blob = S.files.get(src.path); const path = "elements/appearance/f1/new-" + Date.now() + ".jpg";
+      S.files.set(path, blob); const id = "pic" + Date.now(); S.assets.push({ ...src, id, path, sha256: "", _url: URL.createObjectURL(blob) }); S.elements.appearance.variants.f1.images = [id]; });
+    await swap();
+    await run(p); await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 15000 }).catch(() => {});
+    let D = await dlg(p);
+    check(D && D.alert, "F2: a replaced picture in the same variant, flagged again — the window opens again (no silent « Confirmé adulte ») " + JSON.stringify(D && D.title));
+    if (D) { await press(p, "Revoir ce preset"); } await runEnd(p).catch(() => {});
+    let L = await lines(p, "^🤖 Contrôle par IA");
+    check(L.length === 1 && /— à confirmer\.$/.test(L[0]), "F2: « Revoir ce preset » — the line says « à confirmer » " + JSON.stringify(L));
+    /* confirm it, then replace the picture WITHOUT a new run: the line goes back to « à confirmer », and the build asks once */
+    await p.evaluate(() => { go("checks"); }); await p.evaluate(() => { S._cohShown = new Set(); }); await p.evaluate(() => { cohAlerts(); }); await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 5000 });
+    await press(p, "Je confirme : ce personnage est adulte"); await p.waitForTimeout(300);
+    check((await lines(p, "^🤖 Contrôle par IA")).some(l => /Confirmé adulte par l'auteur/.test(l)), "F2: confirmed for the new picture");
+    await swap();
+    L = await lines(p, "^🤖 Contrôle par IA");
+    check(L.length === 1 && /— à confirmer\.$/.test(L[0]), "F2: the picture replaced again, no run — the confirmation no longer holds: « à confirmer » " + JSON.stringify(L));
+    await p.evaluate(() => { window.__dl.length = 0; go("build"); }); await p.click("#btnBuild");
+    await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 15000 }); D = await dlg(p);
+    check(D && D.alert, "F2: at the build, the window comes back for the new picture");
+    await press(p, "Je confirme : ce personnage est adulte"); await p.waitForSelector("#dlg.on", { timeout: 15000 }); D = await dlg(p);
+    check(D && D.title === "Construire le .cof ?", "F2: then « Construire le .cof ? »"); await p.click("#dlg.on .dbtns .primary");
+    const out = path.join(WORK, "f2.cof"); const M = await buildTo(p, out);
+    const a = M.presets.default.coherence.issues[0].author_answer, sha = M.assets.find(x => x.id === M.elements.appearance.variants.f1.images[0]).sha256;
+    check(a.answer === "confirmed-adult" && a.pictures.length === 1 && a.pictures[0] === "sha256:" + sha, "F2: the file records the picture confirmed: its sha256, as the asset's " + JSON.stringify(a.pictures));
+    const v1 = py(["-m", "cof_cli.cli", "validate", out], CLI), v2 = REL_CLI ? py(["-m", "cof_cli.cli", "validate", out], REL_CLI) : { status: 0 };
+    check(v1.status === 0 && v2.status === 0, "F2: the file validates (this CLI, 1.2.2)");
+    await p.context().close();
+    p = await newPage(); await open(p, out);
+    L = await lines(p, "^🤖 Contrôle par IA");
+    check(L.length === 1 && /Confirmé adulte par l'auteur/.test(L[0]) && await p.evaluate(() => cohPending().length === 0), "F2: reopened — the same picture, still confirmed, nothing to ask " + JSON.stringify(L));
     await p.context().close();
   }
   check(errors.length === 0, "no page error " + JSON.stringify(errors.slice(0, 3)));

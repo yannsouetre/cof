@@ -8991,7 +8991,14 @@ function cohSignals(pid){try{const st=presetAgeState(pid);if(!st||st.cls!=="adul
 /* the issues of THIS session's run: an `illegal` finding (other than a picture misplaced) becomes a record of the author's answer, nothing `illegal`
    of the run stays in S.coherence; a file's own `illegal` stays what it is (B-2, review of lot 2) */
 const COH_EXPLICIT=new Set(["explicit-outside-intimate","explicit"]);
-function cohKey(pid,i){return pid+"|"+String((i.elements||[])[0]||i.message||"")}
+/* review of lot 2 (F-2): a confirmation is about PICTURES, not about a variant — the key carries the identity of the variant's pictures (their
+   sha256, computed at the run for the pictures not yet hashed: cohHashPics; else the asset's id), recorded in author_answer.pictures; a new
+   or replaced picture is asked again */
+function cohKey(pid,i){const a=i&&i.author_answer;return pid+"|"+String((i.elements||[])[0]||i.message||"")+"|"+(a&&Array.isArray(a.pictures)?a.pictures:cohPicSig(i)).join(",")}
+function cohPicToken(id){const a=S.assets.find(x=>x.id===id);const h=a&&(a.sha256&&!/^0*$/.test(a.sha256)?a.sha256:a._sha);return h?"sha256:"+h:"asset:"+id}
+function cohPicSig(i){const vid=cohVid(i);const v=vid&&(resolveVariant("appearance",vid)||S.elements.appearance?.variants?.[vid]);return v&&Array.isArray(v.images)?[...new Set(v.images.map(cohPicToken))].sort():[]}
+async function cohHashPics(pid){for(const v of resolved(pid).appearance||[])for(const id of v.images||[]){const a=S.assets.find(x=>x.id===id);if(!a||(a.sha256&&!/^0*$/.test(a.sha256))||a._sha)continue;const b=a.path&&S.files.get(a.path);if(b)try{a._sha=await sha256(await b.arrayBuffer())}catch(e){}}}
+function cohSameSig(a,b){return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,k)=>x===b[k])}
 function cohVid(i){return String((i.elements||[])[0]||"").replace(/^(appearance|elements\.appearance)[.\/]/,"").replace(/^variants[.\/]/,"")}
 function cohPic(i){const vid=cohVid(i),v=S.elements.appearance?.variants?.[vid];return v?.label?firstText(v.label):vid||"?"}
 function cohDay(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -9001,11 +9008,12 @@ function cohRecordMsg(i){const a=i.author_answer||{};return "AI check ("+(a.mode
    whoever wrote it (a human reviewer, a platform, another tool), and the author's click never clears it */
 function cohNormalize(pid,prev,fresh){const c=S.coherence[pid];if(!c||!Array.isArray(c.issues))return;const old=new Map();for(const i of (prev||c).issues||[])if(i&&i.author_answer&&i.author_answer.answer==="confirmed-adult")old.set(cohKey(pid,i),i.author_answer);
   for(const i of c.issues){if(!i||typeof i!=="object")continue;
+    if(i.author_answer&&i.severity!=="illegal"&&i.author_answer.answer==="confirmed-adult"&&!cohSameSig(i.author_answer.pictures,cohPicSig(i))){const {date,...rest}=i.author_answer;i.author_answer={...rest,answer:"to-confirm",pictures:cohPicSig(i)}}   /* F-2: a picture changed since the confirmation — asked again */
     if(!fresh){if(i.author_answer&&i.severity!=="illegal"){if(i.author_answer.ai_message===undefined)i.author_answer.ai_message="";i.message=cohRecordMsg(i)}continue}
     if(COH_EXPLICIT.has(i.check)){if(i.severity==="illegal"||!["info","minor","major"].includes(i.severity))i.severity="major";continue}
     /* review of lot 2 (F-1): every other `illegal` finding opens the window, intimate content in the preset or not — « nudity on a possibly
        minor picture » is the AI seeing nudity the author did not mark: nudity is intimate content, the same title and texts */
-    if(i.severity==="illegal"){i.severity="major";i.check=i.check||"age-legality";const was=old.get(cohKey(pid,i));i.author_answer=was?{...was}:{answer:"to-confirm",model:c.computed_by||"",ai_message:String(i.message||"")}}
+    if(i.severity==="illegal"){i.severity="major";i.check=i.check||"age-legality";const was=old.get(cohKey(pid,i));i.author_answer=was?{...was,pictures:cohPicSig(i)}:{answer:"to-confirm",model:c.computed_by||"",ai_message:String(i.message||""),pictures:cohPicSig(i)}}
     if(i.author_answer){if(i.author_answer.ai_message===undefined)i.author_answer.ai_message="";i.message=cohRecordMsg(i)}}}
 function cohPending(){const out=[];for(const pid of Object.keys(S.presets||{})){cohNormalize(pid);for(const i of S.coherence[pid]?.issues||[])if(i.author_answer&&i.author_answer.answer!=="confirmed-adult")out.push([pid,i])}return out}
 function cohPLabel(pid){const p=S.presets[pid]||{};return firstText(p.label)||pid}
@@ -9059,11 +9067,11 @@ async function cohConfirm(pids){if(CK.noAsk)return {withNude:false};   /* review
   const nb=document.querySelector("#dlg [data-cohnude]");if(nb)nb.onchange=()=>{const p=document.querySelector("#dlg [data-cohsent]");if(p)p.innerHTML=sent(i+(nb.checked?leftA:0))};
   const v=await pr;if(v!=="go")return null;if(document.querySelector("#dlg [data-cohnoask]")?.checked){CK.noAsk=true;try{sessionStorage.setItem(CK_NOASK_KEY,"1")}catch(e){}}return {withNude:!!document.querySelector("#dlg [data-cohnude]")?.checked}}
 /* mock-up 3 */
-async function cohAlert(pid,i){const D=$("#dlg");const html=`<p>${t("Le contrôle par IA estime que l'image <b>« {i} »</b> du preset <b>« {p} »</b> pourrait montrer une personne de moins de 18 ans. Ce preset contient du <b>contenu intime</b>.").replace("{i}",()=>esc(cohPic(i))).replace("{p}",()=>esc(cohPLabel(pid)))}</p><p>${esc(t("Une IA peut se tromper : un jeune adulte peut paraître plus jeune, surtout en dessin."))}</p><p>${t("Vous seul connaissez l'âge de ce personnage. Associer du contenu intime à un personnage mineur est interdit par le format et puni par la loi dans la plupart des pays. <b>En confirmant, vous déclarez que ce personnage est adulte et vous en prenez la responsabilité</b>, y compris pénale selon les pays.")}</p><p class="cknote">${esc(t("Votre réponse est notée dans le fichier, avec la date et le nom du modèle d'IA."))}</p>`;
+async function cohAlert(pid,i){await cohHashPics(pid);const D=$("#dlg");const html=`<p>${t("Le contrôle par IA estime que l'image <b>« {i} »</b> du preset <b>« {p} »</b> pourrait montrer une personne de moins de 18 ans. Ce preset contient du <b>contenu intime</b>.").replace("{i}",()=>esc(cohPic(i))).replace("{p}",()=>esc(cohPLabel(pid)))}</p><p>${esc(t("Une IA peut se tromper : un jeune adulte peut paraître plus jeune, surtout en dessin."))}</p><p>${t("Vous seul connaissez l'âge de ce personnage. Associer du contenu intime à un personnage mineur est interdit par le format et puni par la loi dans la plupart des pays. <b>En confirmant, vous déclarez que ce personnage est adulte et vous en prenez la responsabilité</b>, y compris pénale selon les pays.")}</p><p class="cknote">${esc(t("Votre réponse est notée dans le fichier, avec la date et le nom du modèle d'IA."))}</p>`;
   const pr=askChoice(t("Contenu intime associé à une apparence possiblement mineure"),html,[{label:t("Revoir ce preset"),value:"review"},{label:t("Je confirme : ce personnage est adulte"),value:"confirm"}]);
   const box=D.querySelector(".dbox");box.classList.add("ckalert");box.setAttribute("data-ckalert",cohKey(pid,i));D.querySelector("h3").insertAdjacentHTML("afterbegin",'<span class="ckbang" aria-hidden="true">!</span>');
   const v=await pr;box.classList.remove("ckalert");box.removeAttribute("data-ckalert");
-  if(v==="confirm"){i.author_answer={...i.author_answer,answer:"confirmed-adult",date:cohDay(),model:i.author_answer?.model||S.coherence[pid]?.computed_by||""};i.message=cohRecordMsg(i)}
+  if(v==="confirm"){i.author_answer={...i.author_answer,answer:"confirmed-adult",date:cohDay(),model:i.author_answer?.model||S.coherence[pid]?.computed_by||"",pictures:cohPicSig(i)};i.message=cohRecordMsg(i)}   /* F-2: the pictures there now, the ones the author answers for */
   return v}
 function cohGoPreset(pid){if(!S.presets[pid])return;if(MODE!=="advanced")setMode("advanced");const iid=ownerP(pid);if(multiId()&&S.identities[iid])S.curId=iid;(S._fold=S._fold||{})["p:"+pid]=false;pageShow("presets",pid);go("presets");
   requestAnimationFrame(()=>{const el=document.querySelector(`#presetList .variant[data-pid="${CSS.escape(pid)}"]`);if(el){el.scrollIntoView({block:"start"});el.querySelector("input[type=text]")?.focus({preventScroll:true})}})}
@@ -9097,7 +9105,7 @@ async function cohRunAll(pids,statusEl){if(CK.run)return;pids=(pids||Object.keys
   const leftN=pids.reduce((s,p)=>s+cohImages(p,cf.withNude).left,0);
   const model=ckModelName(),run=CK.run={stop:false};let done=0,err=null,errP=null;if(statusEl)statusEl.textContent=t("envoi…");
   for(const [k,pid] of pids.entries()){if(run.stop)break;cohRunLine("🤖 "+t("Contrôle par IA : preset {k} sur {n} (« {p} »)…").replace("{k}",k+1).replace("{n}",pids.length).replace("{p}",()=>cohPLabel(pid)),true);
-    try{const res=await cohAsk(pid,model,cf.withNude);if(run.stop)break;cohStore(pid,res,model);done++}catch(e){err=e;errP=pid;break}}
+    try{const res=await cohAsk(pid,model,cf.withNude);if(run.stop)break;await cohHashPics(pid);cohStore(pid,res,model);done++}catch(e){err=e;errP=pid;break}}
   CK.run=null;runChecks();
   const nr=pids.reduce((s,p)=>s+(S.coherence[p]&&S.coherence[p].method==="ai-api"?(S.coherence[p].issues||[]).length:0),0);
   if(err){const et=err._coh?t("La réponse de l'IA n'est pas un JSON lisible : réessayez, ou choisissez un modèle plus capable."):err&&err.code===COFAI.errors.CONFIG&&/^(no-base|no-url|bad-url)$/.test(err.reason||"")?t("aucune adresse valable pour ce service : saisissez son adresse (https://…) dans ⚙ Paramétrage. Rien n'a été envoyé."):asErrText(err);
