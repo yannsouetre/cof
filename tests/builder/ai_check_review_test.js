@@ -16,6 +16,7 @@
        the raw word shown.
    M2  the AI's answer is capped (50 findings, the `illegal` ones first; 500 characters each) and what was cut is said.
    M6  a preset declared under 18: no « Je confirme » window, no record — a line that says the declared age prevails.
+   M7  a finding naming a picture the file does not hold: no raw id, « image non identifiée ».
    Usage: node tests/builder/ai_check_review_test.js [repo-root] [work-dir] [SECTIONS,comma-separated]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), { spawnSync } = require("child_process");
@@ -380,6 +381,19 @@ const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + Stri
     await p.evaluate(() => { go("checks"); ckSet("ai"); CK.noAsk = true; }); await run(p); await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 15000 }); await press(p, "Revoir ce preset"); await runEnd(p);
     await typed(p, 15); await p.evaluate(() => { delete S.presets.default.permissions_override.allowSexualUsage; });
     check(await p.evaluate(() => cohPending().length === 0) && (await lines(p, "^🤖 Contrôle par IA — preset")).every(l => /Ce preset est déclaré mineur/.test(l)), "M6: a record « à confirmer », then the preset typed 15 — never asked, the line says the declared age prevails");
+    await p.context().close();
+  }
+
+  /* ======================= M7 ======================= */
+  if (want("M7")) {
+    let p = await newPage(); await open(p, CLARA_PHOTOS);
+    await stub(p, { json: { score: 40, issues: [{ severity: "illegal", check: "age-legality", elements: ["ghost42"], message: "may look under 18" }, { severity: "minor", check: "style", elements: ["ghost42"], message: "odd light" }] } });
+    await p.evaluate(() => { go("checks"); ckSet("ai"); CK.noAsk = true; }); await run(p);
+    await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 15000 }); const D = await dlg(p);
+    check(!/ghost42/.test(D.body) && D.body.includes("Le contrôle par IA estime qu'une image non identifiée (sa réponse nomme un élément absent du fichier) du preset « Défaut » pourrait montrer"), "M7: the window names no raw id: « une image non identifiée » " + JSON.stringify(D.body.slice(0, 200)));
+    await press(p, "Revoir ce preset"); await runEnd(p);
+    const L = await lines(p, "^🤖 Contrôle par IA — preset");
+    check(L.some(l => /\(« image non identifiée »\) — à confirmer\.$/.test(l)) && !L.some(l => /ghost42/.test(l)), "M7: the line « image non identifiée », no raw id " + JSON.stringify(L));
     await p.context().close();
   }
   check(errors.length === 0, "no page error " + JSON.stringify(errors.slice(0, 3)));
