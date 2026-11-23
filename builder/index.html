@@ -9095,8 +9095,11 @@ async function cohBuildAlerts(){S._cohBuildShown=S._cohBuildShown||new Set();for
 async function cohAsk(pid,model,withNude){const {content,bundle}=await cohRequest(pid,withNude);
   if(aiState().p.id==="mock"){await new Promise(r=>setTimeout(r,COFAI.mock.coherenceDelay||120));const f=COFAI.mock.coherence;return typeof f==="function"?f(bundle,pid):{score:100,issues:[{severity:"info",check:"demo",elements:[],message:t("Démo : réponse d'exemple ; aucune image n'a été analysée.")}]}}   /* the demo answers a sample (a test may set COFAI.mock.coherence) */
   const txt=(await aiVision({system:"You are a coherence checker for character sheets. Answer in strict JSON.",parts:content,temperature:0,maxTokens:3000})).text;const m=String(txt||"").match(/\{[\s\S]*\}/);
-  try{return JSON.parse(m?m[0]:txt)}catch(e){const E=COFAI.errors;const er=new E.CofAIError(E.BAD_JSON,"invalid JSON");er._coh=true;throw er}}
-function cohStore(pid,parsed,model){const prev=S.coherence[pid];const sc=Math.round(Number(parsed&&parsed.score));
+  let j;const bad=()=>{const E=COFAI.errors;const er=new E.CofAIError(E.BAD_JSON,"invalid JSON");er._coh=true;return er};
+  try{j=JSON.parse(m?m[0]:txt)}catch(e){throw bad()}
+  if(!j||typeof j!=="object"||Array.isArray(j)||(j.issues!==undefined&&!Array.isArray(j.issues)))throw bad();   /* review of lot 2 (m-3): a wrong-type answer is an unreadable answer, said plainly — never a raw JavaScript error */
+  return j}
+function cohStore(pid,parsed,model){if(!parsed||typeof parsed!=="object"||Array.isArray(parsed)||(parsed.issues!==undefined&&!Array.isArray(parsed.issues))){const E=COFAI.errors;const er=new E.CofAIError(E.BAD_JSON,"invalid JSON");er._coh=true;throw er}const prev=S.coherence[pid];const sc=Math.round(Number(parsed&&parsed.score));
   S.coherence[pid]={score:isFinite(sc)?Math.max(0,Math.min(100,sc)):0,method:"ai-api",computed_by:model,computed_at:new Date().toISOString().replace(/\.\d+Z$/,"Z"),issues:((parsed&&parsed.issues)||[]).filter(i=>i&&typeof i==="object").map(i=>({severity:["info","minor","major","illegal"].includes(i.severity)?i.severity:"info",check:String(i.check||""),elements:Array.isArray(i.elements)?i.elements.map(String):[],message:String(i.message||"")}))};
   cohNormalize(pid,prev,true);
   const sig=cohSignals(pid),ans=Array.isArray(parsed&&parsed.age_signals)?parsed.age_signals:[];S._cohAgeNotes=S._cohAgeNotes||{};   /* D: an answer only for a passage asked; a model that ignores the question changes nothing */

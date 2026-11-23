@@ -11,6 +11,7 @@
        without one); unchanged pictures keep the confirmation, through a build and a reopening.
    F3  after a merge, a recorded answer follows its picture's renamed variant (f1 → m2-f1); a record whose picture is not in the file is
        dropped and said, never re-attached to another picture.
+   M3  an answer of the wrong type (issues a string, an object, a number; an array) is said as an unreadable answer, never a raw JS error.
    Usage: node tests/builder/ai_check_review_test.js [repo-root] [work-dir] [SECTIONS,comma-separated]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), { spawnSync } = require("child_process");
@@ -311,6 +312,18 @@ const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + Stri
     p = await newPage(); await open(p, ghost);
     const G = await p.evaluate(() => ({ n: (S.coherence.default.issues || []).length, lines: runChecks().filter(i => i.code === "coh-file-gone").map(i => i.msg), ai: runChecks().filter(i => /^🤖/.test(i.msg)).length }));
     check(G.n === 0 && G.ai === 0 && G.lines.length === 1 && G.lines[0] === "Preset « Défaut » : une réponse notée au contrôle par IA est retirée : l'image qu'elle nomme n'est pas dans le fichier.", "F3: a record naming a picture not in the file is dropped and said " + JSON.stringify(G));
+    await p.context().close();
+  }
+
+  /* ======================= M3 ======================= */
+  if (want("M3")) {
+    let p = await newPage(); await open(p, CLARA_PHOTOS);
+    await stub(p, { json: { score: 80, issues: [] } }); await p.evaluate(() => { go("checks"); ckSet("ai"); CK.noAsk = true; });
+    for (const bad of [{ score: 80, issues: "none" }, { score: 80, issues: { a: 1 } }, { score: 80, issues: 5 }, [1, 2]]) {
+      await setAnswer(p, { json: bad }); await run(p); await runEnd(p);
+      const l = await p.textContent("#cohRunTxt");
+      check(/La réponse de l'IA n'est pas un JSON lisible/.test(l) && !/is not a function|TypeError|undefined/.test(l), "M3: " + JSON.stringify(bad) + " — said plainly " + JSON.stringify(l));
+    }
     await p.context().close();
   }
   check(errors.length === 0, "no page error " + JSON.stringify(errors.slice(0, 3)));
