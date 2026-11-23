@@ -9,6 +9,8 @@
    F1  « nudity on a possibly minor picture » in an adult preset without other intimate content opens the window and leaves the record.
    F2  a confirmation is about pictures: a new or replaced picture in the same variant is asked again (after a new run, and at the build
        without one); unchanged pictures keep the confirmation, through a build and a reopening.
+   F3  after a merge, a recorded answer follows its picture's renamed variant (f1 → m2-f1); a record whose picture is not in the file is
+       dropped and said, never re-attached to another picture.
    Usage: node tests/builder/ai_check_review_test.js [repo-root] [work-dir] [SECTIONS,comma-separated]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), { spawnSync } = require("child_process");
@@ -50,6 +52,11 @@ const FILE_ILLEGAL = (method, by) => packRaw("03-clara-photos", "file-illegal-" 
   fs.writeFileSync(mp, JSON.stringify(m, null, 2) + "\n");
 });
 const FI_HUMAN = FILE_ILLEGAL("human", "moderation team"), FI_AI = FILE_ILLEGAL("ai-api", "other-tool/2.0 (some-model)");
+const CLARA_OTHER = pack("03-clara-photos", "clara-other", src => {   /* another character whose face variant is also « f1 » */
+  const mp = path.join(src, "manifest.json"), m = JSON.parse(fs.readFileSync(mp, "utf8"));
+  m.name = "Mara Lind"; for (const I of Object.values(m.identities || {})) { I.name = "Mara Lind"; delete I.nickname; } delete m.nickname;
+  m.elements.appearance.variants.f1.label = "Autre visage"; fs.writeFileSync(mp, JSON.stringify(m, null, 2) + "\n");
+});
 const CLARA_SIGNAL = pack("01-clara-text-only", "clara-signal", src => {   // Clara, 34, with a passage the local check reads as a minor
   const cf = path.join(src, "elements/personality/p1/card.json"), card = JSON.parse(fs.readFileSync(cf, "utf8"));
   card.data.description = "She has a 16-year-old daughter. " + card.data.description; fs.writeFileSync(cf, JSON.stringify(card, null, 2) + "\n");
@@ -273,6 +280,37 @@ const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + Stri
     p = await newPage(); await open(p, out);
     L = await lines(p, "^🤖 Contrôle par IA");
     check(L.length === 1 && /Confirmé adulte par l'auteur/.test(L[0]) && await p.evaluate(() => cohPending().length === 0), "F2: reopened — the same picture, still confirmed, nothing to ask " + JSON.stringify(L));
+    await p.context().close();
+  }
+
+  /* ======================= F3 ======================= */
+  if (want("F3")) {
+    const ILL = m => ({ severity: "illegal", check: "age-legality", elements: [m], message: "the picture may show a person under 18" });
+    let p = await newPage(); await open(p, CLARA_PHOTOS);
+    await p.evaluate(() => { S.presets.default.permissions_override = { ...(S.presets.default.permissions_override || {}), allowSexualUsage: true }; });
+    await stub(p, { json: { score: 30, issues: [ILL("f1")] } });
+    await p.evaluate(() => { go("checks"); ckSet("ai"); CK.noAsk = true; }); await run(p);
+    await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 15000 }); await press(p, "Je confirme : ce personnage est adulte"); await runEnd(p);
+    await p.evaluate(() => { window.__dl.length = 0; go("build"); }); await p.click("#btnBuild"); await p.waitForSelector("#dlg.on", { timeout: 15000 }); await p.click("#dlg.on .dbtns .primary");
+    const conf = path.join(WORK, "f3-confirmed.cof"); await buildTo(p, conf);
+    /* a file whose record names a picture that is not in it (hand-edited) */
+    const ghost = packRaw("03-clara-photos", "f3-ghost", src => { const mp = path.join(src, "manifest.json"), m = JSON.parse(fs.readFileSync(mp, "utf8"));
+      m.presets.default.coherence = { score: 50, method: "ai-api", computed_by: "x", issues: [{ severity: "major", check: "age-legality", elements: ["zz9"], message: "AI check (x): …", author_answer: { answer: "confirmed-adult", date: "2026-11-20", model: "x", ai_message: "", pictures: [] } }] };
+      fs.writeFileSync(mp, JSON.stringify(m, null, 2) + "\n"); });
+    await p.context().close();
+    p = await newPage(); await open(p, CLARA_OTHER);
+    await p.evaluate(() => { window.__prevN = Object.keys(S.presets).length; }); await p.setInputFiles("#fileMerge", conf);
+    await p.waitForFunction(() => Object.keys(S.presets).length > window.__prevN && !document.getElementById("busy").classList.contains("on"), null, { timeout: 120000 }); await p.waitForTimeout(500);
+    const R = await p.evaluate(() => { const out = {}; for (const [pid, c] of Object.entries(S.coherence)) out[pid] = (c.issues || []).map(i => i.elements); return { out, vars: Object.keys(S.elements.appearance.variants), lines: runChecks().filter(i => /^🤖 Contrôle par IA/.test(i.msg)).map(i => i.msg) }; });
+    const merged = Object.entries(R.out).filter(([, v]) => v.length);
+    check(merged.length >= 1 && merged.every(([, v]) => v.every(e => e.join() === "m2-f1")) && R.lines.length >= 1 && R.lines.every(l => /\(« Visage »\)\. Confirmé adulte/.test(l)) && !R.lines.some(l => /Autre visage/.test(l)),
+      "F3: merged — the record follows its picture (f1 → m2-f1, « Visage »), never the other character's « Autre visage » " + JSON.stringify(R));
+    /* (the two characters share their example's pictures, so this merged file is refused by the Checks for another reason; what a build
+       writes is S.coherence as it stands — presets.<p>.coherence — checked above) */
+    await p.context().close();
+    p = await newPage(); await open(p, ghost);
+    const G = await p.evaluate(() => ({ n: (S.coherence.default.issues || []).length, lines: runChecks().filter(i => i.code === "coh-file-gone").map(i => i.msg), ai: runChecks().filter(i => /^🤖/.test(i.msg)).length }));
+    check(G.n === 0 && G.ai === 0 && G.lines.length === 1 && G.lines[0] === "Preset « Défaut » : une réponse notée au contrôle par IA est retirée : l'image qu'elle nomme n'est pas dans le fichier.", "F3: a record naming a picture not in the file is dropped and said " + JSON.stringify(G));
     await p.context().close();
   }
   check(errors.length === 0, "no page error " + JSON.stringify(errors.slice(0, 3)));

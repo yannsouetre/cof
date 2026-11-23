@@ -1846,6 +1846,7 @@ AICHECK = {
 "aucun élément nommé": ("no element named","kein Element genannt","ningún elemento nombrado","未指出元素","要素の指定なし"),
 "Preset « {p} » : la constatation « illegal » du fichier sur {i} est retirée avec l'élément.": ("Preset “{p}”: the file's “illegal” finding on {i} is removed with the element.","Preset „{p}“: Der „illegal“-Befund der Datei zu {i} wird mit dem Element entfernt.","Preset «{p}»: la constatación «illegal» del archivo sobre {i} se retira con el elemento.","预设“{p}”：文件中关于 {i} 的“illegal”结论随该元素一并移除。","プリセット「{p}」：{i} に関するファイルの「illegal」所見は、要素とともに削除されます。"),
 "image non identifiée": ("unidentified picture","nicht identifiziertes Bild","imagen no identificada","未识别的图片","特定できない画像"),
+"Preset « {p} » : une réponse notée au contrôle par IA est retirée : l'image qu'elle nomme n'est pas dans le fichier.": ("Preset “{p}”: an answer recorded for the AI check is removed: the picture it names is not in the file.","Preset „{p}“: Eine zur KI-Prüfung vermerkte Antwort wird entfernt: Das genannte Bild ist nicht in der Datei.","Preset «{p}»: se retira una respuesta anotada en el control por IA: la imagen que nombra no está en el archivo.","预设“{p}”：一条为 AI 检查记录的回答被移除：它指出的图片不在文件中。","プリセット「{p}」：AI チェックに記録された回答を削除します：指定された画像がファイルにありません。"),
 }
 
 
