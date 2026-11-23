@@ -71,7 +71,7 @@ const server = http.createServer((q, r) => {
   let page = await newPage();
   await open(page, F.unknown);
   let s = await state(page);
-  assert.ok(s.unknown && s.notes.some(x => /n'est pas connu/.test(x) && /builder/i.test(x) && /Adulte, sans âge précis/.test(x)), JSON.stringify(s));
+  assert.ok(s.unknown && s.notes.some(x => /n'est pas connu/.test(x) && /builder/i.test(x) && /« Adulte » \(avec ou sans âge\) ou « Mineur »/.test(x)), JSON.stringify(s));   // 1.2.3.2 (k): the builder's two positions
   ok("unknown age: the note says where to declare it (the builder), in one line");
 
   await open(page, F.ageless);
