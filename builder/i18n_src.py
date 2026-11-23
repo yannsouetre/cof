@@ -1825,6 +1825,21 @@ AICHECK = {
 "Contrôler ce preset par IA": ("Check this preset by AI","Dieses Preset per KI prüfen","Controlar este preset por IA","由 AI 检查这个预设","このプリセットを AI でチェック"),
 }
 
+# ---- lot 2 (1.2.3.2): the gaps between the screens and the file (audit of 23 Nov.) — their own block after the AICHECK one, so that
+# branches adding to W2 or AICHECK merge apart
+ECARTS = {
+"Fichier entier (tous les personnages réunis) — contenu signalé : {c} · tags manuels : {t}": ("Whole file (all characters together) — flagged content: {c} · manual tags: {t}","Ganze Datei (alle Figuren zusammen) — gemeldeter Inhalt: {c} · manuelle Tags: {t}","Archivo entero (todos los personajes juntos) — contenido señalado: {c} · etiquetas manuales: {t}","整个文件（所有角色合计）— 标注的内容：{c} · 手动标签：{t}","ファイル全体（全キャラクター合計）— 申告コンテンツ：{c} · 手動タグ：{t}"),
+"aucun": ("none","keine","ninguno","无","なし"),
+}
+
+
+def _ecarts_block():
+    import json
+    out = []
+    for i, l in enumerate(LANGS):
+        out.append("Object.assign(I18N.%s,%s);" % (l, json.dumps({k: v[i] for k, v in ECARTS.items()}, ensure_ascii=False, separators=(",", ":"))))
+    return "/* <i18n:ecarts> (written by builder/i18n_src.py from ECARTS — edit the source) */" + "".join(out) + "/* </i18n:ecarts> */"
+
 
 def _welcome2_block():
     import json
@@ -1863,7 +1878,14 @@ if __name__ == "__main__":
     else:
         end = "/* </i18n:welcome2> */"
         new = new.replace(end, end + "\n" + blk2, 1)
+    blk3 = _ecarts_block()
+    pat3 = re.compile(r"/\* <i18n:ecarts>.*?/\* </i18n:ecarts> \*/", re.S)
+    if pat3.search(new):
+        new = pat3.sub(lambda m: blk3, new, count=1)
+    else:
+        end = "/* </i18n:aicheck> */"
+        new = new.replace(end, end + "\n" + blk3, 1)
     if "--check" in sys.argv:
-        sys.exit(0 if new == html else "builder/index.html: the W2 or AICHECK strings are out of date — run python3 builder/i18n_src.py")
+        sys.exit(0 if new == html else "builder/index.html: the W2, AICHECK or ECARTS strings are out of date — run python3 builder/i18n_src.py")
     page.write_text(new, "utf-8")
-    print("builder/index.html: %d + %d strings × %d languages" % (len(W2), len(AICHECK), len(LANGS)))
+    print("builder/index.html: %d + %d + %d strings × %d languages" % (len(W2), len(AICHECK), len(ECARTS), len(LANGS)))

@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+/* COF 1.2.3.2 (lot 2) — the gaps between what the builder shows and what the file holds (audit of 23 November 2026), one section per gap
+   closed in the builder. Each section sets a control as an author would, builds (assemble / buildBlob, the build's own functions), reads the
+   manifest back and, where it matters, reopens the built file.
+   Usage: node tests/builder/ecarts_test.js [repo-root] [work-dir]   (ONLY=<section> runs one section). Exit code 1 on any failure. */
+"use strict";
+const fs = require("fs"), path = require("path"), http = require("http"), os = require("os");
+const { spawnSync } = require("child_process");
+const { chromium } = require("playwright");
+const ROOT = path.resolve(process.argv[2] || path.join(__dirname, "..", ".."));
+const WORK = path.resolve(process.argv[3] || fs.mkdtempSync(path.join(os.tmpdir(), "cof-ecarts-")));
+fs.mkdirSync(WORK, { recursive: true });
+let ok = true;
+const check = (cond, msg) => { console.log((cond ? "ok   " : "FAIL ") + msg); ok = ok && !!cond; };
+const py = (args, cwd) => spawnSync(process.env.PYTHON || "python3", args, { encoding: "utf8", cwd: cwd || path.join(ROOT, "cli") });
+const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png" };
+const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (!f.startsWith(ROOT)) { s.writeHead(403); return s.end(); } try { if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); const b = fs.readFileSync(f); s.writeHead(200, { "content-type": mime[path.extname(f)] || "application/octet-stream" }); s.end(b); } catch (e) { s.writeHead(404); s.end(); } });
+const ONLY = process.env.ONLY || "";
+const want = k => !ONLY || ONLY.split(",").includes(k);
+
+/* an example of spec/examples packed into WORK (a copy: `cof pack` writes in place) */
+function packed(dir) {
+  const out = path.join(WORK, dir + ".cof"); if (fs.existsSync(out)) return out;
+  const cp = path.join(WORK, "ex-" + dir); fs.rmSync(cp, { recursive: true, force: true }); fs.cpSync(path.join(ROOT, "spec/examples", dir), cp, { recursive: true });
+  const r = py(["-m", "cof_cli.cli", "pack", cp, "-o", out, "--force"]); fs.rmSync(cp, { recursive: true, force: true });
+  if (r.status !== 0) throw new Error("cof pack " + dir + ": " + (r.stdout + r.stderr).slice(0, 300));
+  return out;
+}
+
+(async () => {
+  await new Promise(r => server.listen(0, r)); const BASE = `http://localhost:${server.address().port}/`;
+  const browser = await chromium.launch(); const errors = [];
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } }); await ctx.route(/^https?:\/\/(?!localhost)/, rt => rt.abort());
+  const fresh = async (lang = "fr") => {
+    const p = await ctx.newPage(); p.on("pageerror", e => errors.push(e.message)); p.on("dialog", d => d.accept().catch(() => {}));
+    await p.goto(BASE + "builder/?lang=" + lang + "&nowelcome"); await p.waitForTimeout(700);
+    await p.evaluate(() => { if (MODE !== "advanced") setMode("advanced"); }); return p;
+  };
+  /* opens a .cof (a path, or the bytes of a built file kept in the page as window.__built) and closes the windows an opening may show */
+  const open = async (p, f) => {
+    if (f) { const b64 = fs.readFileSync(f).toString("base64"); await p.evaluate(async b64 => { const u8 = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); await openCofFile(new File([u8], "in.cof")); }, b64); }
+    else await p.evaluate(async () => { await openCofFile(new File([window.__built], "built.cof")); });
+    await p.waitForTimeout(400);
+    for (let i = 0; i < 3 && await p.locator("#dlg.on").count(); i++) { const b = p.locator("#dlg.on .dbtns .primary"); if (await b.count()) await b.first().click(); else await p.locator("#dlg.on .dx").click(); await p.waitForTimeout(300); }
+  };
+  /* the manifest the build writes, and its bytes kept for a reopening */
+  const build = p => p.evaluate(async () => { const { manifest, blob } = await buildBlob({ maxside: "0", fmt: "keep", loaded: "keep" }); window.__built = blob; return manifest; });
+  const set = (p, sel, val, idx) => p.evaluate(({ sel, val, idx }) => { const els = [...document.querySelectorAll(sel)]; const e = idx === undefined ? els[els.length - 1] : els[idx]; if (!e) throw new Error("no " + sel);
+    if (e.type === "checkbox" || e.type === "radio") e.checked = !!val; else if (e.multiple) [...e.options].forEach(o => o.selected = (val || []).includes(o.value)); else e.value = val;
+    e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); }, { sel, val, idx });
+
+  /* ---------- n° 7: several characters — « Contenu signalé » and « Tags manuels » are each character's own ---------- */
+  if (want("7")) {
+    const p = await fresh(); await open(p, packed("11-duo-clara-martien"));
+    await p.evaluate(() => go("identity")); await p.waitForTimeout(300);
+    const ids = await p.evaluate(() => Object.keys(S.identities));
+    await set(p, "[data-i=content]", ["violence"], 1); await set(p, "[data-i=tags]", "Robot, alien", 1);
+    await set(p, "[data-i=content]", ["none"], 0); await set(p, "[data-i=tags]", "mentor", 0);
+    let m = await build(p);
+    const I0 = m.identities[ids[0]], I1 = m.identities[ids[1]];
+    check(JSON.stringify(I1.tags) === JSON.stringify({ content: ["violence"], manual: ["robot", "alien"] }), "7: the second character's own flags and tags in identities.<id>.tags " + JSON.stringify(I1.tags));
+    check(JSON.stringify(I0.tags) === JSON.stringify({ content: ["none"], manual: ["mentor"] }), "7: the first character keeps « none » and its own tag " + JSON.stringify(I0.tags));
+    check(JSON.stringify(m.tags.content) === JSON.stringify(["violence"]) && JSON.stringify(m.tags.manual) === JSON.stringify(["mentor", "robot", "alien"]), "7: the file's lists are the union " + JSON.stringify([m.tags.content, m.tags.manual]));
+    const plan = await p.evaluate(async () => (await writePlan("cof")).lines);
+    check(plan.includes("Fichier entier (tous les personnages réunis) — contenu signalé : violence · tags manuels : mentor, robot, alien"), "7: the window before writing says the union in one line " + JSON.stringify(plan));
+    await open(p); await p.evaluate(() => go("identity")); await p.waitForTimeout(300);
+    const back = await p.evaluate(() => Object.values(S.identities).map(I => [I.content, I.tags]));
+    check(JSON.stringify(back) === JSON.stringify([[["none"], "mentor"], [["violence"], "robot, alien"]]), "7: reopened, each character has its own again " + JSON.stringify(back));
+    const b64 = await p.evaluate(async () => { const u8 = new Uint8Array(await window.__built.arrayBuffer()); let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); });
+    const f7 = path.join(WORK, "n7.cof"); fs.writeFileSync(f7, Buffer.from(b64, "base64"));
+    const v = py(["-m", "cof_cli.cli", "validate", f7]); check(v.status === 0, "7: the built file is valid for cof validate " + (v.stdout + v.stderr).slice(-200));
+    if (process.env.COF_REL_CLI) { const v2 = py(["-m", "cof_cli.cli", "validate", f7], process.env.COF_REL_CLI); check(v2.status === 0, "7: and for the released 1.2.2 command line " + (v2.stdout + v2.stderr).slice(-200)); }
+    // one character: nothing new is written (no identities.<id>.tags)
+    const q = await fresh(); await open(q, packed("01-clara-text-only")); const m1 = await build(q);
+    check(Object.values(m1.identities).every(I => !("tags" in I)), "7: a file with one character gets no identities.<id>.tags");
+    const miss = await p.evaluate(() => ["Fichier entier (tous les personnages réunis) — contenu signalé : {c} · tags manuels : {t}", "aucun"].flatMap(k => ["en", "de", "es", "zh", "ja"].filter(l => !(I18N[l] && I18N[l][k]))));
+    check(miss.length === 0, "7: the line in the six languages " + miss.join(","));
+    await p.close(); await q.close();
+  }
+
+  check(errors.length === 0, "no page error " + errors.join(" | "));
+  await browser.close(); server.close(); console.log(ok ? "ALL OK" : "SOME CHECKS FAILED"); process.exit(ok ? 0 : 1);
+})().catch(e => { console.error(e); process.exit(1); });
