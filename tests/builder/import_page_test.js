@@ -234,6 +234,13 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     let s = await seg();
     check(s.lbl === "Ce preset est…" && JSON.stringify(s.b) === '[["adult","true",false],["minor","false",false]]' && JSON.stringify(s.lines) === '["Choix par défaut : vérifiez-le."]', "« Ce preset est… Adulte | Mineur », « Adulte » par défaut, la ligne du builder " + JSON.stringify(s));
     check(await page.evaluate(() => !document.querySelector("#adult") && !document.querySelector("#adultWhy") && !/Adulte, sans âge précis/.test(document.querySelector("#s2").innerText)), "the old box « Adulte, sans âge précis » is gone");
+    // the last gate, on the final manifest: an untouched default never written without the recall; « Mineur » never written as adult
+    const g1 = await page.evaluate(async () => { try { await window.cofImport.buildCof(true); return "written"; } catch (e) { return e.message; } });
+    check(g1 === "Rien n'a été écrit. « Wren Calloway », preset « Wren Calloway » : « Adulte » par défaut n'a pas été confirmé dans la fenêtre avant d'écrire — recommencez et confirmez-le.", "the last gate: the untouched default, not recalled, is never written: « " + g1 + " »");
+    const g2 = await page.evaluate(() => { const S = window.cofImport.ST, keep = [S.ageCls, S.ageDef, S.ageTouched]; S.ageCls = "minor"; S.ageDef = false; S.ageTouched = true;
+      const r = window.cofImport.ageGate({ presets: { default: { age_override: { value: 30, unit: "years" }, slots: { appearance: ["f1"] } } }, elements: { appearance: { variants: { f1: { kind: "face", age: { value: 30, unit: "years" } } } } } }, "Wren");
+      const r2 = window.cofImport.ageGate({ presets: { default: { slots: {} } }, elements: {} }, "Wren"); [S.ageCls, S.ageDef, S.ageTouched] = keep; return [r, r2]; });
+    check(g2[0] === "Rien n'a été écrit. Ce choix ferait lire « Adulte » un preset « Mineur » : rien ne peut être écrit ainsi." && g2[1] === null, "the last gate: a « Mineur » preset whose final manifest reads adult is refused; one with no age passes " + JSON.stringify(g2));
     // the recall, then the file: « adult, no specific age » on the preset and the face
     await page.click("#dlMine"); await page.waitForSelector("#askBox.on");
     let rb = await page.evaluate(() => ({ title: document.querySelector("#askT").textContent, text: document.querySelector("#askBox .askbody").innerText, yes: document.querySelector('#askBox [data-ask="1"]').textContent }));

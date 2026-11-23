@@ -37,6 +37,8 @@ BUILDER_KEYS = (
     "Âge refusé : un âge ne peut pas être négatif.", "Âge illisible : saisissez un nombre, par exemple 34 ou 34,5.",
     "Plus de 150 ans : vérifiez cet âge (une créature peut être très âgée).",
     "Construire le .cof ?", "Confirmer et construire", "Confirmer : adulte",
+    "Rien n'a été écrit.", "« {n} », preset « {p} » : « Adulte » par défaut n'a pas été confirmé dans la fenêtre avant d'écrire — recommencez et confirmez-le.",
+    "Ce choix ferait lire « Adulte » un preset « Mineur » : rien ne peut être écrit ainsi.",
 )
 LANGS = ("en", "de", "es", "zh", "ja")
 

@@ -344,6 +344,15 @@ function ageRecallText(name){const s=ageState();if(!s.def)return null;const imgs
   const k=intim?(imgs?"« {n} », preset « {p} » et ses images : déclarés « Adulte » par défaut. Ce preset contient du contenu intime : vérifiez que cette déclaration est juste, elle est sous votre responsabilité.":"« {n} », preset « {p} » : déclaré « Adulte » par défaut. Ce preset contient du contenu intime : vérifiez que cette déclaration est juste, elle est sous votre responsabilité.")
     :(imgs?"« {n} », preset « {p} » et ses images : déclarés « Adulte » par défaut. En construisant, vous confirmez cette déclaration.":"« {n} », preset « {p} » : déclaré « Adulte » par défaut. En construisant, vous confirmez cette déclaration.");
   return t(k).replace("{n}",()=>name).replace("{p}",()=>name)}
+/* the builder's last gate before writing (lot 1, review 2 B-1), on what this page writes: (b) an « Adulte » that is still the untouched default
+   is never written unless the window recalled it and the author confirmed; (a) a preset that is « Mineur » is never written in a form the tools
+   read as adult. This page writes one preset (« default », no parent) whose age the tools read as the lowest of its age_override and of the ages
+   on what it applies (here the avatar's face): COFSELECT._internal.presetAge for this shape. Returns the refusal, or null. */
+function ageGate(m,name){const s=ageState();if(s.def)return t("Rien n'a été écrit.")+" "+t("« {n} », preset « {p} » : « Adulte » par défaut n'a pas été confirmé dans la fenêtre avant d'écrire — recommencez et confirmez-le.").replace("{n}",()=>name).replace("{p}",()=>name);
+  if(s.cls!=="minor")return null;const P=(m.presets||{}).default||{};const ages=[];const val=a=>a&&typeof a==="object"&&typeof a.value==="number"?a.value:null;
+  if(val(P.age_override)!==null)ages.push(val(P.age_override));for(const cat of Object.keys(P.slots||{}))for(const vid of P.slots[cat]||[]){const v=(((m.elements||{})[cat]||{}).variants||{})[vid];if(v&&val(v.age)!==null)ages.push(val(v.age))}
+  const lo=ages.length?Math.min(...ages):null;if(lo===null||lo<18)return null;
+  return t("Rien n'a été écrit.")+" "+t("Ce choix ferait lire « Adulte » un preset « Mineur » : rien ne peut être écrit ainsi.")}
 function minorFace(){const s=ageState();return !!ST.avatar&&!$("#noav").checked&&!!s.lock&&s.v<18}
 /* Lot 2 (1.2.3.2; decision 15 = B, hard rule 1): the warning of `cof import --age N` (cli.py _age_signal_warning) — a numeric adult age for the
    avatar next to a card whose describing texts (COFAGE.describingTexts = agesignals.DESCRIBING, the same list) suggest a minor. A line under
@@ -406,6 +415,7 @@ async function buildCof(withChats){if(!ST.ready)throw new Error(t("Aucun personn
     metadata:{"@context":{dc:"http://purl.org/dc/elements/1.1/"},"dc:creator":[typeof d.creator==="string"&&ST.cardFmt!=="official-zip"?d.creator:""]},extensions:{},coverage:{elements:Object.keys(elements)}};
   const md=selfDescription(manifest).replace(/by the COF builder/g,"by the COF import page");
   entries.unshift({name:"COF.md",data:enc.encode(md),store:false});entries.unshift({name:"manifest.json",data:enc.encode(JSON.stringify(manifest,null,2)+"\n"),store:false});entries.unshift({name:"mimetype",data:enc.encode(MIME),store:true});
+  {const ge=ageGate(manifest,name);if(ge)throw new Error(ge)}   /* 1.2.3.2: the builder's last gate, on the final manifest */
   const blob=await zipBuild(entries);const base=name.normalize("NFC").replace(/[^\p{L}\p{N}._-]+/gu,"-").replace(/^[-.]+|[-.]+$/g,"").slice(0,60)||"character";
   return {blob,file:withChats?`${base}.cof`:`${base}-without-conversations.cof`}}
 async function download(withChats){try{{const nm=(($("#name").value||"").replace(/\s+/g," ").trim()||((ST.mine||[]).find(c=>c.character)||{}).character||"").slice(0,120).trim();const rc=nm&&ageRecallText(nm);
@@ -432,7 +442,7 @@ function theme(x){document.documentElement.dataset.theme=x;$("#theme").textConte
 $("#theme").onclick=()=>theme(document.documentElement.dataset.theme==="dark"?"light":"dark");
 try{theme(localStorage.getItem("cofi-theme")||"dark")}catch(e){theme("dark")}
 {let l=null;try{l=localStorage.getItem("cofi-lang")}catch(e){}if(!l){const n=(navigator.language||"en").slice(0,2).toLowerCase();l=["en","fr","de","es","zh","ja"].includes(n)?n:"en"}LANG=l;$("#lang").value=l;applyLang()}
-window.cofImport={take,buildCof,ST};
+window.cofImport={take,buildCof,ST,ageGate};
 </script>
 <!-- Visit counter: GoatCounter, as an image pixel, as on the explorer (D-H5) — no third-party script runs next to your files. No cookies,
      no personal data; only on the public site, never from a local copy or another host; it counts the page view and the referrer
