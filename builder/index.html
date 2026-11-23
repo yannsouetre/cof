@@ -9091,10 +9091,12 @@ async function cohAlerts(pids){S._cohShown=S._cohShown||new Set();for(const [pid
 /* at build: each unconfirmed one comes back ONCE, before « Construire le .cof ? ». « Je confirme » records the answer and the build goes on to
    « Construire le .cof ? »; « Revoir ce preset » goes to the preset and this build does not start (the author's choice, not a refusal); ✕ and
    Escape do the same without moving. Either way the window has had its one time: the next build opens « Construire le .cof ? » directly */
-async function cohBuildAlerts(){S._cohBuildShown=S._cohBuildShown||new Set();for(const [pid,i] of cohPending()){const k=cohKey(pid,i);if(S._cohBuildShown.has(k))continue;S._cohBuildShown.add(k);const v=await cohAlert(pid,i);runChecks();
+async function cohBuildAlerts(only){S._cohBuildShown=S._cohBuildShown||new Set();for(const [pid,i] of cohPending()){if(only&&!only.has(pid))continue;const k=cohKey(pid,i);if(S._cohBuildShown.has(k))continue;S._cohBuildShown.add(k);const v=await cohAlert(pid,i);runChecks();
     if(v==="confirm")continue;for(const [p2,i2] of cohPending())S._cohBuildShown.add(cohKey(p2,i2));if(v==="review")cohGoPreset(pid);return false}
   return true}
-{const _cw=confirmWrite;confirmWrite=async function(kind){if((kind==="cof"||kind==="player")&&!await cohBuildAlerts())return false;return _cw.apply(this,arguments)}}
+{const _cw=confirmWrite;confirmWrite=async function(kind){if((kind==="cof"||kind==="player")&&!await cohBuildAlerts())return false;
+  if(kind==="part"&&!await cohBuildAlerts(S._planPids||null))return false;   /* m-5 (review of lot 2): « Exporter le .cof » of some presets — their findings « à confirmer » come back once too; the record travels in the file */
+  return _cw.apply(this,arguments)}}
 /* the run: one request per preset; « Arrêter »; an error said plainly, the local results kept */
 async function cohAsk(pid,model,withNude){const {content,bundle}=await cohRequest(pid,withNude);
   if(aiState().p.id==="mock"){await new Promise(r=>setTimeout(r,COFAI.mock.coherenceDelay||120));const f=COFAI.mock.coherence;return typeof f==="function"?f(bundle,pid):{score:100,issues:[{severity:"info",check:"demo",elements:[],message:t("Démo : réponse d'exemple ; aucune image n'a été analysée.")}]}}   /* the demo answers a sample (a test may set COFAI.mock.coherence) */

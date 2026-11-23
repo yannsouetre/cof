@@ -17,6 +17,7 @@
    M2  the AI's answer is capped (50 findings, the `illegal` ones first; 500 characters each) and what was cut is said.
    M6  a preset declared under 18: no « Je confirme » window, no record — a line that says the declared age prevails.
    M7  a finding naming a picture the file does not hold: no raw id, « image non identifiée ».
+   M5  « Exporter le .cof » of one preset: a finding left « à confirmer » comes back once, and its record travels in the exported file.
    Usage: node tests/builder/ai_check_review_test.js [repo-root] [work-dir] [SECTIONS,comma-separated]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), { spawnSync } = require("child_process");
@@ -394,6 +395,23 @@ const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + Stri
     await press(p, "Revoir ce preset"); await runEnd(p);
     const L = await lines(p, "^🤖 Contrôle par IA — preset");
     check(L.some(l => /\(« image non identifiée »\) — à confirmer\.$/.test(l)) && !L.some(l => /ghost42/.test(l)), "M7: the line « image non identifiée », no raw id " + JSON.stringify(L));
+    await p.context().close();
+  }
+
+  /* ======================= M5 ======================= */
+  if (want("M5")) {
+    let p = await newPage(); await open(p, CLARA_PHOTOS);
+    await p.evaluate(() => { S.presets.default.permissions_override = { ...(S.presets.default.permissions_override || {}), allowSexualUsage: true }; });
+    await stub(p, { json: { score: 40, issues: [{ severity: "illegal", check: "age-legality", elements: ["f1"], message: "may look under 18" }] } });
+    await p.evaluate(() => { go("checks"); ckSet("ai"); CK.noAsk = true; }); await run(p); await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 15000 }); await press(p, "Revoir ce preset"); await runEnd(p);
+    await p.evaluate(() => { window.__dl.length = 0; window.__px = exportPresets(["default"], "default"); });
+    await p.waitForSelector("#dlg.on", { timeout: 15000 }); let D = await dlg(p);
+    check(D && D.alert, "M5: exporting the preset — the window « à confirmer » comes back first " + JSON.stringify(D && D.title));
+    await press(p, "Je confirme : ce personnage est adulte"); await p.waitForSelector("#dlg.on", { timeout: 15000 }); D = await dlg(p);
+    check(D && D.title === "Exporter le .cof ?", "M5: then « Exporter le .cof ? »"); await p.click("#dlg.on .dbtns .primary");
+    const M = await buildTo(p, path.join(WORK, "m5.cof"));
+    const rec = ((M.presets.default || Object.values(M.presets)[0]).coherence || {}).issues || [];
+    check(rec.length === 1 && rec[0].author_answer.answer === "confirmed-adult", "M5: the exported file carries the record, answered " + JSON.stringify(rec.map(i => i.author_answer && i.author_answer.answer)));
     await p.context().close();
   }
   check(errors.length === 0, "no page error " + JSON.stringify(errors.slice(0, 3)));
