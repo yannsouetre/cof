@@ -78,6 +78,28 @@ function packed(dir) {
     await p.close(); await q.close();
   }
 
+  /* ---------- n° 9: the minimum user age and the age rating, seen and set at the Rights step, kept on a rebuild ---------- */
+  if (want("9")) {
+    const p = await fresh(); await open(p, packed("01-clara-text-only"));
+    await p.evaluate(() => go("rights")); await p.waitForTimeout(300);
+    const look = () => p.evaluate(() => [...document.querySelectorAll("#permGrid [data-permage]")].map(d => [d.querySelector("label").textContent.trim(), d.querySelector("input").value, !!d.getClientRects().length]));
+    let L = await look();
+    check(JSON.stringify(L) === JSON.stringify([["Âge minimum d'utilisateur minUserAge", "13", true], ["Classification ageRating", "PEGI-12", true]]), "9: the Rights step shows the file's values " + JSON.stringify(L));
+    let m = await build(p);
+    check(m.rights.permissions.minUserAge === 13 && m.rights.permissions.ageRating === "PEGI-12", "9: untouched, both kept on the rebuild");
+    await set(p, "[data-permage=minUserAge] input", "13.5");
+    const bad = await p.evaluate(() => [document.querySelector("[data-permage=minUserAge] input").value, !document.querySelector("[data-permage=minUserAge] [data-permagemsg]").hidden, document.querySelector("[data-permage=minUserAge] [data-permagemsg]").textContent]);
+    check(bad[0] === "13" && bad[1] && bad[2] === "Un nombre entier d'années, ou vide.", "9: a value that is not a whole number is refused, said under the field, the value kept " + JSON.stringify(bad));
+    await set(p, "[data-permage=minUserAge] input", "16"); await set(p, "[data-permage=ageRating] input", "");
+    m = await build(p);
+    check(m.rights.permissions.minUserAge === 16 && !("ageRating" in m.rights.permissions), "9: edited (16) and emptied (not written) " + JSON.stringify([m.rights.permissions.minUserAge, m.rights.permissions.ageRating]));
+    await open(p); await p.evaluate(() => go("rights")); await p.waitForTimeout(300); L = await look();
+    check(L[0][1] === "16" && L[1][1] === "", "9: reopened, the Rights step shows 16 and an empty rating " + JSON.stringify(L));
+    await p.evaluate(() => { setLang("en"); go("rights"); renderPerms(); }); L = await look();
+    check(L[0][0] === "Minimum user age minUserAge" && L[1][0] === "Rating ageRating", "9: English labels " + JSON.stringify(L));
+    await p.close();
+  }
+
   check(errors.length === 0, "no page error " + errors.join(" | "));
   await browser.close(); server.close(); console.log(ok ? "ALL OK" : "SOME CHECKS FAILED"); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });
