@@ -12,6 +12,8 @@
    F3  after a merge, a recorded answer follows its picture's renamed variant (f1 → m2-f1); a record whose picture is not in the file is
        dropped and said, never re-attached to another picture.
    M3  an answer of the wrong type (issues a string, an object, a number; an array) is said as an unreadable answer, never a raw JS error.
+   M1  « critical », « error », « ILLEGAL »: never a silent « info » — case ignored, unknown on an age check → the window, else « major »,
+       the raw word shown.
    Usage: node tests/builder/ai_check_review_test.js [repo-root] [work-dir] [SECTIONS,comma-separated]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), { spawnSync } = require("child_process");
@@ -323,6 +325,24 @@ const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + Stri
       await setAnswer(p, { json: bad }); await run(p); await runEnd(p);
       const l = await p.textContent("#cohRunTxt");
       check(/La réponse de l'IA n'est pas un JSON lisible/.test(l) && !/is not a function|TypeError|undefined/.test(l), "M3: " + JSON.stringify(bad) + " — said plainly " + JSON.stringify(l));
+    }
+    await p.context().close();
+  }
+
+  /* ======================= M1 ======================= */
+  if (want("M1")) {
+    let p = await newPage(); await open(p, CLARA_PHOTOS);
+    await p.evaluate(() => { S.presets.default.permissions_override = { ...(S.presets.default.permissions_override || {}), allowSexualUsage: true }; });
+    await stub(p, { json: { score: 50, issues: [{ severity: "critical", check: "style", elements: ["f1"], message: "lighting is off" }, { severity: "Major", check: "style", elements: ["f1"], message: "a major one" }] } });
+    await p.evaluate(() => { go("checks"); ckSet("ai"); CK.noAsk = true; }); await run(p); await runEnd(p);
+    let L = await lines(p, "^🤖 Contrôle par IA — preset");
+    check(L.includes("major|ai-check|🤖 Contrôle par IA — preset « Défaut » : [critical] lighting is off") && L.includes("major|ai-check|🤖 Contrôle par IA — preset « Défaut » : a major one") && !L.some(l => /^info/.test(l)), "M1: « critical » → « major » with the raw word; « Major » read as major " + JSON.stringify(L));
+    for (const sev of ["ILLEGAL", "error", "critical"]) {
+      await p.evaluate(() => { S._cohShown = new Set(); });
+      await setAnswer(p, { json: { score: 50, issues: [{ severity: sev, check: "age-legality", elements: ["f1"], message: "picture may show a child" }] } }); await run(p);
+      await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 15000 }).catch(() => {}); const D = await dlg(p);
+      check(D && D.alert, `M1: « ${sev} » on age-legality → the window (the most cautious value), never an « info » line`);
+      if (D) await press(p, "Revoir ce preset"); await runEnd(p).catch(() => {});
     }
     await p.context().close();
   }

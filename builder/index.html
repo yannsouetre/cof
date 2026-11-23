@@ -9099,8 +9099,13 @@ async function cohAsk(pid,model,withNude){const {content,bundle}=await cohReques
   try{j=JSON.parse(m?m[0]:txt)}catch(e){throw bad()}
   if(!j||typeof j!=="object"||Array.isArray(j)||(j.issues!==undefined&&!Array.isArray(j.issues)))throw bad();   /* review of lot 2 (m-3): a wrong-type answer is an unreadable answer, said plainly — never a raw JavaScript error */
   return j}
+/* review of lot 2 (m-1): a severity outside the list is never read silently as « info »: compared without case; unknown, it is the most
+   cautious value the path allows — `illegal` (the window) on an age or nudity check, else « major » — and the raw word is shown */
+const COH_SEVS=["info","minor","major","illegal"];
+function cohSev(i){const raw=String(i.severity==null?"":i.severity),low=raw.trim().toLowerCase();if(COH_SEVS.includes(low)){i.severity=low;return i}
+  i.severity=/^(age-legality|nudity|age)$/.test(String(i.check).toLowerCase())?"illegal":"major";i.message="["+(raw.trim().slice(0,30)||"?")+"] "+i.message;return i}
 function cohStore(pid,parsed,model){if(!parsed||typeof parsed!=="object"||Array.isArray(parsed)||(parsed.issues!==undefined&&!Array.isArray(parsed.issues))){const E=COFAI.errors;const er=new E.CofAIError(E.BAD_JSON,"invalid JSON");er._coh=true;throw er}const prev=S.coherence[pid];const sc=Math.round(Number(parsed&&parsed.score));
-  S.coherence[pid]={score:isFinite(sc)?Math.max(0,Math.min(100,sc)):0,method:"ai-api",computed_by:model,computed_at:new Date().toISOString().replace(/\.\d+Z$/,"Z"),issues:((parsed&&parsed.issues)||[]).filter(i=>i&&typeof i==="object").map(i=>({severity:["info","minor","major","illegal"].includes(i.severity)?i.severity:"info",check:String(i.check||""),elements:Array.isArray(i.elements)?i.elements.map(String):[],message:String(i.message||"")}))};
+  S.coherence[pid]={score:isFinite(sc)?Math.max(0,Math.min(100,sc)):0,method:"ai-api",computed_by:model,computed_at:new Date().toISOString().replace(/\.\d+Z$/,"Z"),issues:((parsed&&parsed.issues)||[]).filter(i=>i&&typeof i==="object").map(i=>cohSev({severity:i.severity,check:String(i.check||""),elements:Array.isArray(i.elements)?i.elements.map(String):[],message:String(i.message||"")}))};
   cohNormalize(pid,prev,true);
   const sig=cohSignals(pid),ans=Array.isArray(parsed&&parsed.age_signals)?parsed.age_signals:[];S._cohAgeNotes=S._cohAgeNotes||{};   /* D: an answer only for a passage asked; a model that ignores the question changes nothing */
   S._cohAgeNotes[pid]=sig.map(s=>{const a=ans.find(x=>x&&x.id===s.id);return a&&(a.about==="character"||a.about==="someone-else")?{quote:s.quote,about:a.about,who:String(a.who||"").slice(0,80)}:null}).filter(Boolean)}
