@@ -40,8 +40,10 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     await page.goto(BASE); await page.waitForTimeout(400); return page;
   };
   const drop = async (page, files) => { await page.setInputFiles("#file", files); await page.waitForFunction(() => window.cofImport.ST.ready || document.querySelectorAll("#files li").length > 0, null, { timeout: 15000 }); await page.waitForTimeout(300); };
+  /* 1.2.3.2 (5c): the builder's recall of the default « Adulte » opens before the file is written — confirmed here (its own test is in 4 bis) */
+  const confirmRecall = async page => { for (let i = 0; i < 20; i++) { if (await page.evaluate(() => { const d = document.querySelector("#askBox.on"); return !!d && /\.cof/.test(d.querySelector("#askT").textContent); })) { await page.click('#askBox [data-ask="1"]'); return true; } await page.waitForTimeout(50); } return false; };
   const download = async (page, btn, name) => {
-    const [d] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), page.click(btn)]);
+    const [d] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), page.click(btn).then(() => confirmRecall(page))]);
     const out = path.join(WORK, name); await d.saveAs(out); return { out, suggested: d.suggestedFilename() };
   };
 
@@ -79,9 +81,18 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     check(st.files.length === 3 && st.files[0].includes("character card") && /2 conversation/.test(st.files[1]) && /1 conversation/.test(st.files[2]), "step 1: each file listed with what it is (card, 2 conversations, 1 conversation)");
     const undated = await page.evaluate(() => [...document.querySelectorAll("#chats .meta")].map(x => x.textContent));
     check(undated.filter(x => /undated/.test(x)).length === 2 && undated.some(x => /2026-11-02/.test(x)), "the CAI Tools chats show « undated », the SillyTavern one its dates");
-    /* no age: refused, nothing downloaded */
+    /* 1.2.3.2 (5c): no age typed — « Adult » by default, recalled before anything is written; cancelled, nothing written */
+    { const s0 = await page.evaluate(() => ({ seg: [...document.querySelectorAll("#ageSeg [data-agecls]")].map(b => [b.textContent, b.getAttribute("aria-checked"), b.disabled]), lines: [...document.querySelectorAll("#ageLines p")].map(p => p.textContent) }));
+      check(JSON.stringify(s0.seg) === '[["Adult","true",false],["Minor","false",false]]' && s0.lines.includes("Default choice: check it."), "5c: « This preset is… Adult | Minor », « Adult » by default with « Default choice: check it. » " + JSON.stringify(s0));
+      await page.click("#dlMine"); await page.waitForSelector("#askBox.on");
+      const rb = await page.evaluate(() => ({ title: document.querySelector("#askT").textContent, text: document.querySelector("#askBox .askbody").innerText, yes: document.querySelector('#askBox [data-ask="1"]').textContent }));
+      check(rb.title === "Build the .cof?" && rb.text === "“Wren Calloway”, preset “Wren Calloway” and its images: declared “Adult” by default. By building, you confirm this declaration." && rb.yes === "Confirm and build", "5c: the builder's recall before the file is written " + JSON.stringify(rb));
+      await page.click('#askBox [data-ask="0"]'); await page.waitForTimeout(200);
+      check(/Cancelled/.test(await page.textContent("#dlNote")), "5c: cancelled — nothing written: " + await page.textContent("#dlNote")); }
+    /* « Minor » without an age, the avatar kept: refused, nothing downloaded (a face needs its age) */
+    await page.click('#ageSeg [data-agecls="minor"]'); await page.waitForTimeout(150);
     await page.click("#dlMine"); await page.waitForTimeout(300);
-    check(/avatar's age/.test(await page.textContent("#dlNote")), "without an age the download is refused and says why");
+    check(/avatar's age/.test(await page.textContent("#dlNote")), "« Minor » without an age, avatar kept: the download is refused and says why");
     check(await page.evaluate(() => document.activeElement.id === "age" && document.querySelector("#age").classList.contains("need") && document.querySelector("#ageWhy").classList.contains("need")), "… and the age field is focused and marked in red, its hint too (visual test, 5 Nov)");
     { // Q11 (lot 15): the sentence is also next to the field the page went to (not only in #dlNote, out of sight)
       const fe = await page.evaluate(() => { const p = document.querySelector("#fieldErr"); return p ? { txt: p.textContent, role: p.getAttribute("role"), inBox: !!p.closest("#ageBox") } : null; });
@@ -211,29 +222,63 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     await page.context().close();
   }
 
-  /* 4 bis. « Adulte, sans âge précis » (1.2.3, decision A of 13 Nov.): the avatar kept without a number, the marker written, the age
-     field reads « adulte (âge non précisé) »; a confirmation when the card suggests a minor (best-effort detector, COFAGE; owner, 14 Nov.) */
+  /* 4 bis. 1.2.3.2 (owner's decision 5c): the builder's « Adulte | Mineur » instead of the box « Adulte, sans âge précis » — the same words
+     (copied from the builder by the generator), the same rules: « Adulte » by default, recalled before the file is written (« … et ses images »
+     when the avatar follows it; the strong sentence with intimate content), a typed age decides (the other position disabled), the builder's
+     parser (« 17,9 » is 17.9, a negative or unreadable age refused under the field), no default when the card suggests a minor (the line says
+     why, « Adulte » then asks in the page's own dialog), « Adulte » without an age writes « adult, no specific age » (= cof import --adult) */
   {
     const page = await newPage("fr");
     await drop(page, [path.join(FX, "wren.personatext.json")]);
-    await page.check("#adult"); await page.waitForTimeout(200);
-    const f = await page.evaluate(() => ({ dis: document.querySelector("#age").disabled, ph: document.querySelector("#age").placeholder, why: document.querySelector("#adultWhy").textContent }));
-    check(f.dis && f.ph === "adulte (âge non précisé)" && /détection au mieux/.test(f.why), "ageless box: the age field reads « adulte (âge non précisé) », the hint says best-effort " + JSON.stringify(f));
+    const seg = () => page.evaluate(() => ({ b: [...document.querySelectorAll("#ageSeg [data-agecls]")].map(x => [x.dataset.agecls, x.getAttribute("aria-checked"), x.disabled]), lines: [...document.querySelectorAll("#ageLines p")].map(p => p.textContent), lbl: document.querySelector("#ageClsLbl").textContent }));
+    let s = await seg();
+    check(s.lbl === "Ce preset est…" && JSON.stringify(s.b) === '[["adult","true",false],["minor","false",false]]' && JSON.stringify(s.lines) === '["Choix par défaut : vérifiez-le."]', "« Ce preset est… Adulte | Mineur », « Adulte » par défaut, la ligne du builder " + JSON.stringify(s));
+    check(await page.evaluate(() => !document.querySelector("#adult") && !document.querySelector("#adultWhy") && !/Adulte, sans âge précis/.test(document.querySelector("#s2").innerText)), "the old box « Adulte, sans âge précis » is gone");
+    // the recall, then the file: « adult, no specific age » on the preset and the face
+    await page.click("#dlMine"); await page.waitForSelector("#askBox.on");
+    let rb = await page.evaluate(() => ({ title: document.querySelector("#askT").textContent, text: document.querySelector("#askBox .askbody").innerText, yes: document.querySelector('#askBox [data-ask="1"]').textContent }));
+    check(rb.title === "Construire le .cof ?" && rb.yes === "Confirmer et construire" && rb.text === "« Wren Calloway », preset « Wren Calloway » et ses images : déclarés « Adulte » par défaut. En construisant, vous confirmez cette déclaration.", "the builder's window and sentence " + JSON.stringify(rb));
+    await page.click('#askBox [data-ask="0"]'); await page.waitForTimeout(150);
     const d = await download(page, "#dlMine", "pt-adult.cof"); const m = JSON.parse(zread(d.out, "manifest.json"));
     const AG = JSON.stringify({ value: 18, unit: "years", basis: "declared", ageless_adult: true });
-    check(validate(d.out).status === 0 && JSON.stringify(m.presets.default.age_override) === AG && JSON.stringify(m.elements.appearance.variants.f1.age) === AG, "the avatar kept, preset and face carry the ageless-adult marker, valid");
+    check(validate(d.out).status === 0 && JSON.stringify(m.presets.default.age_override) === AG && JSON.stringify(m.elements.appearance.variants.f1.age) === AG, "« Adulte » confirmed: preset and face carry « adult, no specific age », valid");
     check((m.preset_tags || []).every(t => t.facet !== "age" || (t.id === "adult" && !/^18$/.test(t.label))), "the age facet says adult, never 18 " + JSON.stringify(m.preset_tags));
-    const langs = await page.evaluate(() => ["en", "de", "es", "zh", "ja"].map(l => { document.querySelector("#lang").value = l; document.querySelector("#lang").dispatchEvent(new Event("change")); return document.querySelector('#ageBox [data-t="Adulte, sans âge précis"]').textContent; }));
-    check(new Set(langs).size === 5 && langs.every(x => !/Adulte, sans/.test(x)), "the box in five other languages: " + langs.join(" | "));
-    await page.evaluate(() => { const S = window.cofImport.ST; S.card = { spec: "chara_card_v2", data: { name: "Mia", description: "Mia is a schoolgirl.", personality: "", scenario: "", first_mes: "", mes_example: "" } }; });
-    await page.uncheck("#adult"); const msgs = []; page.removeAllListeners("dialog"); page.on("dialog", x => { msgs.push("NATIVE " + x.message()); x.dismiss().catch(() => {}); });
-    await page.evaluate(() => document.querySelector("#adult").click()); await page.waitForSelector("#askBox.on"); await page.waitForFunction(() => document.activeElement && document.activeElement.dataset.ask === "0", null, { timeout: 2000 }).catch(() => {});
-    const box = await page.evaluate(() => ({ text: document.querySelector("#askBox").innerText, focus: document.activeElement && document.activeElement.dataset.ask }));
-    msgs.push(box.text); await page.click('#askBox [data-ask="0"]'); await page.waitForTimeout(150);
-    check(!(await page.isChecked("#adult")) && /schoolgirl/.test(box.text) && box.focus === "0" && !msgs.some(x => /^NATIVE/.test(x)), "a card suggesting a minor asks in the page's own dialog (L5: no native confirm; never a refusal); « Annuler » → unticked: " + box.text.slice(0, 80).replace(/\n/g, " "));
-    await page.evaluate(() => document.querySelector("#adult").click()); await page.waitForSelector("#askBox.on"); await page.click('#askBox [data-ask="1"]'); await page.waitForTimeout(150);
-    check(await page.isChecked("#adult") && !msgs.some(x => /^NATIVE/.test(x)), "« Confirmer : adulte » → « adulte, sans âge précis » set (the author's declaration)");
+    s = await seg(); check(!s.lines.includes("Choix par défaut : vérifiez-le."), "confirmed: no longer the default");
     fs.rmSync(d.out, { force: true });
+    // the strong sentence with intimate content (a new card resets the choice)
+    await page.evaluate(() => { const S = window.cofImport.ST; S.ageTouched = false; S.content = new Set(["sexual"]); S.contentSet = true; });
+    await page.click("#dlMine"); await page.waitForSelector("#askBox.on");
+    rb = await page.evaluate(() => document.querySelector("#askBox .askbody").innerText);
+    check(rb === "« Wren Calloway », preset « Wren Calloway » et ses images : déclarés « Adulte » par défaut. Ce preset contient du contenu intime : vérifiez que cette déclaration est juste, elle est sous votre responsabilité.", "with intimate content: the strong sentence " + rb);
+    await page.click('#askBox [data-ask="0"]'); await page.waitForTimeout(150);
+    // a typed age decides; the builder's parser
+    for (const [v, cls] of [["17,9", "minor"], ["34", "adult"]]) { await page.fill("#age", v); await page.dispatchEvent("#age", "input"); s = await seg();
+      check(s.b.find(x => x[1] === "true")[0] === cls && s.b.find(x => x[1] !== "true")[2] === true && s.lines.includes("l'âge saisi décide"), `« ${v} » typed: « ${cls === "minor" ? "Mineur" : "Adulte"} », the other position disabled, « l'âge saisi décide »`); }
+    for (const [v, msg] of [["-3", "Âge refusé : un âge ne peut pas être négatif."], ["abc", "Âge illisible : saisissez un nombre, par exemple 34 ou 34,5."]]) {
+      await page.fill("#age", v); await page.dispatchEvent("#age", "input");
+      const e = await page.evaluate(() => { const n = document.querySelector("#age").nextElementSibling; return n && n.hasAttribute("data-ageerr") ? n.textContent : null; });
+      check(e === msg, `« ${v} »: the builder's message under the field « ${e} »`); }
+    await page.fill("#age", ""); await page.dispatchEvent("#age", "input");
+    // « Mineur » without an age and without the avatar: nothing written as an age (a minor's for every tool)
+    await page.evaluate(() => { window.cofImport.ST.content = new Set(["none"]); }); await page.check("#noav"); await page.dispatchEvent("#noav", "change");
+    await page.click('#ageSeg [data-agecls="minor"]'); await page.waitForTimeout(150); s = await seg();
+    check(s.lines.includes("Sans âge dans le fichier : ce preset est traité comme celui d'un mineur."), "« Mineur », no avatar: the builder's line " + JSON.stringify(s.lines));
+    const dm = await download(page, "#dlMine", "pt-minor.cof"); const mm = JSON.parse(zread(dm.out, "manifest.json"));
+    check(mm.presets.default.age_override === undefined && validate(dm.out).status === 0, "« Mineur » without an age: no age written, valid (no recall window: nothing to recall)");
+    fs.rmSync(dm.out, { force: true }); await page.uncheck("#noav"); await page.dispatchEvent("#noav", "change");
+    // a card that suggests a minor: no default; « Adulte » asks in the page's own dialog
+    await page.evaluate(() => { const S = window.cofImport.ST; S.card = { spec: "chara_card_v2", data: { name: "Mia", description: "Mia is a schoolgirl.", personality: "", scenario: "", first_mes: "", mes_example: "" } }; S.ageTouched = false; S.adultConfirmed = false; });
+    await page.evaluate(() => document.querySelector("#age").dispatchEvent(new Event("input"))); s = await seg();
+    check(s.b[1][1] === "true" && s.lines.some(x => /^Un texte du personnage évoque un mineur \(« schoolgirl »\) : pas de choix « Adulte » par défaut\.$/.test(x)), "a card that suggests a minor: « Mineur », the builder's line " + JSON.stringify(s.lines));
+    const msgs = []; page.removeAllListeners("dialog"); page.on("dialog", x => { msgs.push("NATIVE " + x.message()); x.dismiss().catch(() => {}); });
+    await page.click('#ageSeg [data-agecls="adult"]'); await page.waitForSelector("#askBox.on");
+    const box = await page.evaluate(() => ({ title: document.querySelector("#askT").textContent, text: document.querySelector("#askBox").innerText, yes: document.querySelector('#askBox [data-ask="1"]').textContent }));
+    await page.click('#askBox [data-ask="0"]'); await page.waitForTimeout(150); s = await seg();
+    check(box.title === "Personnage mineur ?" && box.yes === "Confirmer : adulte" && /schoolgirl/.test(box.text) && s.b[1][1] === "true" && !msgs.length, "« Adulte » asks (« Personnage mineur ? », « Confirmer : adulte »); « Annuler » keeps « Mineur » " + JSON.stringify(box.title));
+    await page.click('#ageSeg [data-agecls="adult"]'); await page.waitForSelector("#askBox.on"); await page.click('#askBox [data-ask="1"]'); await page.waitForTimeout(150); s = await seg();
+    check(s.b[0][1] === "true" && !s.lines.includes("Choix par défaut : vérifiez-le."), "« Confirmer : adulte » → « Adulte », the author's declaration (not a default)");
+    const langs = await page.evaluate(() => ["en", "de", "es", "zh", "ja"].map(l => { document.querySelector("#lang").value = l; document.querySelector("#lang").dispatchEvent(new Event("change")); return [...document.querySelectorAll("#ageSeg [data-agecls]")].map(b => b.textContent).join("|"); }));
+    check(JSON.stringify(langs) === '["Adult|Minor","Erwachsen|Minderjährig","Adulto|Menor","成年|未成年","成人|未成年"]', "the builder's two words in five other languages: " + langs.join(" · "));
     check(page.errors.length === 0, "no page error (" + page.errors.join(" | ") + ")");
     await page.context().close();
   }

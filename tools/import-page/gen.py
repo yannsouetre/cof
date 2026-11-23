@@ -10,7 +10,7 @@ that the generated page is up to date).
 import pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-BLOCKS = ("zip", "png", "payloads", "selfdesc", "cai-core")
+BLOCKS = ("zip", "png", "payloads", "selfdesc", "cai-core", "ageparse")
 INLINE = ("tools/shared/cofage.js",)
 
 
@@ -21,6 +21,71 @@ def shared_blocks(builder: str) -> dict:
         if not m:
             sys.exit(f"builder/index.html: shared block {name!r} not found")
         out[name] = m.group(1)
+    return out
+
+
+# 1.2.3.2 (owner's decision 5c): the age words of the import page ARE the builder's — « Adulte | Mineur », its lines, its recall
+# sentences, its parser's messages, its build window — copied with their five translations into the page's UI dictionary
+BUILDER_KEYS = (
+    "Ce preset est…", "Adulte", "Mineur", "l'âge saisi décide", "Choix par défaut : vérifiez-le.",
+    "Sans âge dans le fichier : ce preset est traité comme celui d'un mineur.",
+    "Un texte du personnage évoque un mineur ({s}) : pas de choix « Adulte » par défaut.",
+    "« {n} », preset « {p} » : déclaré « Adulte » par défaut. En construisant, vous confirmez cette déclaration.",
+    "« {n} », preset « {p} » et ses images : déclarés « Adulte » par défaut. En construisant, vous confirmez cette déclaration.",
+    "« {n} », preset « {p} » : déclaré « Adulte » par défaut. Ce preset contient du contenu intime : vérifiez que cette déclaration est juste, elle est sous votre responsabilité.",
+    "« {n} », preset « {p} » et ses images : déclarés « Adulte » par défaut. Ce preset contient du contenu intime : vérifiez que cette déclaration est juste, elle est sous votre responsabilité.",
+    "Âge refusé : un âge ne peut pas être négatif.", "Âge illisible : saisissez un nombre, par exemple 34 ou 34,5.",
+    "Construire le .cof ?", "Confirmer et construire", "Confirmer : adulte",
+)
+LANGS = ("en", "de", "es", "zh", "ja")
+
+
+def builder_translations(builder: str) -> dict:
+    """FR key → [en, de, es, zh, ja] for BUILDER_KEYS: from builder/i18n_src.py (T, W2, AICHECK), else from the builder page's
+    own I18N blocks (Object.assign(I18N.xx, {...}) and the base I18N object); a key missing in one language stops the generation."""
+    ns = {}
+    exec((ROOT / "builder/i18n_src.py").read_text("utf-8").split('\nif __name__ == "__main__":')[0], ns)
+    src = {}
+    for d in ("T", "W2", "AICHECK"):
+        src.update(ns.get(d, {}))
+    chunks = {l: [] for l in LANGS}
+    i = builder.index("const I18N=")
+    try:
+        import json as _j
+        base = _j.loads(builder[i + len("const I18N="):builder.index("\n", i)].rstrip().rstrip(";"))
+        for l in LANGS:
+            chunks[l].append(base.get(l, {}))
+    except Exception:
+        pass
+    for m in re.finditer(r"Object\.assign\(I18N\.(en|de|es|zh|ja),\{", builder):
+        k, depth, j, q = m.end() - 1, 0, m.end() - 1, False
+        while j < len(builder):
+            c = builder[j]
+            if q:
+                if c == "\\": j += 1
+                elif c == '"': q = False
+            elif c == '"': q = True
+            elif c == "{": depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth == 0: break
+            j += 1
+        try:
+            import json as _j
+            chunks[m.group(1)].append(_j.loads(builder[k:j + 1]))
+        except Exception:
+            continue
+    out = {}
+    for key in BUILDER_KEYS:
+        if key in src:
+            out[key] = list(src[key]); continue
+        vals = []
+        for l in LANGS:
+            v = next((c[key] for c in chunks[l] if isinstance(c, dict) and key in c), None)
+            if v is None:
+                sys.exit(f"builder/index.html: no {l} translation for {key!r}")
+            vals.append(v)
+        out[key] = vals
     return out
 
 
@@ -37,6 +102,10 @@ def render() -> str:
         mark = f"/*@inline:{rel}@*/"
         if tpl.count(mark) == 1:
             tpl = tpl.replace(mark, f"/* <inline:{rel}> (copied by tools/import-page/gen.py — edit the source) */\n{(ROOT / rel).read_text('utf-8')}/* </inline:{rel}> */")
+    mark = "/*@i18n:builder@*/"
+    if tpl.count(mark) == 1:
+        import json as _j
+        tpl = tpl.replace(mark, "/* <i18n:builder> (the builder's own words, copied by tools/import-page/gen.py) */Object.assign(UI," + _j.dumps(builder_translations(builder), ensure_ascii=False, separators=(",", ":")) + ");/* </i18n:builder> */")
     left = re.findall(r"/\*@shared:[\w-]+@\*/", tpl)
     if left:
         sys.exit(f"template.html: unknown markers {left}")

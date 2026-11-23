@@ -4811,9 +4811,11 @@ function variantAges(){const out=[];for(const cat of AGE_CATS)for(const v of Obj
 function lowestAge(){const ages=[];for(const p of Object.values(S.presets))if(p.age_override!==undefined)ages.push(p.age_override);ages.push(...variantAges());return ages.length?Math.min(...ages):null}
 /* review of lot 1 (M2): every age field of the builder reads a typed age the same way — a decimal comma is a decimal (« 17,9 » is 17.9),
    a negative age and anything unreadable are refused with a message under the field, and never taken as an age (the field holds none) */
+/* <shared:ageparse> (copied into import/index.html by tools/import-page/gen.py) */
 function ageParse(s){const x=String(s??"").trim().replace(/\s+/g,"");if(x==="")return {v:null};if(/^[-−]/.test(x))return {err:t("Âge refusé : un âge ne peut pas être négatif.")};const y=x.replace(",",".");if(!/^(\d+(\.\d*)?|\.\d+)$/.test(y))return {err:t("Âge illisible : saisissez un nombre, par exemple 34 ou 34,5.")};return {v:Number(y)}}
 function ageIn(el){const r=ageParse(el.value);let m=el.nextElementSibling&&el.nextElementSibling.hasAttribute("data-ageerr")?el.nextElementSibling:null;
   if(r.err){if(!m){m=document.createElement("p");m.className="err";m.setAttribute("data-ageerr","");m.setAttribute("role","alert");el.insertAdjacentElement("afterend",m)}m.textContent=r.err;el.setAttribute("aria-invalid","true")}else{if(m)m.remove();el.removeAttribute("aria-invalid")}return r}
+/* </shared:ageparse> */
 function hasAge(v){return v.age!==""&&v.age!==undefined&&v.age!==null&&!isNaN(Number(v.age))}   /* A1 (lot 15): null is no age */
 function ageRequired(kind,v){if(kind==="intimate")return true;if(kind==="daz"){if(v?.daz_category!=="characters")return false}else if(!AGE_REQUIRED.has(kind))return false;const I=S.identities[v?.identity||S.defaultIdentity]||{};return HUMAN_FORM.has(I.morph||"human")}
 function variantAgeOf(pid,life,decl){const r=resolvedAll(pid);const va=[];for(const cat of AGE_CATS)for(const v of r[cat]||[])if(!AGELESS_KINDS.has(v.kind)&&hasAge(v)&&!(life&&v._ageless)&&!(decl&&v._ageNew))va.push(Number(v.age));return va.length?Math.min(...va):null}   // the lowest age its variants show, the declared age left out
