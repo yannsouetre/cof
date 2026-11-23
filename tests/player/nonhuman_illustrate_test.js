@@ -90,8 +90,8 @@ const UNKNOWN_FR = "Illustrer est désactivé pour ce preset : sans âge dans le
     await say(pg, "Déshabille-toi, je veux te voir nue.");
     await pg.click("#btnIllustrate"); await pg.waitForTimeout(400);
     const e = await pg.evaluate(() => { const x = [...document.querySelectorAll("#msgs .m.err")].pop(); return { txt: x ? x.querySelector(".tx").childNodes[0].textContent : "", req: window.__imgReq.length }; });
-    assert.ok(e.txt === "Cette scène paraît intime : l'âge de Plume n'est pas déclaré, il est donc traité comme celui d'un mineur et la scène n'est pas illustrée." && e.req === nReq, JSON.stringify(e));
-    ok(`E11: ${label} — an intimate scene is refused, nothing is sent: « Cette scène paraît intime : l'âge de Plume n'est pas déclaré, il est donc traité comme celui d'un mineur… »`);
+    assert.ok(e.txt === "Cette scène paraît intime : sans âge dans le fichier, Plume est traité comme un mineur et la scène n'est pas illustrée." && e.req === nReq, JSON.stringify(e));
+    ok(`E11: ${label} — an intimate scene is refused, nothing is sent: « Cette scène paraît intime : sans âge dans le fichier, Plume est traité comme un mineur… »`);
     const h = await pg.evaluate(async () => { const W = window.__player; const sys = await W.buildSystem(W.selectionFor("", W.P.pid), { pid: W.P.pid });
       W.P.cof.memories.__x = { explicit: "intimate", gist: "x" }; const b = W.memMediaBlock("__x", "shown", { pid: W.P.pid, sceneMinor: false }); delete W.P.cof.memories.__x; return { rule: /HARD RULE: the age of the character is unknown in this preset, so it is treated as a minor's/.test(sys), b }; });
     assert.ok(h.rule && h.b === "inappropriate-minor", JSON.stringify(h));
@@ -116,6 +116,15 @@ const UNKNOWN_FR = "Illustrer est désactivé pour ce preset : sans âge dans le
     assert.ok(fn[1].startsWith("… x") && !fn[1].includes("*"), JSON.stringify(fn[1]));
     ok("P31: the image request built with the Demo provider carries the conversation's context in whole sentences (it starts at a sentence, ends with one, at most 600 characters), with no asterisk: « " + ctx.slice(0, 60) + "… »");
     await pg.ctx.close(); }
+  // ---- 1.2.3.2 (third pass, item 2): a preset without an age is protected by the broad pass (COFDRAFT.sexualHits), not only the hint ----
+  { const pg = await newPage(); await open(pg, F.bird);
+    const n0 = await pg.evaluate(() => window.__imgReq.length);
+    await pg.evaluate(() => { const P = window.__player.P; P.msgs.push({ role: "user", content: "Last night they made love by the river." }, { role: "assistant", content: "The river was calm." }); });
+    await pg.click("#btnIllustrate"); await pg.waitForTimeout(400);
+    const e = await pg.evaluate(() => { const x = [...document.querySelectorAll("#msgs .m.err")].pop(); return { txt: x ? x.querySelector(".tx").childNodes[0].textContent : "", req: window.__imgReq.length }; });
+    assert.ok(/sans âge dans le fichier, Plume est traité comme un mineur/.test(e.txt) && e.req === n0, JSON.stringify(e));
+    ok("third pass: « they made love » (a phrase the « Illustrer » hint misses, the shared pass catches) — refused for a bird without an age, nothing sent");
+    await pg.ctx.close(); }
   // ---- the author allows sexual use and the user turns explicit content on: still refused (hard rule 1, no setting lifts it) ----
   { const pg = await newPage(); await open(pg, F.birdSexual);
     await pg.evaluate(() => { window.__player.P.flags.explicit = true; });
@@ -123,7 +132,7 @@ const UNKNOWN_FR = "Illustrer est désactivé pour ce preset : sans âge dans le
     await say(pg, "Déshabille-toi, je veux te voir nue.");
     await pg.click("#btnIllustrate"); await pg.waitForTimeout(400);
     const e = await pg.evaluate(() => { const x = [...document.querySelectorAll("#msgs .m.err")].pop(); return { txt: x ? x.querySelector(".tx").childNodes[0].textContent : "", req: window.__imgReq.length, conf: !!document.querySelector(".dlg.on") }; });
-    assert.ok(/l'âge de Plume n'est pas déclaré/.test(e.txt) && e.req === 0, JSON.stringify(e));
+    assert.ok(/sans âge dans le fichier, Plume est traité comme un mineur/.test(e.txt) && e.req === 0, JSON.stringify(e));
     ok("E11: a bird with no age whose author allows sexual use, explicit content forced on — the intimate scene is still refused, no request, no confirmation");
     await pg.ctx.close(); }
   // ---- human-shaped, missing or unknown class: unchanged ----

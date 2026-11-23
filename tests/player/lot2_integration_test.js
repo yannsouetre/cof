@@ -54,7 +54,7 @@ m["presets"]["unk"]["slots"]["memories"] = ["ev1"]
 `;   // only slots whose variants carry no age (an aged voice, picture or memory moment would give the preset an age)
 /* a conversation saved in the file before the import's flag existed: tags without mentions:sexual, a transcript the hint flags */
 const OLDCONV = UNK + `
-tr = "---\\ncof_transcript: 1\\nsource: import:sillytavern/jsonl\\ncharacter: Clara Mercier\\nuser_persona: Sam\\n---\\n\\n## 1 · Clara Mercier · undated\\n> Good morning.\\n\\n## 2 · Sam · undated\\n> Tell me the naked truth about your sketches.\\n\\n## 3 · Clara Mercier · undated\\n> They are only drafts.\\n"
+tr = "---\\ncof_transcript: 1\\nsource: import:sillytavern/jsonl\\ncharacter: Clara Mercier\\nuser_persona: Sam\\n---\\n\\n## 1 · Clara Mercier · undated\\n> Good morning.\\n\\n## 2 · Sam · undated\\n> Ils ont fait l'amour, puis ils ont parlé de tes croquis.\\n\\n## 3 · Clara Mercier · undated\\n> They are only drafts.\\n"
 put("elements/memories/evo/chat-1.md", tr)
 m["assets"].append({"id": "a-mem-evo-chat-1", "path": "elements/memories/evo/chat-1.md", "role": "memory-media", "mediaType": "text/markdown", "language": "en", "bytes": len(tr.encode()), "sha256": "0" * 64, "license": "LicenseRef-Personal"})
 m["elements"]["memories"]["variants"]["evo"] = {"kind": "moment", "label": "The sketches", "memory": "elements/memories/evo/memory.json", "media": ["a-mem-evo-chat-1"], "identity": "id1"}
@@ -91,7 +91,8 @@ for pid in ("unk", "en-12", m["default_preset"]):
       rev = (/REVISABLE: (\S+) —/.exec(sys) || [])[1] || null;
       COFAI.complete = async o => ({ text: "", usage: {}, json: { memories: [
         { gist: "I told Sam that I still draw every morning by the window.", label: "Drawing by the window", when: "2026-11-15" },
-        { gist: FLAGGED, label: "The sketches", when: "2026-11-15" }],
+        { gist: FLAGGED, label: "The sketches", when: "2026-11-15" },
+        { gist: "That evening Sam and I made love in the studio.", label: "The studio", when: "2026-11-15" }],   // third pass: a phrase only the broad pass (COFDRAFT.sexualHits) catches
         revisions: rev ? [{ of: rev, gist: "I now think drawing is a naked confession.", strength_delta: 5 }] : [] } });
       const out = await W.proposeLived(pid);
       return { sys, rev, n: out.length, dropped: out.dropped, gists: out.map(x => x.gist), types: out.map(x => x.type) };
@@ -107,7 +108,7 @@ for pid in ("unk", "en-12", m["default_preset"]):
       await page.evaluate(pid => window.__player.P.pid = pid, pid);
       const r = await propose(page, pid);
       assert.ok(rule.test(r.sys), label + ": the prompt says the rule " + r.sys.slice(0, 400));
-      assert.ok(r.dropped === (r.rev ? 2 : 1) && r.n === 1 && r.gists[0].startsWith("I told Sam") && !r.gists.some(g => /naked/.test(g)), label + ": " + JSON.stringify(r));
+      assert.ok(r.dropped === (r.rev ? 3 : 2) && r.n === 1 && r.gists[0].startsWith("I told Sam") && !r.gists.some(g => /naked/.test(g)), label + ": " + JSON.stringify(r));
       ok(`h: ${label} — the prompt carries the hard rule; the proposed memory${r.rev ? " and the psyche revision" : ""} the hint flags are dropped (${r.dropped}), the ordinary memory is kept`);
     }
     // the one line in the dialog; a dropped proposal cannot be ticked; an edited text the hint flags cannot be kept
@@ -130,7 +131,7 @@ for pid in ("unk", "en-12", m["default_preset"]):
     ok("h: one line « 2 AI proposals left out: words look intimate, and a character of this conversation is a minor or of unknown age. »; an ordinary proposal can be ticked; edited into words the hint flags, it is unticked, cannot be ticked again (even forced), and says why");
     await page.evaluate(() => window.__player.P.pid = window.__player.P.cof.manifest.default_preset);
     const a = await propose(page, await page.evaluate(() => window.__player.P.pid));
-    assert.ok(!/HARD RULE/.test(a.sys) && !a.dropped && a.n === (a.rev ? 3 : 2), "adult preset unchanged: " + JSON.stringify(a));
+    assert.ok(!/HARD RULE/.test(a.sys) && !a.dropped && a.n === (a.rev ? 4 : 3), "adult preset unchanged: " + JSON.stringify(a));
     ok("h: an adult preset — no rule line in the prompt, nothing dropped (unchanged)");
     const notes = await page.evaluate(() => ["fr", "en", "de", "es", "zh", "ja"].map(l => [l, window.__player.I18N[l].revNote, window.__player.I18N[l].livedDropped, window.__player.I18N[l].livedEditDropped]));
     assert.ok(notes.every(([l, a, b, c]) => a && b && c && b.includes("{n}")), JSON.stringify(notes));
@@ -171,7 +172,7 @@ for pid in ("unk", "en-12", m["default_preset"]):
     const ad = st[Object.keys(st).find(k => !["scan", "tags", "unk", "en-12", "panel"].includes(k))];
     assert.ok(ad.ex !== "inappropriate-minor", "adult preset: not left out on that ground " + JSON.stringify(ad));
     assert.ok(/^Laissés de côté :.*mineur 1/.test(st.panel), "« Ce qu'elle a en tête » says it with the existing « left out » words: " + st.panel);
-    ok("i: an unflagged conversation whose transcript the hint flags — left out in the unknown-age and the minor's presets (« " + st.panel.slice(0, 60) + "… »), not on that ground in the adult one; the file's node unchanged");
+    ok("i: an unflagged conversation whose transcript the broad pass flags (« Ils ont fait l'amour », missed by the hint) — left out in the unknown-age and the minor's presets (« " + st.panel.slice(0, 60) + "… »), not on that ground in the adult one; the file's node unchanged");
     await page.ctx.close();
   }
 

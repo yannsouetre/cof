@@ -4805,12 +4805,12 @@ Object.assign(I18N.es, { modeCustomHint: "Personalizado: tus ajustes no correspo
 Object.assign(I18N.zh, { modeCustomHint: "自定义：你的设置不对应任何一种模式。", modeInfo: "两种模式的作用" });
 Object.assign(I18N.ja, { modeCustomHint: "カスタム：設定がどちらのモードにも当てはまりません。", modeInfo: "2 つのモードの違い" });
 /* E11 (1.2.3.2): a character without a human shape and without a declared age is illustrated; an intimate scene stays refused, as for a minor */
-Object.assign(I18N.en, { illuIntimateUnknown: "This scene looks intimate: the age of {name} is not declared, so it is treated as a minor's and the scene is not illustrated." });
-Object.assign(I18N.fr, { illuIntimateUnknown: "Cette scène paraît intime : l'âge de {name} n'est pas déclaré, il est donc traité comme celui d'un mineur et la scène n'est pas illustrée." });
-Object.assign(I18N.de, { illuIntimateUnknown: "Diese Szene wirkt intim: Das Alter von {name} ist nicht erklärt und wird daher wie das einer minderjährigen Figur behandelt; die Szene wird nicht illustriert." });
-Object.assign(I18N.es, { illuIntimateUnknown: "Esta escena parece íntima: la edad de {name} no está declarada, así que se trata como la de un menor y la escena no se ilustra." });
-Object.assign(I18N.zh, { illuIntimateUnknown: "这个场景似乎涉性：{name} 的年龄未声明，因此按未成年人处理，不生成插图。" });
-Object.assign(I18N.ja, { illuIntimateUnknown: "この場面は性的に見えます。{name} の年齢が申告されていないため未成年として扱い、挿絵は作られません。" });
+Object.assign(I18N.en, { illuIntimateUnknown: "This scene looks intimate: no age in the file, so {name} is treated as a minor and the scene is not illustrated." });
+Object.assign(I18N.fr, { illuIntimateUnknown: "Cette scène paraît intime : sans âge dans le fichier, {name} est traité comme un mineur et la scène n'est pas illustrée." });
+Object.assign(I18N.de, { illuIntimateUnknown: "Diese Szene wirkt intim: Kein Alter in der Datei, {name} wird daher wie minderjährig behandelt; die Szene wird nicht illustriert." });
+Object.assign(I18N.es, { illuIntimateUnknown: "Esta escena parece íntima: sin edad en el archivo, {name} se trata como menor y la escena no se ilustra." });
+Object.assign(I18N.zh, { illuIntimateUnknown: "这个场景似乎涉性：文件中没有年龄，因此 {name} 按未成年人处理，不生成插图。" });
+Object.assign(I18N.ja, { illuIntimateUnknown: "この場面は性的に見えます。ファイルに年齢がないため {name} を未成年として扱い、挿絵は作られません。" });
 const langOf = v => { v = String(v || "").slice(0, 2).toLowerCase(); return I18N[v] ? v : "en"; };
 let LANG = "en";
 try { LANG = langOf(localStorage.getItem("cof-lang") || navigator.language); } catch (e) { LANG = langOf(navigator.language); }
@@ -5771,7 +5771,7 @@ async function convWordScan() {
       if (tx === null) { hits.add(vid); break; }                                   // unreadable: treated as flagged (hard rule 1)
       if (!/^\ufeff?---\r?\ncof_transcript:/.test(tx)) continue;
       const pr = parseTranscript(tx);
-      if (!pr || pr.msgs.some(x => intimateHint(String(x.text || "")))) { hits.add(vid); break; }
+      if (!pr || pr.msgs.some(x => resHits(String(x.text || "")))) { hits.add(vid); break; }   // 1.2.3.2: the broad pass of a young preset (resHits: intimateHint OR COFDRAFT.sexualHits)
     }
   }
   return hits;
@@ -6096,7 +6096,7 @@ async function illustrate() {
   if (!prov.supportsImages) { P.msgs.push({ role: "error", content: t("illuNoProv", { provider: prov.label || s.provider }) }); renderMsgs(); return; }
   const recent = lastTurnsText(4), moment = sceneLine(), g = P.gate;
   let intimate = false;
-  if (intimateHint(recent + "\n" + moment)) {
+  if ((g.minor || g.ageUnknown ? resHits : intimateHint)(recent + "\n" + moment)) {   // 1.2.3.2: a preset of a minor or without an age is protected by the broad pass (resHits); an adult preset keeps the hint
     // UX-16: said neutrally, with the setting that would allow it (only ever for an adult preset whose author allows it)
     if (g.minor || g.ageUnknown) { P.msgs.push({ role: "error", content: t("illuIntimateUnknown", { name: identityView(P.pid).name || M().name || "" }), more: t("illuIntimateMore"), code: "intimate" }); renderMsgs(); return; }   /* E11: hard rule 1, before any setting */
     if (!(g.allowSexual && P.flags.explicit)) { P.msgs.push({ role: "error", content: t(g.allowSexual ? "illuIntimateOptIn" : "illuIntimateNoRight"), more: t("illuIntimateMore"), code: "intimate" }); renderMsgs(); return; }   /* lot 11 (A12c): plain words, « plus de détails » */
@@ -6915,7 +6915,7 @@ function revisableNodes(pid) {
    prompt says the rule, and a proposed text (memory or psyche revision, its label and its primary-language copy) that the intimate-word
    hint flags (intimateHint, as « Reprendre une conversation ») is dropped with one line; an edited text it flags is never kept. */
 function livedYoung(pid) { const g = gateFor(pid || P.pid); return !!(g.minor || g.ageUnknown || (P.group && P.group.minorScene)); }
-function livedHit(x) { return !!x && livedYoung(x.pid || P.pid) && intimateHint([x.gist, x.gistPrimary, x.type === "memory" ? x.label : ""].join("\n")); }
+function livedHit(x) { return !!x && livedYoung(x.pid || P.pid) && resHits([x.gist, x.gistPrimary, x.type === "memory" ? x.label : ""].join("\n")); }   // the broad pass (resHits), as « Reprendre »
 async function proposeLived(pidArg) {
   const m = M(), pid = pidArg || P.pid, lang = convLang() || presetLang(pid),   /* lot 8 (owner's run): the kept memory in the conversation's language (detected on the turns, else the preset's) — ev16 came out in English after a French conversation */ iv = identityView(pid), name = iv.name || m.name || "";
   const nodes = revisableNodes(pid);
