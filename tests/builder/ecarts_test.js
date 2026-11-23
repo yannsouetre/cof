@@ -100,6 +100,18 @@ function packed(dir) {
     await p.close();
   }
 
+  /* ---------- n° 10: a child preset's age emptied — it takes its parent's state, and the age control says so (« hérité de « … » ») ---------- */
+  if (want("10")) {
+    const p = await fresh(); await open(p, packed("07-clara-modulaire"));
+    await p.evaluate(() => { go("presets"); (S._fold = S._fold || {})["p:young"] = false; renderPresets(); }); await p.waitForTimeout(300);
+    await p.fill("#presetList [data-pid=young] [data-pk=age_override]", ""); await p.locator("#presetList [data-pid=young] [data-pk=age_override]").blur();
+    await p.waitForTimeout(300);
+    const st = await p.evaluate(() => { const box = document.querySelector("#presetList [data-pid=young] [data-agebox]"); return { lines: [...box.querySelectorAll(".ageline")].map(x => [x.className, x.textContent.replace(/[\u2066-\u2069]/g, "").trim(), !!x.getClientRects().length]), field: !!document.querySelector("#presetList [data-pid=young] [data-pk=age_override]").getClientRects().length, pressed: box.querySelector('[aria-checked="true"]')?.textContent.trim(), age: presetAge("young") }; });
+    check(st.age === 34 && st.pressed === "Adulte", "10: emptied, the child preset reads its parent's 34 (Adulte) " + JSON.stringify([st.age, st.pressed]));
+    check(st.lines.some(([c, t, v]) => t === "hérité de « Clara aujourd'hui »" && v), "10: the age control shows « hérité de « Clara aujourd'hui » » " + JSON.stringify([st.field, st.lines]));
+    await p.close();
+  }
+
   check(errors.length === 0, "no page error " + errors.join(" | "));
   await browser.close(); server.close(); console.log(ok ? "ALL OK" : "SOME CHECKS FAILED"); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });
