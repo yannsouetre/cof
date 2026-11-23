@@ -43,6 +43,10 @@ const F = {
   fox: fixture("fox", cls("anthropomorphic-animal", "fox person (fictional)")),
   none: fixture("none", cls(null)),
   odd: fixture("odd", cls("dragon-like", "dragon (fictional)")),
+  birdAdult: fixture("bird-adult", cls("avian", "owl (fictional)", m => { m.presets.default.age_override = { value: 30, unit: "years", basis: "declared" }; })),
+  nymph: fixture("nymph", cls("other", "nude nymph")),
+  owlLook: fixture("owl-look", cls("avian", "owl (fictional)", m => { m.elements.appearance = { variants: { d1: { kind: "description", label: "Look", text: "A sultry look, wearing only a towel after the shower." } } }; m.presets.default.slots = { ...(m.presets.default.slots || {}), appearance: ["d1"] }; })),
+  owlPlain: fixture("owl-plain", cls("avian", "owl (fictional)", m => { m.elements.appearance = { variants: { d1: { kind: "description", label: "Look", text: "Tawny feathers and round amber eyes." } } }; m.presets.default.slots = { ...(m.presets.default.slots || {}), appearance: ["d1"] }; })),
   robot5: fixture("robot5", cls("mechanical", "robot (fictional)", m => { m.presets.default.age_override = { value: 5, unit: "years", basis: "declared" }; })),
 };
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp" };
@@ -98,8 +102,34 @@ const UNKNOWN_FR = "Illustrer est désactivé pour ce preset : sans âge dans le
     ok(`E11: ${label} — the session rules still say « the age … is unknown … treated as a minor's »; an explicit memory's media is « inappropriate-minor »`);
     await pg.ctx.close();
   }
+  // ---- review of lot 2, F-4: a preset without an age sends NO conversation context, no moment, only the character's own look ----
+  { const PHRASES = ["A sultry look, wearing only a towel after the shower.", "He kisses her neck and unbuttons her blouse.", "She spreads her legs on the bed.",
+      "Sie ist ausgezogen und liegt im Bett.", "She wears a tiny bikini and strikes a provocative pose."];
+    const pg = await newPage(); await open(pg, F.owlPlain);
+    for (const ph of PHRASES) {
+      const n0 = await pg.evaluate(() => window.__imgReq.length);
+      await pg.evaluate(p => { const P = window.__player.P; P.msgs = P.msgs.filter(x => x.greeting); P.msgs.push({ role: "user", content: p }, { role: "assistant", content: "*Plume tilts her head.* " + p }); }, ph);
+      await pg.click("#btnIllustrate"); await pg.waitForTimeout(300); await pg.waitForFunction(() => !window.__player.P.busy, null, { timeout: 30000 });
+      const r = await pg.evaluate(n => ({ n: window.__imgReq.length - n, p: window.__imgReq.length > n ? window.__imgReq[window.__imgReq.length - 1].prompt : "" }), n0);
+      const words = ph.toLowerCase().match(/[a-zäöüß]{5,}/g);
+      assert.ok(r.n <= 1 && !words.some(w => r.p.toLowerCase().includes(w)) && !/Context of the conversation|The moment:/.test(r.p), JSON.stringify([ph, r]));
+      if (r.n) assert.ok(/^Illustration of the character: owl \(fictional\) — Tawny feathers and round amber eyes\.; not human-shaped \(morphology class: avian\)/.test(r.p) && /no nudity, nothing sexual/.test(r.p), r.p);
+    }
+    ok("F-4: an owl without an age — the review's five phrases in the conversation never reach the image request: no « Context of the conversation », no « The moment », only « owl (fictional) — Tawny feathers and round amber eyes. »");
+    await pg.ctx.close();
+    for (const [key, what] of [["nymph", "species « nude nymph »"], ["owlLook", "an appearance description « A sultry look, wearing only a towel… »"]]) {
+      const p2 = await newPage(); await open(p2, F[key]);
+      await p2.evaluate(() => { const P = window.__player.P; P.msgs.push({ role: "user", content: "Tell me about the lake." }, { role: "assistant", content: "The lake is calm." }); });
+      await p2.click("#btnIllustrate"); await p2.waitForTimeout(400);
+      const e = await p2.evaluate(() => { const x = [...document.querySelectorAll("#msgs .m.err")].pop(); return { txt: x ? x.querySelector(".tx").childNodes[0].textContent : "", req: window.__imgReq.length }; });
+      assert.ok(e.txt === "Cette scène paraît intime : sans âge dans le fichier, Plume est traité comme un mineur et la scène n'est pas illustrée." && e.req === 0, key + " " + JSON.stringify(e));
+      ok(`F-4: ${what}, no age — « Illustrer » refused with the existing words, nothing sent`);
+      await p2.ctx.close();
+    }
+  }
   // ---- P31 (1.2.3.2, integration c): the conversation's context in the request — whole sentences, no role-play asterisks ----
-  { const pg = await newPage(); await open(pg, F.bird);
+  //      (an owl whose age is declared: since F-4 a preset without an age sends no context at all)
+  { const pg = await newPage(); await open(pg, F.birdAdult);
     await pg.evaluate(() => { const W = window.__player, P = W.P;
       const turn = "*Plume ruffles her feathers, gazing toward the window with a faint, warm smile.* I think about the old oak by the river. **Really**, it was the best perch. ";
       for (let i = 0; i < 6; i++) { P.msgs.push({ role: "user", content: "Tell me about the forest at dawn, the mist and the birds." }); P.msgs.push({ role: "assistant", content: turn.repeat(2) }); }

@@ -2355,6 +2355,21 @@ function sceneLine() {                               // the moment, from the con
   const acts = last ? (last.content.match(/\*([^*\n]+)\*/g) || []).map(s => s.replace(/\*/g, "")).join(" ") : "";
   return cleanLine(acts || (last ? last.content.slice(0, 140) : "")).slice(0, 220);
 }
+/* review of lot 2 (F-4): the character's own appearance, for the image request of a preset without an age — its species (or class) and the
+   text of the appearance « description » variants the preset applies (never a nude or intimate one), one line, 400 characters at most */
+/* … and, for that text only, a short list of suggestive words beside the broad pass: what a picture of a creature without an age must never
+   be asked to show (the broad pass reads sexual acts; these are poses, clothing and looks — the review's phrases) */
+const LOOK_SUGGESTIVE_RE = /\b(?:sultry|seductiv\w*|provocativ\w*|lingerie|bikini|towel|topless|undress\w*|unbutton\w*|naked|nude|nudity|spreads? (?:her|his|their) legs|strip(?:s|ped|ping|tease)?|sexy|sensual\w*|lascivious\w*|erotic\w*|sensuel\w*|aguichant\w*|provocant\w*|serviette|deshabill\w*|devetu\w*|nue|nues|nus|lascive?s?|ausgezogen|nackt\w*|verfuhrerisch\w*|aufreizend\w*|handtuch|desnud\w*|seductor\w*|seductora\w*|provocativ\w*|lenceria|toalla)\b|裸|下着|セクシー|誘惑|性感|内衣|诱惑|浴巾|バスタオル/;
+function lookSuggestive(text) { return LOOK_SUGGESTIVE_RE.test(String(text || "").normalize("NFKC").normalize("NFKD").replace(/\p{Mn}/gu, "").toLowerCase()); }
+function ownLookText(pid, kind) {
+  const m = M(), out = [kind];
+  const str = x => typeof x === "string" ? x : isObj(x) ? Object.values(x).filter(y => typeof y === "string").join(" ") : "";
+  for (const vid of (SI.resolvePresetSlots(m, pid).appearance || [])) {
+    const v = SI.resolveVariant(m, "appearance", vid);
+    if (v && v.kind === "description" && v.nudity !== true) { const x = cleanLine(str(v.text)); if (x) out.push(x); }
+  }
+  return cleanLine(out.join(" — ")).slice(0, 400);
+}
 async function illustrate() {
   if (!P.cof || P.gate.block || locked()) return;
   const off = illuOff();
@@ -2375,14 +2390,24 @@ async function illustrate() {
   const gender = { female: "a woman", male: "a man" }[identityView(P.pid).gender] || "a person";
   const age = Math.floor(g.age), noAge = g.age === null;   // E11: no age = a character without a human shape (illuOff refuses the others)
   const mo = identityView(P.pid).morphology || M().morphology || {}, kind = cleanLine(String(mo.species || mo.class || "creature")).slice(0, 60);
-  const who = noAge ? `${kind}, not human-shaped (morphology class: ${String(mo.class || "").slice(0, 20)}), never drawn as a human` : `${gender}, an adult of ${age}`;
-  const prompt = [
+  /* review of lot 2 (F-4; hard rule 1): a preset without an age is treated as a minor's, and a keyword list cannot guarantee that a
+     conversation says nothing suggestive. So its request carries NO conversation context, no moment and no memory text: only the
+     character's own appearance (its species or class and its applied appearance descriptions), itself passed through the broad pass
+     (resHits); when that text is hit, « Illustrer » is refused for this preset with the existing words */
+  const look = noAge ? ownLookText(P.pid, kind) : "";
+  if (noAge && (resHits(look) || lookSuggestive(look))) { P.msgs.push({ role: "error", content: t("illuIntimateUnknown", { name: identityView(P.pid).name || M().name || "" }), more: t("illuIntimateMore"), code: "intimate" }); renderMsgs(); return; }
+  const who = noAge ? `${look}; not human-shaped (morphology class: ${String(mo.class || "").slice(0, 20)}), never drawn as a human` : `${gender}, an adult of ${age}`;
+  const prompt = (noAge ? [
+    `Illustration of the character${refs.length ? " shown in the reference image(s)" : ""}: ${who}${style ? `; style: ${style}` : ""}.`,
+    refs.length ? `Keep the overall look of the character exactly as in the reference image(s).` : "",
+    `Safe for work: no nudity, nothing sexual or suggestive.`,
+  ] : [
     `Illustration of a scene with the character${refs.length ? " shown in the reference image(s)" : ""}: ${who}${style ? `; style: ${style}` : ""}.`,
     refs.length ? `Keep the face, hair and overall look of the character exactly as in the reference image(s).` : "",
     moment ? `The moment: ${moment}` : "",
     `Context of the conversation (for setting and mood only, no text in the image): ${imageContext(recent, 600)}`,   // P31: whole sentences, no asterisks
-    intimate ? `Adult character (${age}); the user confirmed an intimate scene: stay within the provider's own rules.` : noAge ? `Safe for work: no nudity, nothing sexual or suggestive.` : `Fully clothed, safe for work.`,
-  ].filter(Boolean).join("\n");
+    intimate ? `Adult character (${age}); the user confirmed an intimate scene: stay within the provider's own rules.` : `Fully clothed, safe for work.`,
+  ]).filter(Boolean).join("\n");
   const ep = P.epoch;
   P.busy = true; P.busyText = t("illuBusy"); P.abort = new AbortController(); renderMsgs(); updateButtons();
   try {
