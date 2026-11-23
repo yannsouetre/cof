@@ -233,6 +233,21 @@ function packed(dir) {
     await p.close();
   }
 
+  /* ---------- n° 26: an opened card rebuilt — its creation date kept (none invented), no empty extensions.cof added ---------- */
+  if (want("26")) {
+    const p = await fresh(); await open(p, path.join(ROOT, "viewer", "samples", "wren-calloway.cof"));
+    await build(p);
+    const card = await p.evaluate(async () => { const files = await zipRead(await window.__built.arrayBuffer()); const k = [...files.keys()].find(n => /personality\/[^/]+\/card\.json$/.test(n)); return JSON.parse(dec.decode(files.get(k))).data; });
+    check(!("creation_date" in card), "26: the card had no creation date: none is written (it was the rebuild's date) " + card.creation_date);
+    check(!(card.extensions && "cof" in card.extensions), "26: no empty extensions.cof added " + JSON.stringify(card.extensions));
+    check(card.description && card.first_mes && card.name, "26: the card's own text is kept");
+    // a new card still gets its creation date
+    const q = await fresh(); await q.evaluate(() => { const I = S.identities[S.defaultIdentity] || S.identities[Object.keys(S.identities)[0]]; I.name = "Neuf"; I._nameEdited = true; });
+    const nc = await q.evaluate(() => { const v = { kind: "card", card: { description: "x" } }; return buildCard(v, "Neuf").data; });
+    check(typeof nc.creation_date === "number" && typeof nc.modification_date === "number", "26: a card made in the builder gets its dates");
+    await p.close(); await q.close();
+  }
+
   check(errors.length === 0, "no page error " + errors.join(" | "));
   await browser.close(); server.close(); console.log(ok ? "ALL OK" : "SOME CHECKS FAILED"); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });
