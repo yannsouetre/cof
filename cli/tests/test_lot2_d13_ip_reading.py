@@ -209,3 +209,41 @@ def test_import_charx_original_with_a_work(tmp_path):
     assert (out / "manifest.json").is_file(), text
     assert _m(out)["tags"]["ip"] == {"original": False, "franchise": WORK, "based_on": None}
     assert "--original: declared original, but a work is named (« Zorbland Chronicles ») — written « not original »" in text, text
+
+
+# ---- review of lot 2, m-9: the other commands that write a file through the shared path ----------------------------------
+
+@pytest.mark.parametrize("argv", [
+    ["memory", "add", "{d}", "--gist", "en=A quiet afternoon by the harbour."],
+    ["psyche", "add", "{d}", "--kind", "value", "--gist", "en=Keeps her word."],
+    ["rights", "person", "{d}", "--fictional"],
+    ["age", "{d}", "--adult", "--replace"],
+])
+@pytest.mark.parametrize("packed", [False, True])
+def test_every_command_that_writes_reads_original_with_a_work_as_not_original(tmp_path, capsys, argv, packed):
+    """`cof rights person`, `cof age`, `memory add` and `psyche add` kept « original » with a work named (they warned): they now write
+    « not original » and say it once, as `cof pack` does, on a folder and on a .cof."""
+    d = _copy(tmp_path, "f01-franchise-original-true", "f01")
+    target = d
+    if packed:                                                       # the .cof as another tool wrote it: the mark left « original »
+        target = tmp_path / "f01.cof"
+        with zipfile.ZipFile(target, "w") as z:
+            z.writestr(zipfile.ZipInfo("mimetype"), "application/vnd.cof+zip", compress_type=zipfile.ZIP_STORED)
+            z.writestr("manifest.json", (d / "manifest.json").read_text("utf-8"))
+            for f in sorted(d.rglob("*")):
+                rel = f.relative_to(d).as_posix()
+                if f.is_file() and rel not in ("manifest.json", "mimetype"):
+                    z.write(f, rel)
+    capsys.readouterr()
+    rc = main([a.replace("{d}", str(target)) for a in argv])
+    out = capsys.readouterr()
+    assert rc == 0, (argv, out)
+    notes = [x for x in out.out.splitlines() if x.startswith("NOTE") and "declared original, but a work is named" in x]
+    assert len(notes) == 1 and WORK in notes[0], out.out
+    assert not [x for x in out.out.splitlines() if x.startswith("WARN") and "declared original, but a work is named" in x], out.out
+    if packed:
+        with zipfile.ZipFile(target) as z:
+            ip = json.loads(z.read("manifest.json"))["tags"]["ip"]
+    else:
+        ip = _m(d)["tags"]["ip"]
+    assert ip["original"] is False and ip["franchise"] == WORK

@@ -1067,6 +1067,13 @@ def _add_node(a, what: str, add, verb: str = "added ", mirror: bool = False):
         manifest = validate_dir(work, rep, recompute=True)
         if rep.errors:
             _print_report(rep, False); print(f"{what} not added: the file would not validate.", file=sys.stderr); return 1
+        ip_note = None
+        if manifest and isinstance(manifest.get("tags"), dict):      # review of lot 2, m-9: the reading of `cof pack` (D13 = B, hard rule 2) in every command that writes through here
+            from .convert import ip_original_note, ip_reading
+            ip2, work_named = ip_reading(manifest["tags"].get("ip"))
+            if work_named:
+                manifest["tags"]["ip"] = ip2
+                ip_note = ip_original_note(work_named)
         if manifest:
             (work / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", "utf-8")
             write_self_description(work, manifest)
@@ -1083,7 +1090,11 @@ def _add_node(a, what: str, add, verb: str = "added ", mirror: bool = False):
                     if not (work / f.relative_to(src)).exists() and not f.is_symlink():
                         f.rmdir() if f.is_dir() else f.unlink()
             print(f"{verb}{vid} in {src}")
+        if ip_note:
+            print(f"NOTE   {ip_note}")
         for w in rep.warnings:
+            if ip_note and w.startswith(IP_ORIGINAL_NAMED_WARN):       # the mark was rewritten « not original »: the NOTE says it once
+                continue
             print(f"WARN   {w}")
         return 0
     except (ValueError, ContainerError) as e:
