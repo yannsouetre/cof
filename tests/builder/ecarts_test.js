@@ -43,8 +43,8 @@ function packed(dir) {
     await p.waitForTimeout(400);
     for (let i = 0; i < 3 && await p.locator("#dlg.on").count(); i++) { const b = p.locator("#dlg.on .dbtns .primary"); if (await b.count()) await b.first().click(); else await p.locator("#dlg.on .dx").click(); await p.waitForTimeout(300); }
   };
-  /* the manifest the build writes, and its bytes kept for a reopening */
-  const build = p => p.evaluate(async () => { const { manifest, blob } = await buildBlob({ maxside: "0", fmt: "keep", loaded: "keep" }); window.__built = blob; return manifest; });
+  /* the manifest the build writes (the author having confirmed the window before writing), and its bytes kept for a reopening */
+  const build = p => p.evaluate(async () => { ageRecallConfirm(ageRecallList());   /* what « Construire » in the window before writing does for a default « Adulte » */const { manifest, blob } = await buildBlob({ maxside: "0", fmt: "keep", loaded: "keep" }); window.__built = blob; return manifest; });
   const set = (p, sel, val, idx) => p.evaluate(({ sel, val, idx }) => { const els = [...document.querySelectorAll(sel)]; const e = idx === undefined ? els[els.length - 1] : els[idx]; if (!e) throw new Error("no " + sel);
     if (e.type === "checkbox" || e.type === "radio") e.checked = !!val; else if (e.multiple) [...e.options].forEach(o => o.selected = (val || []).includes(o.value)); else e.value = val;
     e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); }, { sel, val, idx });
@@ -151,6 +151,26 @@ function packed(dir) {
     const nf = await fr.evaluate(() => document.querySelector("#identityList [data-i=gender_label] + [data-langnote]").textContent);
     check(nf === "rangé sous « fr » (langue de l'interface)", "15: French note « " + nf + " »");
     await p.close(); await fr.close();
+  }
+
+  /* ---------- known gap n° 4: the builder's own preset name « Défaut » in the interface's language (the file keeps « Défaut ») ---------- */
+  if (want("d4")) {
+    const p = await fresh("en");
+    await p.evaluate(() => { go("identity"); const I = S.identities[S.defaultIdentity] || S.identities[Object.keys(S.identities)[0]]; I.name = "Neuf"; I._nameEdited = true; go("presets"); renderPresets(); fillPresetSelect(); }); await p.waitForTimeout(300);
+    const look = () => p.evaluate(() => ({ input: document.querySelector("#presetList [data-pk=label]").value, ai: [...document.querySelectorAll("#ai_preset option")].map(o => o.textContent), state: S.presets[S.defaultPreset].label }));
+    let L = await look();
+    check(L.input === "Default" && L.ai[0] === "Default" && L.state === "Défaut", "d4: English, a new preset is shown « Default » (label field, preset lists); the state keeps « Défaut » " + JSON.stringify(L));
+    let m = await build(p);
+    check(m.presets[m.default_preset].label === "Défaut", "d4: the file still says « Défaut » (written as it is) " + m.presets[m.default_preset].label);
+    await p.evaluate(() => setLang("de")); await p.evaluate(() => { renderPresets(); fillPresetSelect(); }); L = await look();
+    check(L.input === "Standard" && L.ai[0] === "Standard", "d4: German « Standard » " + JSON.stringify(L));
+    await p.evaluate(() => setLang("fr")); await p.evaluate(() => { renderPresets(); fillPresetSelect(); }); L = await look();
+    check(L.input === "Défaut" && L.ai[0] === "Défaut", "d4: French « Défaut » " + JSON.stringify(L));
+    // a name the author typed is never translated, even « Default » in French
+    await p.fill("#presetList [data-pk=label]", "Default"); await p.locator("#presetList [data-pk=label]").blur(); await p.evaluate(() => { renderPresets(); fillPresetSelect(); }); L = await look();
+    check(L.input === "Default" && L.state === "Default", "d4: a typed name stays as typed " + JSON.stringify(L));
+    m = await build(p); check(m.presets[m.default_preset].label === "Default", "d4: and is written as typed");
+    await p.close();
   }
 
   check(errors.length === 0, "no page error " + errors.join(" | "));

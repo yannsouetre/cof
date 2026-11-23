@@ -1830,6 +1830,7 @@ AICHECK = {
 ECARTS = {
 "Fichier entier (tous les personnages réunis) — contenu signalé : {c} · tags manuels : {t}": ("Whole file (all characters together) — flagged content: {c} · manual tags: {t}","Ganze Datei (alle Figuren zusammen) — gemeldeter Inhalt: {c} · manuelle Tags: {t}","Archivo entero (todos los personajes juntos) — contenido señalado: {c} · etiquetas manuales: {t}","整个文件（所有角色合计）— 标注的内容：{c} · 手动标签：{t}","ファイル全体（全キャラクター合計）— 申告コンテンツ：{c} · 手動タグ：{t}"),
 "aucun": ("none","keine","ninguno","无","なし"),
+"Défaut": ("Default","Standard","Por defecto","默认","既定"),
 "Âge minimum d'utilisateur": ("Minimum user age","Mindestalter der Nutzer","Edad mínima de usuario","用户最低年龄","利用者の最低年齢"),
 "Classification": ("Rating","Altersfreigabe","Clasificación","分级","レーティング"),
 "non précisé": ("not stated","nicht angegeben","no indicado","未注明","未指定"),
