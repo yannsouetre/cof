@@ -15,6 +15,7 @@
    M1  « critical », « error », « ILLEGAL »: never a silent « info » — case ignored, unknown on an age check → the window, else « major »,
        the raw word shown.
    M2  the AI's answer is capped (50 findings, the `illegal` ones first; 500 characters each) and what was cut is said.
+   M6  a preset declared under 18: no « Je confirme » window, no record — a line that says the declared age prevails.
    Usage: node tests/builder/ai_check_review_test.js [repo-root] [work-dir] [SECTIONS,comma-separated]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), { spawnSync } = require("child_process");
@@ -358,6 +359,27 @@ const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + Stri
     const R = await p.evaluate(() => { const c = S.coherence.default; return { n: c.issues.length, rec: c.issues.filter(i => i.author_answer).length, max: Math.max(...c.issues.map(i => i.author_answer ? 0 : i.message.length)), line: runChecks().filter(i => /réponse de l'IA réduite/.test(i.msg)).map(i => i.sev + "|" + i.msg) }; });
     check(D && D.alert && R.n === 50 && R.rec === 1 && R.max <= 500 && R.line.length === 1 && R.line[0] === "info|🤖 Contrôle par IA — preset « Défaut » : réponse de l'IA réduite — 251 remarques au-delà de 50 non gardées, 49 messages coupés à 500 caractères.",
       "M2: 301 findings → 50 kept, the `illegal` one first (its window opened), messages ≤ 500, said " + JSON.stringify(R));
+    await p.context().close();
+  }
+
+  /* ======================= M6 ======================= */
+  if (want("M6")) {
+    let p = await newPage(); await open(p, CLARA_PHOTOS);
+    await typed(p, 15);
+    check((await errs(p)).length === 0, "M6: a preset typed 15 with nothing intimate — no error");
+    await stub(p, { json: { score: 40, issues: [{ severity: "illegal", check: "age-legality", elements: ["b1"], message: "nudity on a picture that may show a person under 18" }] } });
+    await p.evaluate(() => { go("checks"); ckSet("ai"); CK.noAsk = true; }); await run(p); await runEnd(p); await p.waitForTimeout(500);
+    const R = await p.evaluate(() => ({ rec: S.coherence.default.issues.filter(i => i.author_answer).length, pend: cohPending().length }));
+    const L = await lines(p, "^🤖 Contrôle par IA — preset");
+    check(!(await dlg(p)) && R.rec === 0 && R.pend === 0 && L.length === 1 && L[0] === "major|ai-check|🤖 Contrôle par IA — preset « Défaut » : nudity on a picture that may show a person under 18 (« Corps »). Ce preset est déclaré mineur : aucun contenu intime ni aucune nudité n'y est permis — retirez ce qui en montre ; l'âge déclaré l'emporte, aucune confirmation n'est demandée.",
+      "M6: no window, no record, the line " + JSON.stringify([R, L]));
+    /* a record confirmed while adult, then the preset typed 15: never offered again, shown as the line */
+    await p.context().close(); p = await newPage(); await open(p, CLARA_PHOTOS);
+    await p.evaluate(() => { S.presets.default.permissions_override = { ...(S.presets.default.permissions_override || {}), allowSexualUsage: true }; });
+    await stub(p, { json: { score: 40, issues: [{ severity: "illegal", check: "age-legality", elements: ["f1"], message: "may look under 18" }] } });
+    await p.evaluate(() => { go("checks"); ckSet("ai"); CK.noAsk = true; }); await run(p); await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 15000 }); await press(p, "Revoir ce preset"); await runEnd(p);
+    await typed(p, 15); await p.evaluate(() => { delete S.presets.default.permissions_override.allowSexualUsage; });
+    check(await p.evaluate(() => cohPending().length === 0) && (await lines(p, "^🤖 Contrôle par IA — preset")).every(l => /Ce preset est déclaré mineur/.test(l)), "M6: a record « à confirmer », then the preset typed 15 — never asked, the line says the declared age prevails");
     await p.context().close();
   }
   check(errors.length === 0, "no page error " + JSON.stringify(errors.slice(0, 3)));
