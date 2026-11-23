@@ -1831,6 +1831,7 @@ ECARTS = {
 "Fichier entier (tous les personnages réunis) — contenu signalé : {c} · tags manuels : {t}": ("Whole file (all characters together) — flagged content: {c} · manual tags: {t}","Ganze Datei (alle Figuren zusammen) — gemeldeter Inhalt: {c} · manuelle Tags: {t}","Archivo entero (todos los personajes juntos) — contenido señalado: {c} · etiquetas manuales: {t}","整个文件（所有角色合计）— 标注的内容：{c} · 手动标签：{t}","ファイル全体（全キャラクター合計）— 申告コンテンツ：{c} · 手動タグ：{t}"),
 "aucun": ("none","keine","ninguno","无","なし"),
 "Défaut": ("Default","Standard","Por defecto","默认","既定"),
+"30 tags au plus : {n} laissé(s) de côté ({l}).": ("30 tags at most: {n} left out ({l}).","Höchstens 30 Tags: {n} weggelassen ({l}).","30 etiquetas como máximo: {n} dejada(s) de lado ({l}).","最多 30 个标签：{n} 个未写入（{l}）。","タグは最大 30 個：{n} 個を除外（{l}）。"),
 "Âge minimum d'utilisateur": ("Minimum user age","Mindestalter der Nutzer","Edad mínima de usuario","用户最低年龄","利用者の最低年齢"),
 "Classification": ("Rating","Altersfreigabe","Clasificación","分级","レーティング"),
 "non précisé": ("not stated","nicht angegeben","no indicado","未注明","未指定"),

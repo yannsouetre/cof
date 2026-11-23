@@ -186,6 +186,27 @@ function packed(dir) {
     await p.close();
   }
 
+  /* ---------- n° 20: tags — the field shows what is written, and the limit of 30 ---------- */
+  if (want("20")) {
+    const p = await fresh(); await open(p, packed("01-clara-text-only"));
+    await p.evaluate(() => go("identity")); await p.waitForTimeout(300);
+    await p.fill("#identityList [data-i=tags]", "Héros Épique, A/B, mentor"); await p.locator("#identityList [data-i=tags]").blur(); await p.waitForTimeout(100);
+    let r = await p.evaluate(() => [document.querySelector("#identityList [data-i=tags]").value, document.querySelector("#identityList [data-tagsmax]").hidden]);
+    check(r[0] === "heros-epique, a-b, mentor" && r[1], "20: the manual tags field shows them as written " + JSON.stringify(r));
+    await p.fill("#identityList [data-i=tags]", Array.from({ length: 35 }, (_, i) => "t" + i).join(", ")); await p.locator("#identityList [data-i=tags]").blur(); await p.waitForTimeout(100);
+    r = await p.evaluate(() => [document.querySelector("#identityList [data-i=tags]").value.split(", ").length, document.querySelector("#identityList [data-tagsmax]").hidden, document.querySelector("#identityList [data-tagsmax]").textContent]);
+    check(r[0] === 30 && !r[1] && r[2] === "30 tags au plus : 5 laissé(s) de côté (t30, t31, t32, t33, t34).", "20: 35 tags: the field keeps the 30 written and says the 5 left out " + JSON.stringify(r));
+    const m = await build(p); check(m.tags.manual.length === 30 && m.tags.manual[29] === "t29", "20: the file holds those 30");
+    const vid = await p.evaluate(() => { go("memories"); memNew("moment"); const v = Object.keys(S.memories).pop(); S.memories[v].node.gist = { fr: "x" }; renderMemories(); return v; }); await p.waitForTimeout(200);
+    const mt = `#memList .variant[data-vid="${vid}"] [data-mn=tags]`;
+    await p.fill(mt, "Été, Famille, été"); await p.locator(mt).blur(); await p.waitForTimeout(100);
+    r = await p.evaluate(({ mt, vid }) => [document.querySelector(mt).value, S.memories[vid].node.tags], { mt, vid });
+    check(r[0] === "ete, famille" && JSON.stringify(r[1]) === JSON.stringify(["ete", "famille"]), "20: a memory's tags field shows them as written " + JSON.stringify(r));
+    const miss = await p.evaluate(() => ["en", "de", "es", "zh", "ja"].filter(l => !I18N[l]["30 tags au plus : {n} laissé(s) de côté ({l})."]));
+    check(!miss.length, "20: the line in the six languages " + miss);
+    await p.close();
+  }
+
   check(errors.length === 0, "no page error " + errors.join(" | "));
   await browser.close(); server.close(); console.log(ok ? "ALL OK" : "SOME CHECKS FAILED"); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });
