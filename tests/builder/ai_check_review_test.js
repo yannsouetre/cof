@@ -6,6 +6,7 @@
    B2  a coherence finding of severity `illegal` read from a file (human reviewer, another tool) stays an error that refuses the build, with
        where it comes from and what to do; the author's click never clears it; it goes when the AI check re-run on its preset no longer
        reports it, or when the element it names is removed; never relabelled « AI check ».
+   F1  « nudity on a possibly minor picture » in an adult preset without other intimate content opens the window and leaves the record.
    Usage: node tests/builder/ai_check_review_test.js [repo-root] [work-dir] [SECTIONS,comma-separated]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), { spawnSync } = require("child_process");
@@ -208,6 +209,21 @@ const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + Stri
       }
       await p.context().close();
     }
+  }
+
+  /* ======================= F1 ======================= */
+  if (want("F1")) {
+    let p = await newPage(); await open(p, CLARA_PHOTOS);
+    check(await p.evaluate(() => !cohIntimate("default")), "F1: an adult preset with no intimate variant and no allowSexualUsage");
+    await stub(p, { json: { score: 40, issues: [{ severity: "illegal", check: "age-legality", elements: ["b1"], message: "nudity on a picture that may show a person under 18" }] } });
+    await p.evaluate(() => { go("checks"); ckSet("ai"); CK.noAsk = true; }); await run(p);
+    await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 15000 }); const D = await dlg(p);
+    check(D.title === "!Contenu intime associé à une apparence possiblement mineure" && D.body.includes("Le contrôle par IA estime que l'image « Corps » du preset « Défaut » pourrait montrer une personne de moins de 18 ans. Ce preset contient du contenu intime."), "F1: the validated window opens, same title and texts " + JSON.stringify(D.title));
+    await press(p, "Je confirme : ce personnage est adulte"); await p.waitForTimeout(300);
+    const L = await lines(p, "^🤖 Contrôle par IA");
+    const I = await p.evaluate(() => S.coherence.default.issues[0]);
+    check(L.length === 1 && /^major\|ai-check\|🤖 Contrôle par IA — preset « Défaut » : contenu intime associé à une apparence possiblement mineure \(« Corps »\)\. Confirmé adulte par l'auteur le /.test(L[0]) && I.severity === "major" && I.author_answer.answer === "confirmed-adult", "F1: the record is left (major, « Confirmé adulte par l'auteur »), no error " + JSON.stringify([L, I.author_answer && I.author_answer.answer]));
+    await p.context().close();
   }
   check(errors.length === 0, "no page error " + JSON.stringify(errors.slice(0, 3)));
   await browser.close(); server.close();

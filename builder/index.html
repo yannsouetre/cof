@@ -9003,7 +9003,8 @@ function cohNormalize(pid,prev,fresh){const c=S.coherence[pid];if(!c||!Array.isA
   for(const i of c.issues){if(!i||typeof i!=="object")continue;
     if(!fresh){if(i.author_answer&&i.severity!=="illegal"){if(i.author_answer.ai_message===undefined)i.author_answer.ai_message="";i.message=cohRecordMsg(i)}continue}
     if(COH_EXPLICIT.has(i.check)){if(i.severity==="illegal"||!["info","minor","major"].includes(i.severity))i.severity="major";continue}
-    if(i.severity==="illegal"&&!cohIntimate(pid)){i.severity="major";continue}   /* no intimate content in the preset: not the problem the window states — a plain line */
+    /* review of lot 2 (F-1): every other `illegal` finding opens the window, intimate content in the preset or not — « nudity on a possibly
+       minor picture » is the AI seeing nudity the author did not mark: nudity is intimate content, the same title and texts */
     if(i.severity==="illegal"){i.severity="major";i.check=i.check||"age-legality";const was=old.get(cohKey(pid,i));i.author_answer=was?{...was}:{answer:"to-confirm",model:c.computed_by||"",ai_message:String(i.message||"")}}
     if(i.author_answer){if(i.author_answer.ai_message===undefined)i.author_answer.ai_message="";i.message=cohRecordMsg(i)}}}
 function cohPending(){const out=[];for(const pid of Object.keys(S.presets||{})){cohNormalize(pid);for(const i of S.coherence[pid]?.issues||[])if(i.author_answer&&i.author_answer.answer!=="confirmed-adult")out.push([pid,i])}return out}

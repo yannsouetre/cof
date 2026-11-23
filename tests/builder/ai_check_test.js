@@ -268,10 +268,13 @@ const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + Stri
   check(L.includes("major|ai-check|🤖 Contrôle par IA — preset « Défaut » : image explicite hors de « intime » (« Corps ») — déplacez-la dans une déclinaison « intime ».") && L.includes("major|ai-check|🤖 Contrôle par IA — preset « Défaut » : image explicite hors de « intime » (« Visage ») — déplacez-la dans une déclinaison « intime ».")
     && L.includes("info|ai-check|🤖 Contrôle par IA — preset « Défaut » : an info") && L.includes("major|ai-check|🤖 Contrôle par IA — preset « Défaut » : a major one"), "C: the explicit line « major » (also from a legacy `illegal`), info and major marked 🤖 " + JSON.stringify(L));
   check(await p.evaluate(() => !runChecks().some(i => i.sev === "error")), "C: still no error");
-  /* in a preset WITHOUT intimate content, an `illegal` answer is a plain « major » line (not the problem the window states) */
+  /* in a preset WITHOUT intimate content, an `illegal` answer opens the same window (review of lot 2, F-1: nudity on a possibly minor picture
+     is intimate content the author did not mark — the most dangerous case gets the full treatment; it was a plain « major » line) */
   await p.evaluate(() => { delete S.presets.default.permissions_override.allowSexualUsage; S._cohShown = new Set(); });
-  await setAnswer(p, { json: { score: 70, issues: [ILL("f1")] } }); await run(p); await runEnd(p); await p.waitForTimeout(300);
-  check(!(await dlg(p)) && (await lines(p, "^🤖 Contrôle par IA")).includes("major|ai-check|🤖 Contrôle par IA — preset « Défaut » : the picture may show a person under 18"), "C: no intimate content → no window, a « major » line");
+  await setAnswer(p, { json: { score: 70, issues: [ILL("f1")] } }); await run(p);
+  await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 15000 }); const DF1 = await dlg(p);
+  await press(p, "Je confirme : ce personnage est adulte"); await runEnd(p); await p.waitForTimeout(300);
+  check(DF1 && DF1.title === "!Contenu intime associé à une apparence possiblement mineure" && (await lines(p, "^🤖 Contrôle par IA")).some(l => /^major\|ai-check\|🤖 Contrôle par IA — preset « Défaut » : contenu intime associé à une apparence possiblement mineure \(« Visage »\)\. Confirmé adulte/.test(l)), "C: no intimate content → the same window, then the record (F-1)");
   /* the hard rules: a preset under 18 with an intimate variant is still an error and Construire is refused — whatever the AI said */
   await p.evaluate(() => { S.presets.default.age_override = 16; delete S.presets.default.permissions_override; S.elements.appearance.variants.x9 = { kind: "intimate", label: "Intime", age: 30, images: [] }; S.presets.default.slots.appearance = [...(S.presets.default.slots.appearance || []), "x9"];
     const c = S.coherence.default; c.issues = [{ severity: "major", check: "age-legality", elements: ["f1"], message: "", author_answer: { answer: "confirmed-adult", date: "2026-11-22", model: "m", ai_message: "" } }]; });
