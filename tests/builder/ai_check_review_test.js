@@ -18,6 +18,7 @@
    M6  a preset declared under 18: no « Je confirme » window, no record — a line that says the declared age prevails.
    M7  a finding naming a picture the file does not hold: no raw id, « image non identifiée ».
    M5  « Exporter le .cof » of one preset: a finding left « à confirmer » comes back once, and its record travels in the exported file.
+   LK  a real person whose consent lacks « likeness-image » (or lists it in `excluded`): the builder says what `cof validate` says.
    Usage: node tests/builder/ai_check_review_test.js [repo-root] [work-dir] [SECTIONS,comma-separated]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), { spawnSync } = require("child_process");
@@ -413,6 +414,21 @@ const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + Stri
     const rec = ((M.presets.default || Object.values(M.presets)[0]).coherence || {}).issues || [];
     check(rec.length === 1 && rec[0].author_answer.answer === "confirmed-adult", "M5: the exported file carries the record, answered " + JSON.stringify(rec.map(i => i.author_answer && i.author_answer.answer)));
     await p.context().close();
+  }
+
+  /* ======================= LK ======================= */
+  if (want("LK")) {
+    const real = (name, scope, excluded) => packRaw("03-clara-photos", name, src => { const mp = path.join(src, "manifest.json"), m = JSON.parse(fs.readFileSync(mp, "utf8"));
+      const C = { subject_is_real_person: true, scope, excluded, granted: "2024-01-01", proof: [{ type: "other", note: "test" }] }; m.fictional = false; m.rights.consent = C;
+      for (const I of Object.values(m.identities || {})) { I.fictional = false; I.consent = C; } fs.writeFileSync(mp, JSON.stringify(m, null, 2) + "\n"); });
+    const W = "appearance.f1, appearance.b1 : personne réelle — ces images de ressemblance demandent la portée de consentement « likeness-image » (étape Droits) ; sans elle, un outil qui respecte le format ne génère pas d'image à sa ressemblance.";
+    for (const [name, scope, excl, want1] of [["lk-none", ["conversational-persona"], [], true], ["lk-excl", ["conversational-persona", "likeness-image"], ["likeness-image"], true], ["lk-ok", ["conversational-persona", "likeness-image"], [], false]]) {
+      const f = real(name, scope, excl); const p = await newPage(); await open(p, f);
+      const L = await p.evaluate(() => runChecks().filter(i => i.code === "likeness-consent-scope").map(i => i.sev + "|" + i.msg));
+      const cli = py(["-m", "cof_cli.cli", "validate", f], CLI).stdout;
+      check(want1 ? (L.length === 1 && L[0] === "major|" + W && /need\(s\) consent scope 'likeness-image'/.test(cli)) : (L.length === 0 && !/consent scope 'likeness-image'/.test(cli)), `LK ${name}: the builder's line matches cof validate ` + JSON.stringify(L));
+      await p.context().close();
+    }
   }
   check(errors.length === 0, "no page error " + JSON.stringify(errors.slice(0, 3)));
   await browser.close(); server.close();
