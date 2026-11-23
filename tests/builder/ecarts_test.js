@@ -221,6 +221,18 @@ function packed(dir) {
     await p.close();
   }
 
+  /* ---------- n° 25: « Auteur / créateur » emptied — nothing written (it was [""]) ---------- */
+  if (want("25")) {
+    const p = await fresh(); await open(p, packed("01-clara-text-only"));
+    let m = await build(p); const cr0 = JSON.parse(JSON.stringify(m.metadata))["dc:creator"];
+    await p.evaluate(() => go("rights")); await set(p, "#r_creator", "");
+    m = JSON.parse(JSON.stringify(await build(p)));
+    check(Array.isArray(cr0) && cr0[0] && !("dc:creator" in m.metadata), "25: untouched the file's creator is kept " + JSON.stringify(cr0) + "; emptied, no dc:creator " + JSON.stringify(m.metadata));
+    await set(p, "#r_creator", "Ada"); m = JSON.parse(JSON.stringify(await build(p)));
+    check(JSON.stringify(m.metadata["dc:creator"]) === JSON.stringify(["Ada"]), "25: typed, written " + JSON.stringify(m.metadata["dc:creator"]));
+    await p.close();
+  }
+
   check(errors.length === 0, "no page error " + errors.join(" | "));
   await browser.close(); server.close(); console.log(ok ? "ALL OK" : "SOME CHECKS FAILED"); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });
