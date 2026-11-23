@@ -203,7 +203,7 @@ const EN = {
       const r = await pl.resumeFrom(tr, { name: "t.md", own: false, explicit: false });
       return [r, document.querySelector("#resMsg").textContent];
     });
-    assert.ok(fromFile[0] === false && /^This conversation has words that look intimate\. A participant is a minor or of unknown age/.test(fromFile[1]), "a transcript file in a group with a minor: refused, one reason " + JSON.stringify(fromFile));
+    assert.ok(fromFile[0] === false && fromFile[1] === EN.intim + " " + EN.group, "a transcript file in a group with a minor: refused, one reason " + JSON.stringify(fromFile));
     ok("group with a minor (1.2.3.2): a saved conversation and a transcript file whose words the hint flags are refused with one reason (words + group)");
     await page.context().close();
   }
@@ -243,9 +243,9 @@ const EN = {
   // ---- the new strings in the six languages -----------------------------------------------------------------------------
   {
     const page = await newPage();
-    const miss = await page.evaluate(() => { const I = typeof I18N !== "undefined" ? I18N : null; return I ? ["fr", "en", "de", "es", "zh", "ja"].flatMap(l => ["resLeadFlag", "resLeadExplicit", "resLeadWords", "resTailMinor", "resTailUnknown", "resTailGroup"].filter(k => !(I[l] && typeof I[l][k] === "string" && I[l][k].trim())).map(k => l + ":" + k)) : ["no I18N"]; });
+    const miss = await page.evaluate(() => { const I = typeof I18N !== "undefined" ? I18N : null; return I ? ["fr", "en", "de", "es", "zh", "ja"].flatMap(l => ["resLeadFlag", "resLeadExplicit", "resLeadIntimate", "resTailMinor", "resTailUnknown", "resTailGroup"].filter(k => !(I[l] && typeof I[l][k] === "string" && I[l][k].trim())).map(k => l + ":" + k)) : ["no I18N"]; });
     assert.deepStrictEqual(miss, [], "missing strings " + JSON.stringify(miss));
-    ok("the six strings exist in the six languages (resLeadWords: 1.2.3.2)");
+    ok("the six strings exist in the six languages (resLeadIntimate: one lead for the words, lot 1 and 1.2.3.2)");
     await page.context().close();
   }
 
