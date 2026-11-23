@@ -112,7 +112,20 @@ const FR_LINE = n => `${n} conversation(s) évoquant un contenu sexuel ne sont p
      the character has a « Mineur » preset; nothing is ticked by the builder; the checkbox is on the card; ticked by the author, the line goes */
   const UNFL = (vid, l) => `memories.${vid} « ${iso(l)} » : cette conversation n'a pas le signalement de l'import, mais son texte semble évoquer un contenu sexuel — à relire : si c'est le cas, cochez « Conversation évoquant un contenu sexuel » sur la conversation (rien n'est coché sans vous).`;
   const openFile = async f => { const b64 = fs.readFileSync(f).toString("base64"); await page.evaluate(async b64 => { const u8 = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); await openCofFile(new File([u8], "old.cof")); }, b64); await page.waitForTimeout(300); };
-  await openFile(o2);
+  /* 5b (owner, 1.2.3.2): o2 was written after the author UNTICKED the flag — his removal is remembered on the node (« reviewed:mentions-sexual:<print> »):
+     opened again, nothing is proposed. The same file without that tag (as written before 1.2.3.2), or after the conversation's text changed: proposed. */
+  { const m2 = readMan(o2); const fv2 = Object.keys(m2.elements.memories.variants).find(k => (readNode(o2, m2.elements.memories.variants[k].memory).tags || []).some(x => /^reviewed:mentions-sexual:[0-9a-f]{8}$/.test(x)));
+    check(!!fv2, "5b: the built file records the author's removal on the conversation: " + JSON.stringify(fv2 && readNode(o2, m2.elements.memories.variants[fv2].memory).tags));
+    await openFile(o2);
+    check(await page.evaluate(() => (S._convUnflagged || []).length === 0 && runChecks().filter(i => /n'a pas le signalement de l'import/.test(i.msg)).length === 0), "5b: reopened, the removal is remembered: nothing proposed");
+    const v2 = validate(o2); check(v2.status === 0, "5b: the file with the review tag validates (cof validate)");
+    const REL = process.env.COF_REL_CLI; if (REL && fs.existsSync(REL)) { const r2 = py(["-m", "cof_cli.cli", "validate", o2], REL); check(r2.status === 0, "5b: and with the released 1.2.2 CLI"); }
+    const EDIT = `import json,sys,zipfile\nsrc,dst,mode=sys.argv[1],sys.argv[2],sys.argv[3]\nz=zipfile.ZipFile(src);f={n:z.read(n) for n in z.namelist()}\nfor n in list(f):\n  if n.endswith('memory.json'):\n    j=json.loads(f[n]);tg=j.get('tags') or []\n    if any(x.startswith('reviewed:mentions-sexual:') for x in tg):\n      j['tags']=[x for x in tg if not x.startswith('reviewed:')]+(['reviewed:mentions-sexual:00000000'] if mode=='changed' else [])\n      f[n]=json.dumps(j).encode()\nwith zipfile.ZipFile(dst,'w') as o:\n  o.writestr(zipfile.ZipInfo('mimetype'),f.pop('mimetype'),compress_type=zipfile.ZIP_STORED)\n  for n,d in f.items(): o.writestr(n,d,compress_type=zipfile.ZIP_DEFLATED)\n`;
+    for (const mode of ["old", "changed"]) { const o4 = path.join(WORK, "o4-" + mode + ".cof"); const r = py(["-c", EDIT, o2, o4, mode]); check(r.status === 0, "5b: fixture " + mode + " " + r.stderr);
+      await openFile(o4); check(await page.evaluate(() => (S._convUnflagged || []).length === 1), mode === "old" ? "5b: without the review tag (a file written before 1.2.3.2): proposed" : "5b: the review was for another text (the conversation changed): proposed again"); }
+  }
+  const o2old = path.join(WORK, "o4-old.cof");
+  await openFile(o2old);
   const st = await page.evaluate(() => { const fv = Object.keys(S.memories).find(k => S.memories[k].kind === "moment" && /kitten|vet/i.test(JSON.stringify(S.memories[k].node.gist || {}) + (S.memories[k].label || ""))) || Object.keys(S.memories).find(k => (S._convUnflagged || []).includes(k));
     return { fv, label: fv && S.memories[fv].label, tags: fv && (S.memories[fv].node.tags || []), prop: (S._convUnflagged || []).slice(), lines: runChecks().filter(i => /n'a pas le signalement de l'import/.test(i.msg)).map(i => [i.sev, i.msg]) }; });
   check(st.prop.length === 1 && st.prop[0] === st.fv && !st.tags.includes("mentions:sexual"), "i: opened, the unflagged conversation is found, and nothing is ticked by the builder " + JSON.stringify({ prop: st.prop, tags: st.tags }));
@@ -123,7 +136,7 @@ const FR_LINE = n => `${n} conversation(s) évoquant un contenu sexuel ne sont p
   await page.check(box2);
   check(await page.evaluate(() => runChecks().filter(i => /n'a pas le signalement de l'import/.test(i.msg)).length) === 0 && await page.evaluate(fv => (S.memories[fv].node.tags || []).includes("mentions:sexual"), st.fv), "i: ticked by the author: the tag is written, the proposal goes");
   /* no « Mineur » preset: nothing proposed (the flag changes nothing for adult presets) */
-  await openFile(o2);
+  await openFile(o2old);
   await page.evaluate(() => { for (const [pid, p] of Object.entries(S.presets)) { p.age_override = 30; delete p._ageless; } });
   check(await page.evaluate(() => runChecks().filter(i => /n'a pas le signalement de l'import/.test(i.msg)).length) === 0, "i: every preset adult: no proposal");
   check(await page.evaluate(() => typeof I18N.en["{v} « {l} » : cette conversation n'a pas le signalement de l'import, mais son texte semble évoquer un contenu sexuel — à relire : si c'est le cas, cochez « Conversation évoquant un contenu sexuel » sur la conversation (rien n'est coché sans vous)."] === "string"), "i: the line in the other languages");
