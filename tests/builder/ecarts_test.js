@@ -112,6 +112,19 @@ function packed(dir) {
     await p.close();
   }
 
+  /* ---------- n° 14: « libellé | montré | âge » — the column's own word (six languages) means « shown » ---------- */
+  if (want("14")) {
+    const p = await fresh(); await open(p, packed("01-clara-text-only"));
+    const vid = await p.evaluate(() => { go("memories"); memNew("moment"); const v = Object.keys(S.memories).pop(); S.memories[v].node.gist = { fr: "Au marché." }; renderMemories(); return v; });
+    await p.waitForTimeout(300);
+    const lines = ["Marie | montrée | 30", "Paul | montré | 40", "Ann | shown | 31", "Jo | gezeigt | 32", "Ana | mostrada | 33", "Li | 是否出现 | 34", "Ken | 映っている | 35", "Zoé | oui | 36", "Max | 1 | 37", "Eve | non | 38", "Bob"];
+    await set(p, `#memList .variant[data-vid="${vid}"] [data-mk=others]`, lines.join("\n"));
+    const who = await p.evaluate(v => (S.memories[v].node.who || []).map(x => [Object.values(x.label || {})[0], !!x.shown, x.age ? x.age.value : null]), vid);
+    const exp = [["Marie", true, 30], ["Paul", true, 40], ["Ann", true, 31], ["Jo", true, 32], ["Ana", true, 33], ["Li", true, 34], ["Ken", true, 35], ["Zoé", true, 36], ["Max", true, 37], ["Eve", false, 38], ["Bob", false, null]];
+    check(JSON.stringify(who) === JSON.stringify(exp), "14: « montré », its agreements and its words in the six languages are read as shown " + JSON.stringify(who));
+    await p.close();
+  }
+
   check(errors.length === 0, "no page error " + errors.join(" | "));
   await browser.close(); server.close(); console.log(ok ? "ALL OK" : "SOME CHECKS FAILED"); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });
