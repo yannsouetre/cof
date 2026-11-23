@@ -207,6 +207,20 @@ function packed(dir) {
     await p.close();
   }
 
+  /* ---------- n° 23: a language code in its usual case (« FR-fr » → « fr-FR ») ---------- */
+  if (want("23")) {
+    const p = await fresh(); await open(p, packed("01-clara-text-only"));
+    await p.evaluate(() => go("elements")); await p.waitForTimeout(300);
+    await p.evaluate(() => { const el = document.querySelector("[data-k=language]"); const d = el.closest("details"); if (d) d.open = true; el.closest(".variant")?.classList.remove("folded"); });
+    await set(p, "[data-k=language]", "FR-fr", 0);
+    const shown = await p.evaluate(() => document.querySelector("[data-k=language]").value);
+    const m = await build(p); const pv = Object.values(m.elements.personality.variants)[0];
+    check(shown === "fr-FR" && pv.language === "fr-FR" && m.languages.includes("fr-FR") && !m.languages.includes("fr-fr"), "23: « FR-fr » is shown and written « fr-FR » " + JSON.stringify([shown, pv.language, m.languages]));
+    const cases = await p.evaluate(() => ["EN", "zh-hant-tw", "es-419", "fr", "pt-br", "not a code"].map(bcp47Case));
+    check(JSON.stringify(cases) === JSON.stringify(["en", "zh-Hant-TW", "es-419", "fr", "pt-BR", "not a code"]), "23: the usual case of BCP 47 " + JSON.stringify(cases));
+    await p.close();
+  }
+
   check(errors.length === 0, "no page error " + errors.join(" | "));
   await browser.close(); server.close(); console.log(ok ? "ALL OK" : "SOME CHECKS FAILED"); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });
