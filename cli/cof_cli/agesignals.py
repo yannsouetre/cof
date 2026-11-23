@@ -124,10 +124,12 @@ PATTERNS = [
     r"‹(?:es|soy|eres)\s+(?:solo\s+|todavia\s+|aun\s+)?(?:una?\s+)?(?:nina|nino|cria|chiquilla|chiquillo)›",
     # words — ja / zh
     r"(?:小学生|中学生|高校生|女子高生|男子高生|女子高校生|幼女|幼児|児童|園児|未成年|ランドセル|初中生|高中生|儿童|兒童|萝莉|蘿莉|正太|小女孩|小男孩)",
-    # 1.2.3.2 (gallery report, case 3): « ロリ » / « ショタ » as a word, not inside another katakana word (« フロリモン » Florimond,
-    # « フロリダ », « カロリー »); kept: alone, before kanji, hiragana or a sign (ロリ顔, ロリっ子, 合法ロリ), and the usual compounds
-    # ロリコン, ロリータ, ロリキャラ, ロリババア, ショタコン, ゴスロリ, クラロリ
-    r"(?:(?<![ァ-ヺー])|(?<=ゴス)|(?<=クラ))(?:ロリ|ショタ)(?:(?![ァ-ヺー])|(?=コン|ータ|キャラ|ババ))",
+    # 1.2.3.2 (gallery report, case 3; review of lot 2, F-5): « ロリ » is read everywhere EXCEPT inside the katakana words where it is
+    # not the term — フロリダ, フロリモン, カロリー, グロリア, マロリー, セロリ, テロリスト, ピロリ, ブロリー, クロリン, the sounds
+    # ポロリ / コロリ / ゴロリ / トロリ / ドロリ / ゾロリ / ホロリ / ペロリ / ベロリ / ギロリ, ロリポップ, (スロー)ロリス, ロリエ, ロリー (a name);
+    # a list of false friends, not of compounds: every compound where ロリ is the term stays a detection (ペドロリ, ロリィタ, ロリロリ,
+    # ゴスロリ, パンクロリ, ガチロリ, ロリショタ, ロリコン, ロリータ…). « ショタ » has no false friend: always read. Same string in cofage.js.
+    r"ショタ|(?<![フカグマポコゴトゾホセテブピベペギプ])(?:(?<![ドク])|(?<=ペド)|(?<=パンク))(?<!ロー)ロリ(?!ポップ|ス(?![ァ-ヺー])|エ(?!ロ)|ー(?!タ))",
     # r31 R9: « she is a minor » (not « a minor character »), « pas encore majeure », 中学二年生
     r"‹(?:is|est|es)\s+(?:a\s+|une?\s+)?(?:minor|mineure?|menor)(?=\s*(?:[.,;:!?)\]]|$)|\s+(?:and|but|et|mais|y|pero|who|qui|que)›)",
     r"‹pas\s+encore\s+majeure?›",

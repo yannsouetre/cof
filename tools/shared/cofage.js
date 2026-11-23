@@ -70,8 +70,9 @@ const COFAGE = (() => {
     String.raw`‹(?:colegiala|colegial|preadolescente|menor\s+de\s+edad|menor\s+de\s+18)›`,
     String.raw`‹(?:es|soy|eres)\s+(?:solo\s+|todavia\s+|aun\s+)?(?:una?\s+)?(?:nina|nino|cria|chiquilla|chiquillo)›`,
     String.raw`(?:小学生|中学生|高校生|女子高生|男子高生|女子高校生|幼女|幼児|児童|園児|未成年|ランドセル|初中生|高中生|儿童|兒童|萝莉|蘿莉|正太|小女孩|小男孩)`,
-    /* 1.2.3.2 (gallery report, case 3): « ロリ » / « ショタ » not inside another katakana word (« フロリモン », « カロリー »); the usual compounds kept */
-    String.raw`(?:(?<![ァ-ヺー])|(?<=ゴス)|(?<=クラ))(?:ロリ|ショタ)(?:(?![ァ-ヺー])|(?=コン|ータ|キャラ|ババ))`,
+    /* 1.2.3.2 (gallery report, case 3; review of lot 2, F-5): « ロリ » everywhere except inside its katakana false friends (フロリダ, カロリー,
+       セロリ, テロリスト, ロリポップ…: the list in agesignals.py); every compound where it is the term stays a detection; « ショタ » always */
+    String.raw`ショタ|(?<![フカグマポコゴトゾホセテブピベペギプ])(?:(?<![ドク])|(?<=ペド)|(?<=パンク))(?<!ロー)ロリ(?!ポップ|ス(?![ァ-ヺー])|エ(?!ロ)|ー(?!タ))`,
     /* r31 R9 (review 18 Nov., #10): the forms the detector missed — the same strings as agesignals.py */
     String.raw`‹(?:is|est|es)\s+(?:a\s+|une?\s+)?(?:minor|mineure?|menor)(?=\s*(?:[.,;:!?)\]]|$)|\s+(?:and|but|et|mais|y|pero|who|qui|que)›)`,
     String.raw`‹pas\s+encore\s+majeure?›`,
