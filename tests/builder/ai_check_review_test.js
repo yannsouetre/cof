@@ -3,6 +3,9 @@
    B1  nothing nude or intimate of a minor preset ever leaves; the AI run waits for the usual checks to have no error; the window before
        sending says what is left out and offers one unticked box for the adult presets' nude pictures (never remembered); its count is the
        count really sent. Every request is captured (COFAI._fetch stubbed; OpenAI with a fake key; the network blocked outside localhost).
+   B2  a coherence finding of severity `illegal` read from a file (human reviewer, another tool) stays an error that refuses the build, with
+       where it comes from and what to do; the author's click never clears it; it goes when the AI check re-run on its preset no longer
+       reports it, or when the element it names is removed; never relabelled « AI check ».
    Usage: node tests/builder/ai_check_review_test.js [repo-root] [work-dir] [SECTIONS,comma-separated]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), { spawnSync } = require("child_process");
@@ -29,6 +32,21 @@ function pack(ex, name, patch) {
   return out;
 }
 const CLARA_PHOTOS = pack("03-clara-photos", "clara-photos");   // Clara, 32: a face « Visage » and a body « Corps », both photos
+function packRaw(ex, name, patch) {   /* a file another tool wrote: packed as is (cof pack refuses an `illegal` finding) */
+  const src = path.join(WORK, "src-" + name), out = path.join(WORK, name + ".cof");
+  fs.rmSync(src, { recursive: true, force: true }); fs.cpSync(path.join(ROOT, "spec", "examples", ex), src, { recursive: true }); patch(src);
+  const r = py(["-c", "import sys; from cof_cli.container import pack; pack(sys.argv[1], sys.argv[2])", src, out], CLI); if (r.status !== 0) throw new Error("pack failed: " + r.stderr);
+  return out;
+}
+const FILE_ILLEGAL = (method, by) => packRaw("03-clara-photos", "file-illegal-" + method, src => {   /* a finding written by someone else, and an effective allowSexualUsage */
+  const mp = path.join(src, "manifest.json"), m = JSON.parse(fs.readFileSync(mp, "utf8"));
+  m.presets.default.permissions_override = { ...(m.presets.default.permissions_override || {}), allowSexualUsage: true };
+  m.presets.default.coherence = { score: 20, method, computed_by: by, computed_at: "2026-11-20T10:00:00Z", issues: [{ severity: "illegal", check: "age-legality", elements: ["b1"], message: "reviewed by hand: this picture may show a person under 18" }] };
+  m.presets.deux = { ...JSON.parse(JSON.stringify(m.presets.default)), label: "Deux" };
+  m.presets.deux.coherence.issues[0].elements = ["ghost"];
+  fs.writeFileSync(mp, JSON.stringify(m, null, 2) + "\n");
+});
+const FI_HUMAN = FILE_ILLEGAL("human", "moderation team"), FI_AI = FILE_ILLEGAL("ai-api", "other-tool/2.0 (some-model)");
 const CLARA_SIGNAL = pack("01-clara-text-only", "clara-signal", src => {   // Clara, 34, with a passage the local check reads as a minor
   const cf = path.join(src, "elements/personality/p1/card.json"), card = JSON.parse(fs.readFileSync(cf, "utf8"));
   card.data.description = "She has a 16-year-old daughter. " + card.data.description; fs.writeFileSync(cf, JSON.stringify(card, null, 2) + "\n");
@@ -152,6 +170,45 @@ const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + Stri
     await p.context().close();
   }
 
+
+  /* ======================= B2 ======================= */
+  if (want("B2")) {
+    for (const [file, by, method] of [[FI_HUMAN, "moderation team", "human"], [FI_AI, "other-tool/2.0 (some-model)", "ai-api"]]) {
+      let p = await newPage(); await open(p, file);
+      const E = await p.evaluate(() => runChecks().filter(i => i.code === "coh-file-illegal").map(i => i.sev + "|" + i.msg));
+      const want1 = `error|Preset « Défaut » : le fichier porte une constatation de cohérence de sévérité « illegal » (${by}, ${method}, 20/11/2026) : « reviewed by hand: this picture may show a person under 18 » — élément : « Corps ». Corrigez l'élément qu'elle nomme : elle disparaît quand le contrôle par IA, relancé sur ce preset, ne la signale plus, ou quand vous retirez l'élément.`;
+      check(E.length === 2 && E[0] === want1 && /^error\|Preset « Deux » : .* — élément : image non identifiée\./.test(E[1]), `B2 (${method}): the file's own \`illegal\` findings are errors that say where they come from and what to do ` + JSON.stringify(E));
+      const ai = await p.evaluate(() => ({ lines: runChecks().filter(i => /^🤖/.test(i.msg)).map(i => i.msg), pending: cohPending().length, sev: S.coherence.default.issues[0].severity, msg: S.coherence.default.issues[0].message }));
+      check(ai.lines.length === 0 && ai.pending === 0 && ai.sev === "illegal" && !/AI check/.test(ai.msg), `B2 (${method}): never relabelled « AI check », nothing « à confirmer », the finding untouched ` + JSON.stringify(ai));
+      if (method === "human") { await p.evaluate(() => { go("checks"); runChecks(); }); await shot(p, "b2-erreur-constatation-du-fichier-1400"); await p.setViewportSize({ width: 390, height: 844 }); await p.evaluate(() => { document.querySelector("#issueList .err") && document.querySelector("#issueList .err").scrollIntoView({ block: "center" }); }); await shot(p, "b2-erreur-constatation-du-fichier-390"); await p.setViewportSize({ width: 1400, height: 900 }); }
+      await p.evaluate(() => { window.__dl.length = 0; go("build"); }); await p.click("#btnBuild"); await p.waitForTimeout(1500);
+      let D = await dlg(p);
+      check(!(D && (D.alert || D.title === "Construire le .cof ?")) && !(await p.evaluate(() => window.__dl.some(b => b.type === "application/vnd.cof.character+zip"))), `B2 (${method}): « Construire » is refused — no « Je confirme » window, nothing written ` + JSON.stringify(D && D.title));
+      if (D) await p.click("#dlg.on .dbtns button").catch(() => {});
+      /* the author's click never clears it: even a « confirmed-adult » answer forced on it changes nothing */
+      await p.evaluate(() => { const i = S.coherence.default.issues[0]; i.author_answer = { answer: "confirmed-adult", date: "2026-11-23", model: "x" }; });
+      check(await p.evaluate(() => runChecks().filter(i => i.code === "coh-file-illegal").length === 2), `B2 (${method}): an author's answer on it clears nothing (still an error)`);
+      await p.evaluate(() => { delete S.coherence.default.issues[0].author_answer; });
+      if (method === "human") {
+        /* removing the element: it goes, and that is said; the finding naming an element that never existed stays */
+        await p.evaluate(() => { delete S.elements.appearance.variants.b1; for (const P of Object.values(S.presets)) for (const k of ["slots", "alternatives"]) if (P[k] && Array.isArray(P[k].appearance)) P[k].appearance = P[k].appearance.filter(x => x !== "b1"); });
+        const R = await p.evaluate(() => ({ e: runChecks().filter(i => i.code === "coh-file-illegal").map(i => i.msg.slice(0, 20)), gone: runChecks().filter(i => i.code === "coh-file-gone").map(i => i.msg), left: (S.coherence.default.issues || []).length }));
+        check(R.e.length === 1 && /Deux/.test(R.e[0]) && R.left === 0 && R.gone.length === 1 && R.gone[0] === "Preset « Défaut » : la constatation « illegal » du fichier sur « Corps » est retirée avec l'élément.", "B2: the element removed — its finding goes, said once; the one naming « ghost » stays an error " + JSON.stringify(R));
+      } else {
+        /* re-running the AI check on these presets: the new run replaces the file's finding; nothing reported → no error, the build goes on */
+        await stub(p, { json: { score: 90, issues: [] } });
+        await p.evaluate(() => { go("checks"); ckSet("ai"); CK.noAsk = true; }); await run(p); await runEnd(p);
+        const R = await p.evaluate(() => ({ e: runChecks().filter(i => i.sev === "error").map(i => i.msg), n: window.__calls.length }));
+        check(R.n === 2 && R.e.length === 0, "B2: the AI check re-run on its presets (not stopped by the file's own finding) no longer reports it — the errors are gone " + JSON.stringify(R));
+        await p.evaluate(() => { window.__dl.length = 0; go("build"); }); await p.click("#btnBuild"); await p.waitForSelector("#dlg.on", { timeout: 15000 }); D = await dlg(p);
+        check(D && D.title === "Construire le .cof ?", "B2: then « Construire le .cof ? »"); await p.click("#dlg.on .dbtns .primary");
+        const out = path.join(WORK, "b2-rerun.cof"); const M = await buildTo(p, out);
+        const v1 = py(["-m", "cof_cli.cli", "validate", out], CLI), v2 = REL_CLI ? py(["-m", "cof_cli.cli", "validate", out], REL_CLI) : { status: 0 };
+        check(!JSON.stringify(M).includes('"illegal"') && v1.status === 0 && v2.status === 0, "B2: the file built after the re-run carries no `illegal` and validates (this CLI, 1.2.2) " + (v1.stdout + v2.stdout).slice(-300));
+      }
+      await p.context().close();
+    }
+  }
   check(errors.length === 0, "no page error " + JSON.stringify(errors.slice(0, 3)));
   await browser.close(); server.close();
   console.log(ok ? "\nai_check_review: all checks passed" : "\nai_check_review: FAILURES"); process.exit(ok ? 0 : 1);
