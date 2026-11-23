@@ -1,0 +1,158 @@
+#!/usr/bin/env node
+/* Review of lot 2 (1.2.3.2): the fixes of the builder's AI check — one section per finding.
+   B1  nothing nude or intimate of a minor preset ever leaves; the AI run waits for the usual checks to have no error; the window before
+       sending says what is left out and offers one unticked box for the adult presets' nude pictures (never remembered); its count is the
+       count really sent. Every request is captured (COFAI._fetch stubbed; OpenAI with a fake key; the network blocked outside localhost).
+   Usage: node tests/builder/ai_check_review_test.js [repo-root] [work-dir] [SECTIONS,comma-separated]. Exit code 1 on any failure. */
+"use strict";
+const fs = require("fs"), path = require("path"), http = require("http"), { spawnSync } = require("child_process");
+const { chromium } = require("playwright");
+const ROOT = path.resolve(process.argv[2] || path.join(__dirname, "..", ".."));
+const WORK = path.resolve(process.argv[3] || fs.mkdtempSync(path.join(require("os").tmpdir(), "cof-aicheck-")));
+const OWN_WORK = !process.argv[3];
+const ONLY = process.argv[4] ? process.argv[4].split(",") : null; const want = k => !ONLY || ONLY.includes(k);
+process.on("exit", () => { if (OWN_WORK) try { fs.rmSync(WORK, { recursive: true, force: true }); } catch (e) { } });
+fs.mkdirSync(WORK, { recursive: true });
+const SHOTS = process.env.SHOTS ? path.resolve(process.env.SHOTS) : null; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+let ok = true;
+const note = m => console.log("NOTE " + m);
+const check = (cond, msg) => { console.log((cond ? "ok   " : "FAIL ") + msg); ok = ok && !!cond; };
+const py = (args, cwd, input) => spawnSync(process.env.PYTHON || "python3", args, { encoding: "utf8", cwd, input });
+const CLI = path.join(ROOT, "cli");
+const REL_CLI = process.env.COF_REL_CLI || path.join(ROOT, "..", "cof-psyche", "cli");
+/* copies of the examples, packed in the work dir (never in spec/examples) */
+function pack(ex, name, patch) {
+  const src = path.join(WORK, "src-" + name), out = path.join(WORK, name + ".cof");
+  fs.rmSync(src, { recursive: true, force: true }); fs.cpSync(path.join(ROOT, "spec", "examples", ex), src, { recursive: true });
+  if (patch) patch(src);
+  const r = py(["-m", "cof_cli.cli", "pack", src, "-o", out, "--force"], CLI); if (r.status !== 0) throw new Error("pack failed: " + r.stdout + r.stderr);
+  return out;
+}
+const CLARA_PHOTOS = pack("03-clara-photos", "clara-photos");   // Clara, 32: a face « Visage » and a body « Corps », both photos
+const CLARA_SIGNAL = pack("01-clara-text-only", "clara-signal", src => {   // Clara, 34, with a passage the local check reads as a minor
+  const cf = path.join(src, "elements/personality/p1/card.json"), card = JSON.parse(fs.readFileSync(cf, "utf8"));
+  card.data.description = "She has a 16-year-old daughter. " + card.data.description; fs.writeFileSync(cf, JSON.stringify(card, null, 2) + "\n");
+});
+const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg" };
+const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (!f.startsWith(ROOT)) { s.writeHead(403); return s.end(); } try { if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); } catch (e) {} fs.readFile(f, (e, d) => { if (e) { s.writeHead(404); return s.end(); } s.writeHead(200, { "content-type": mime[path.extname(f)] || "application/octet-stream" }); s.end(d); }); });
+const readMan = f => { const d = path.join(WORK, "unz-" + path.basename(f)); fs.rmSync(d, { recursive: true, force: true }); const r = py(["-m", "cof_cli.cli", "unpack", f, "-o", d], CLI); if (r.status !== 0) throw new Error(r.stderr); return JSON.parse(fs.readFileSync(path.join(d, "manifest.json"), "utf8")); };
+const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
+
+(async () => {
+  await new Promise(r => server.listen(0, r)); const BASE = `http://localhost:${server.address().port}/`;
+  const browser = await chromium.launch(); const errors = [];
+  const newPage = async (o = {}) => {
+    const ctx = await browser.newContext(Object.assign({ viewport: { width: 1400, height: 900 }, locale: "fr-FR", colorScheme: "dark" }, o));
+    await ctx.route(/^https?:\/\/(?!localhost)/, rt => rt.abort());
+    const p = await ctx.newPage(); p.on("pageerror", e => errors.push(e.message)); p.on("dialog", d => d.accept().catch(() => {}));
+    await p.addInitScript(() => { window.__dl = []; const oc = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { window.__dl.push(b); return oc(b); }; HTMLAnchorElement.prototype.click = function () {}; });
+    await p.goto(BASE + "builder/?nowelcome"); await p.waitForTimeout(700);
+    await p.evaluate(() => { if (typeof welcomeClose === "function") try { welcomeClose(true); } catch (e) {} if (MODE !== "advanced") setMode("advanced"); });
+    return p;
+  };
+  const open = async (p, file) => { await p.evaluate(() => { window.__prev = S.loadedManifest; }); await p.setInputFiles("#fileOpen", file); await p.waitForFunction(() => S.loadedManifest !== window.__prev && !document.getElementById("busy").classList.contains("on"), null, { timeout: 120000 }); await p.waitForTimeout(400); };
+  const dlg = p => p.evaluate(() => { const D = document.getElementById("dlg"); return D.classList.contains("on") ? { title: D.querySelector("h3").textContent, body: D.querySelector(".dbody").innerText, html: D.querySelector(".dbody").innerHTML, buttons: [...D.querySelectorAll(".dbtns button")].map(b => ({ t: b.textContent, cls: b.className, v: b.dataset.v })), alert: D.querySelector(".dbox").getAttribute("data-ckalert"), bang: !!D.querySelector("h3 .ckbang") } : null; });
+  const press = async (p, label) => { await p.click(`#dlg.on .dbtns button:text-is("${label}")`); await p.waitForTimeout(150); };
+  /* the « real » provider: OpenAI, a fake key, every request answered by `answer` (set per case) and counted */
+  const stub = (p, answer) => p.evaluate(a => { COFAI.settings.save({ provider: "openai", key: "sk-test-not-a-key-0001", model: "gpt-test" }); window.__calls = []; window.__answer = a;
+    COFAI._fetch = async (url, init) => { const body = JSON.parse(init.body); window.__calls.push({ url, body }); const A = window.__answer; if (A.delay) await new Promise(r => setTimeout(r, A.delay));
+      if (A.status) return { ok: false, status: A.status, text: async () => JSON.stringify({ error: { message: "stub" } }) };
+      return { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { role: "assistant", content: JSON.stringify(A.json) } }] }) }; };
+    aiSettingsChanged(); }, answer);
+  const setAnswer = (p, a) => p.evaluate(a => { window.__answer = a; }, a);
+  const calls = p => p.evaluate(() => window.__calls.length);
+  const run = async p => { await p.evaluate(() => { go("checks"); document.getElementById("cohRunTxt").textContent = ""; }); await p.click("#btnRunChecks"); };   /* the line cleared: runEnd waits for THIS run */
+  const runEnd = p => p.waitForFunction(() => !CK.run && /terminé|arrêté|interrompu|annulé/.test(document.getElementById("cohRunTxt").textContent), null, { timeout: 20000 });
+  const lines = (p, re) => p.evaluate(src => runChecks().filter(i => new RegExp(src).test(i.msg)).map(i => i.sev + "|" + (i.code || "") + "|" + i.msg), re);
+  const shot = async (p, name, sel) => { if (!SHOTS) return; await p.waitForTimeout(250); await p.screenshot({ path: path.join(SHOTS, name + ".png"), fullPage: false }); };
+  const buildTo = async (p, out) => { await p.waitForFunction(() => window.__dl.some(b => b.type === "application/vnd.cof.character+zip"), null, { timeout: 90000 });
+    const b64 = await p.evaluate(async () => { const b = window.__dl.filter(x => x.type === "application/vnd.cof.character+zip").pop(); const u = new Uint8Array(await b.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); });
+    fs.writeFileSync(out, Buffer.from(b64, "base64")); return readMan(out); };
+
+  const imgsOf = p => p.evaluate(() => window.__calls.map(c => { const C = c.body.messages[1].content; return { n: C.filter(x => x.type === "image_url").length, labels: C.filter(x => x.type === "text" && /^image /.test(x.text)).map(x => x.text) }; }));
+  const nudeLabel = L => L.some(x => / — déclinaison (b1|nu1) /.test(x));
+  const typed = (p, age) => p.evaluate(a => { const P = S.presets.default; P.age_override = a; P._ageless = false; P._ageNew = false; P._ageBasis = "declared"; for (const v of Object.values(S.elements.appearance.variants)) { v.age = a; delete v._ageNew; } }, age);
+  const errs = p => p.evaluate(() => runChecks().filter(i => i.sev === "error").map(i => i.msg));
+
+  /* ======================= B1 ======================= */
+  if (want("B1")) {
+    /* a preset typed 15 with variant b1 marked nude: the local Checks refuse; NOTHING leaves, in any state (window, « Ne plus me le demander », « Contrôler ce preset par IA ») */
+    let p = await newPage(), D; await open(p, CLARA_PHOTOS);
+    await typed(p, 15); await p.evaluate(() => { S.elements.appearance.variants.b1.nudity = true; });
+    check((await errs(p)).length > 0, "B1: typed 15 + a nude variant — the usual Checks report an error");
+    await stub(p, { json: { score: 80, issues: [] } });
+    await p.evaluate(() => { go("checks"); ckSet("ai"); });
+    await run(p); await p.waitForTimeout(1200);
+    const line = await p.textContent("#cohRunTxt");
+    check(!(await dlg(p)) && await calls(p) === 0 && line === "⚠ Corrigez d'abord les erreurs : le contrôle par IA ne part pas tant que les contrôles habituels en signalent." && await p.evaluate(() => ckMode()) === "ai",
+      "B1 a: with an error in the Checks, no window, no request, one line; the control stays on « Par IA » " + JSON.stringify(line));
+    await shot(p, "b1-erreurs-d-abord-1400");
+    await p.evaluate(() => { CK.noAsk = true; }); await run(p); await p.waitForTimeout(1200);
+    check(await calls(p) === 0, "B1 a: with « Ne plus me le demander » ticked too, nothing leaves");
+    await p.evaluate(() => { document.getElementById("btnAI").click(); }); await p.waitForTimeout(1200);
+    check(await calls(p) === 0 && /Corrigez d'abord les erreurs/.test(await p.textContent("#aiStatus")), "B1 a: « Contrôler ce preset par IA » sends nothing either, and says why");
+    /* b: whatever the state of the Checks, the request of a minor preset carries none of its nude or intimate pictures */
+    let R = await p.evaluate(async () => { const r = await cohRequest("default", true); return { labels: r.content.filter(x => x.type === "text" && /^image /.test(x.text)).map(x => x.text), imgs: r.content.filter(x => x.type === "image_url").length, left: cohImages("default", true).left }; });
+    check(R.imgs === R.labels.length && R.imgs > 0 && !nudeLabel(R.labels) && R.left === 3, "B1 b: a minor preset's request never carries its nude pictures, even asked « with » them " + JSON.stringify(R));
+    await p.evaluate(() => { S.presets.default.age_override = 18; S.presets.default._ageless = false; for (const v of Object.values(S.elements.appearance.variants)) v.age = 18; S.elements.appearance.variants.b1.age = 15; });
+    R = await p.evaluate(async () => ({ cls: presetAgeState("default").cls, left: cohImages("default", true).left }));
+    check(R.cls !== "adult" && R.left === 3, "B1 b: a picture's own age under 18 makes the preset a minor's: the nude pictures stay home " + JSON.stringify(R));
+    /* the whole flow with the bypass of the gate: a minor preset whose nude pictures are flagged on the FILES only (another variant shares them) */
+    await p.context().close();
+
+    /* the whole flow, every request captured, with the usual Checks made blind (a gap in them is simulated): a preset typed 15 with a nude
+       variant beside an adult preset with the same nude variant — the window offers the box for the adult one only; ticked, the adult's nude
+       pictures leave, never the minor's; with « Ne plus me le demander », none */
+    p = await newPage(); await open(p, CLARA_PHOTOS);
+    await p.evaluate(() => { S.elements.appearance.variants.b1.nudity = true; S.presets.adulte = { ...JSON.parse(JSON.stringify(S.presets.default)), label: "Adulte" }; const P = S.presets.default; P.age_override = 15; P._ageless = false; P._ageNew = false; P._ageBasis = "declared"; });
+    check(await p.evaluate(() => presetAgeState("default").cls === "minor" && presetAgeState("adulte").cls === "adult"), "B1 b: « Défaut » is typed 15, « Adulte » is adult");
+    await p.evaluate(() => { window.__rc = runChecks; runChecks = function () { return window.__rc.apply(this, arguments).filter(i => i.sev !== "error"); }; });
+    await stub(p, { json: { score: 80, issues: [] } }); await p.evaluate(() => { go("checks"); ckSet("ai"); });
+    await run(p); await p.waitForSelector("#dlg.on", { timeout: 10000 }); D = await dlg(p);
+    check(D.body.includes("6 images nues ou intimes laissées de côté (non envoyées). Celles d'un preset mineur ne sont jamais envoyées.") && D.body.includes("presets adultes (3)"), "B1 b: the window says 6 left out, the minor's never sent; the box counts the adult preset's 3 " + JSON.stringify(D.body.slice(0, 300)));
+    await p.check("#dlg [data-cohnude]"); await press(p, "Lancer le contrôle par IA"); await runEnd(p);
+    const per = await p.evaluate(() => window.__calls.map(c => { const C = c.body.messages[1].content; return { pid: (C[0].text.match(/"preset":\{"id":"([^"]+)"/) || [])[1], labels: C.filter(x => x.type === "text" && /^image /.test(x.text)).map(x => x.text), n: C.filter(x => x.type === "image_url").length }; }));
+    check(per.length === 2 && per.find(x => x.pid === "default").n === 3 && !nudeLabel(per.find(x => x.pid === "default").labels) && per.find(x => x.pid === "adulte").n === 6 && nudeLabel(per.find(x => x.pid === "adulte").labels),
+      "B1 b: box ticked — the minor preset's request: 3 pictures, none nude; the adult's: 6, its nude ones included " + JSON.stringify(per.map(x => [x.pid, x.n])));
+    await p.evaluate(() => { window.__calls.length = 0; CK.noAsk = true; }); await run(p); await runEnd(p);
+    await p.evaluate(() => document.getElementById("btnAI").click()); await runEnd(p);
+    const K2 = await imgsOf(p);
+    check(K2.length === 3 && K2.every(k => !nudeLabel(k.labels)), "B1 b: without the window (all presets, then « Contrôler ce preset par IA »), no nude picture leaves at all " + JSON.stringify(K2.map(k => k.n)));
+    await p.context().close();
+
+    /* c, d: an adult preset with a nude variant — left out by default, said in the window; the box, unticked, counts what it adds; never remembered */
+    p = await newPage(); await open(p, CLARA_PHOTOS);
+    await p.evaluate(() => { S.elements.appearance.variants.b1.nudity = true; });
+    check((await errs(p)).length === 0, "B1 c: an adult preset with a nude variant — no error");
+    await stub(p, { json: { score: 80, issues: [] } }); await p.evaluate(() => { go("checks"); ckSet("ai"); });
+    const all = await p.evaluate(() => cohImages("default", true).length), clean = await p.evaluate(() => cohImages("default", false).length);
+    await run(p); await p.waitForSelector("#dlg.on", { timeout: 10000 });
+    D = await dlg(p);
+    const box = await p.evaluate(() => { const b = document.querySelector("#dlg [data-cohnude]"); return b ? { checked: b.checked, label: b.closest("label").textContent.trim() } : null; });
+    check(D.body.includes("de 1 preset (" + clean + " images)") && D.body.includes("3 images nues ou intimes laissées de côté (non envoyées).") && box && !box.checked
+      && box.label === "Inclure aussi les images nues ou intimes des presets adultes (3) — elles seront envoyées à votre fournisseur d'IA", "B1 c: the window says « " + clean + " images », the 3 left out, and offers the box unticked " + JSON.stringify([D.body.slice(0, 260), box]));
+    await p.check("#dlg [data-cohnude]"); await p.waitForTimeout(100);
+    D = await dlg(p);
+    check(D.body.includes("de 1 preset (" + all + " images)"), "B1 d: ticked, the count becomes " + all + " — the count really sent");
+    await shot(p, "b1-fenetre-avant-envoi-case-1400");
+    await p.uncheck("#dlg [data-cohnude]"); await press(p, "Lancer le contrôle par IA"); await runEnd(p);
+    let K = await imgsOf(p);
+    check(K.length === 1 && K[0].n === clean && !nudeLabel(K[0].labels) && /3 images nues ou intimes laissées de côté \(non envoyées\)\.$/.test(await p.textContent("#cohRunTxt")), "B1 c: unticked — " + clean + " pictures sent, none of b1; the end line says what was left out " + JSON.stringify(K));
+    await p.evaluate(() => { window.__calls.length = 0; }); await run(p); await p.waitForSelector("#dlg.on");
+    await p.check("#dlg [data-cohnude]"); await p.check("#dlg [data-cohnoask]"); await press(p, "Lancer le contrôle par IA"); await runEnd(p);
+    K = await imgsOf(p);
+    check(K.length === 1 && K[0].n === all && nudeLabel(K[0].labels), "B1 c, d: ticked — the " + all + " pictures announced are the ones sent, b1's included");
+    await p.evaluate(() => { window.__calls.length = 0; }); await run(p); await runEnd(p);
+    K = await imgsOf(p);
+    check(!(await dlg(p)) && K.length === 1 && K[0].n === clean && !nudeLabel(K[0].labels), "B1 c: « Ne plus me le demander » never remembers the box — the next run, without a window, leaves the nude pictures out " + JSON.stringify(K.map(k => k.n)));
+    await p.evaluate(() => { CK.noAsk = false; try { sessionStorage.removeItem("cofb-aicheck-noask"); } catch (e) {} window.__calls.length = 0; }); await run(p); await p.waitForSelector("#dlg.on");
+    check(await p.evaluate(() => document.querySelector("#dlg [data-cohnude]").checked === false), "B1 c: the window again: the box is unticked again");
+    await press(p, "Annuler");
+    await p.setViewportSize({ width: 390, height: 844 }); await run(p); await p.waitForSelector("#dlg.on"); await shot(p, "b1-fenetre-avant-envoi-case-390"); await press(p, "Annuler");
+    await p.context().close();
+  }
+
+  check(errors.length === 0, "no page error " + JSON.stringify(errors.slice(0, 3)));
+  await browser.close(); server.close();
+  console.log(ok ? "\nai_check_review: all checks passed" : "\nai_check_review: FAILURES"); process.exit(ok ? 0 : 1);
+})().catch(e => { console.error(e); process.exit(1); });
