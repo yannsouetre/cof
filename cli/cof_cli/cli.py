@@ -189,7 +189,7 @@ def cmd_diff(a):
     differ, and for every JSON member the flattened keys added, removed or changed. Exit 0 when identical, 1 otherwise.
     Made for the builder's round-trip promise of 1.2.2 (« open, edit, build: nothing else moves »)."""
     import io, zipfile
-    from .container import ignored_kind, ignored_summary
+    from .container import ignored_kind, ignored_summary, guard_archive
     left_out: list[str] = []
     def members(p):
         p = Path(p)
@@ -204,6 +204,7 @@ def cmd_diff(a):
                         out[rel] = f.read_bytes()
             return out
         with zipfile.ZipFile(p) as z:
+            guard_archive(z, p)                                   # F-6 (review of lot 2): the bomb rules before any member is read
             return {n: z.read(n) for n in z.namelist() if not n.endswith("/")}
     def flat(o, pre=""):
         if isinstance(o, dict):

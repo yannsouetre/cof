@@ -24,6 +24,16 @@ STORED_EXT = {
 MAX_RATIO = 100          # anti zip-bomb: uncompressed / compressed
 RATIO_FLOOR = 1 << 20    # H5 (1.2.3.2): the ratio is checked above 1 MiB uncompressed, as the platform import (a few KiB of repetitive JSON reach 100:1)
 MAX_UNCOMPRESSED = 4 * 1024 ** 3  # 4 GiB default ceiling
+# Review of lot 2, F-6: what the per-entry floor lost — many entries of 1 MiB each, each under the floor, expanded 900:1 in all (a 351 KB
+# file wrote 314 MB during `cof validate`). The archive as a whole is bounded too, from its central directory, BEFORE anything is written:
+# - the TOTAL ratio: above 1 MiB uncompressed in all, the members together may not expand more than MAX_RATIO:1;
+# - an absolute ceiling proportionate to the archive: EXPAND_BASE + EXPAND_PER_BYTE × the archive's size (64 MiB + 16 × its size). A
+#   real character is mostly stored pictures (≈ 1:1) and JSON (≈ 5–20:1): the largest the project plans, 5,000 memories with
+#   pictures, is about 50 MB compressed and well under 1:2 in all; the ceiling keeps a padded bomb (stored noise to lower the ratio)
+#   to a few times what 1.2.2's per-entry 100:1 allowed on a small file, and far less on a large one.
+TOTAL_FLOOR = 1 << 20
+EXPAND_BASE = 64 << 20
+EXPAND_PER_BYTE = 16
 
 
 class ContainerError(Exception):
@@ -213,6 +223,7 @@ def pack(src: str | os.PathLike, dest: str | os.PathLike, *, refresh: bool = Tru
 
 def read_manifest(cof: str | os.PathLike) -> dict:
     with zipfile.ZipFile(cof) as z:
+        guard_archive(z, cof, members=False)
         names = z.namelist()
         if not names or names[0] != "mimetype":
             raise ContainerError("the first entry must be 'mimetype'")
@@ -268,6 +279,56 @@ def copy_rel(src: Path, rel: str, dst: Path, newrel: str | None = None) -> Path:
     return dst / newrel
 
 
+def expansion_errors(infos, archive_bytes: int) -> list[str]:
+    """The anti zip-bomb rules read from the central directory alone (nothing is decompressed): the per-entry ratio above
+    RATIO_FLOOR, the total ratio above TOTAL_FLOOR, the ceiling proportionate to the archive's size, and MAX_UNCOMPRESSED.
+    One function for `inspect` (cof validate) and for every command that unpacks or reads members (`unpack`, `read_manifest`,
+    `cof diff`): the same rules everywhere (review of lot 2, F-6)."""
+    errors = []
+    total_u = total_c = 0
+    for i in infos:
+        if i.file_size > RATIO_FLOOR and i.file_size / max(i.compress_size, 1) > MAX_RATIO:
+            errors.append(f"suspicious compression ratio (> {MAX_RATIO}:1 on {i.file_size:,} bytes): {i.filename}")
+        total_u += i.file_size
+        total_c += i.compress_size
+    if not errors and total_u > TOTAL_FLOOR and total_u / max(total_c, 1) > MAX_RATIO:     # one ratio line: the entry's, when there is one
+        errors.append(f"suspicious compression ratio in all (> {MAX_RATIO}:1: {total_u:,} bytes from {total_c:,} compressed)")
+    ceiling = EXPAND_BASE + EXPAND_PER_BYTE * max(int(archive_bytes or 0), 0)
+    if total_u > MAX_UNCOMPRESSED:
+        errors.append("uncompressed size > 4 GiB")
+    elif total_u > ceiling:
+        errors.append(f"uncompressed size {total_u:,} bytes is more than this archive of {archive_bytes:,} bytes may expand to "
+                      f"({ceiling:,} bytes: 64 MiB + {EXPAND_PER_BYTE} × its size)")
+    return errors
+
+
+def _archive_bytes(cof) -> int:
+    try:
+        return os.path.getsize(cof)
+    except (OSError, TypeError):
+        return 0
+
+
+def guard_archive(z: zipfile.ZipFile, cof, members: bool = True) -> None:
+    """Raises ContainerError when the archive breaks the anti zip-bomb rules (expansion_errors) or, with `members`, the member rules
+    that `inspect` makes errors and that unpacking would hide (a duplicate name, a symbolic link, an encrypted entry); called before any
+    member is decompressed — the one check of every command that unpacks (validate, export, merge, tokens, select, extract, diff…)."""
+    infos = z.infolist()
+    errs = expansion_errors(infos, _archive_bytes(cof))
+    if members:
+        seen: set[str] = set()
+        for i in infos:
+            if i.filename in seen:
+                errs.append(f"duplicate entry: {i.filename}")
+            seen.add(i.filename)
+            if ((i.external_attr >> 16) & 0o170000) == 0o120000:
+                errs.append(f"symbolic link entry forbidden: {i.filename}")
+            if i.flag_bits & 0x1:
+                errs.append(f"encrypted entry forbidden: {i.filename}")
+    if errs:
+        raise ContainerError(errs[0] + " — the archive is not opened")
+
+
 def inspect(cof: str | os.PathLike) -> dict:
     """Structural checks on the archive itself (no schema): returns {'errors': [...], 'warnings': [...], 'entries': n}."""
     errors, warnings = [], []
@@ -301,15 +362,12 @@ def inspect(cof: str | os.PathLike) -> dict:
                 errors.append(f"symbolic link entry forbidden: {n}")
             if i.flag_bits & 0x1:
                 errors.append(f"encrypted entry forbidden: {n}")
-            if i.file_size > RATIO_FLOOR and i.file_size / max(i.compress_size, 1) > MAX_RATIO:
-                errors.append(f"suspicious compression ratio (> {MAX_RATIO}:1 on {i.file_size:,} bytes): {n}")
             total_u += i.file_size
             total_c += i.compress_size
             ext = Path(n).suffix.lower()
             if ext in STORED_EXT and i.compress_type != zipfile.ZIP_STORED:
                 warnings.append(f"high-entropy binary compressed (should be stored): {n}")
-        if total_u > MAX_UNCOMPRESSED:
-            errors.append("uncompressed size > 4 GiB")
+        errors += expansion_errors(infos, _archive_bytes(cof))
     return {"errors": errors, "warnings": warnings, "entries": len(names), "uncompressed": total_u, "compressed": total_c}
 
 
@@ -317,6 +375,7 @@ def unpack(cof: str | os.PathLike, dest: str | os.PathLike) -> Path:
     dest = Path(dest)
     dest.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(cof) as z:
+        guard_archive(z, cof)                               # F-6 (review of lot 2): the bomb rules before the first byte is written
         for info in z.infolist():
             n = info.filename
             if n == "mimetype" or n.endswith("/"):           # directory entries (zip -r) carry nothing
@@ -328,7 +387,15 @@ def unpack(cof: str | os.PathLike, dest: str | os.PathLike) -> Path:
                 raise ContainerError(f"zip-slip detected: {n}")
             target.parent.mkdir(parents=True, exist_ok=True)
             with z.open(info) as s, open(target, "wb") as d:
-                shutil.copyfileobj(s, d, 1 << 20)
+                left = info.file_size                       # never more than the central directory declared (the guard's sizes)
+                while True:
+                    chunk = s.read(min(1 << 20, left + 1))
+                    if not chunk:
+                        break
+                    left -= len(chunk)
+                    if left < 0:
+                        raise ContainerError(f"entry larger than declared: {n}")
+                    d.write(chunk)
     return dest
 
 

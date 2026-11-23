@@ -401,9 +401,15 @@ document.getElementById("selLang").onchange=e=>{LANG=langOf(e.target.value);try{
 const dec=new TextDecoder();
 /* inflate with a ceiling: a zip bomb stops at the cap instead of crashing the tab (hunt H2-03); the CLI's ratio limit (100:1) too */
 const INFLATE_CAP=1024*1024*1024,JSON_CAP=64*1024*1024;
-/* F3 (1.2.3.2): a total too — the members are inflated one by one and kept, so many members at 100:1 added up without a ceiling. 4 GiB, as
-   `cof validate` (container.MAX_UNCOMPRESSED): the sizes the archive declares are summed at open, what is really inflated is counted */
-let TOTAL_CAP=4*1024*1024*1024;
+/* F3 (1.2.3.2): a total too — the members are inflated one by one and kept, so many members at 100:1 added up without a ceiling.
+   Review of lot 2 (F-6, m-8): this page keeps every inflated member in memory, so 4 GiB was far too high. At open, from the sizes the archive
+   declares, the rules of `cof validate` (container.expansion_errors): above 1 MiB in all, no more than 100:1 in all; no more than
+   64 MiB + 16 × the archive's size. And what is really inflated (deflated members: a stored member is read in place, it costs nothing more)
+   is capped at TOTAL_CAP = 256 MiB: the largest character the project plans (5,000 memories with pictures, about 50 MB compressed) is
+   mostly stored pictures, and its deflated JSON and text weigh a few tens of MB — 256 MiB is several times that, and stays far from what
+   kills a tab. Counted as it is inflated, too. */
+let TOTAL_CAP=256*1024*1024;
+const EXPAND_RATIO=100,EXPAND_FLOOR=1024*1024,EXPAND_BASE=64*1024*1024,EXPAND_PER_BYTE=16;
 async function inflateRaw(u8,cap=INFLATE_CAP){const ds=new DecompressionStream("deflate-raw");const w=ds.writable.getWriter();w.write(u8).catch(()=>{});w.close().catch(()=>{});const r=ds.readable.getReader();const parts=[];let n=0;
   for(;;){const {done,value}=await r.read();if(done)break;n+=value.length;if(n>cap||n>Math.max(u8.length,1)*100+65536){try{await r.cancel()}catch(e){}throw new Error("entry inflates beyond the safe limit (zip bomb?)")}parts.push(value)}
   const out=new Uint8Array(n);let o=0;for(const x of parts){out.set(x,o);o+=x.length}return out}
@@ -419,7 +425,10 @@ async function zipRead(buf){
     files.set(name,{method,comp:u8.subarray(start,start+csize),usize:dv.getUint32(p+24,true)});seen.set(name,(seen.get(name)||0)+1);
     p+=46+nlen+elen+clen;
   }
-  {let tot=0;for(const f of files.values())tot+=f.usize;if(tot>TOTAL_CAP)throw new Error("declared uncompressed size beyond "+Math.round(TOTAL_CAP/1048576)+" MiB in total (zip bomb?)")}files.inflated=0;
+  {let tot=0,comp=0,infl=0;for(const f of files.values()){tot+=f.usize;comp+=f.comp.length;if(f.method!==0)infl+=f.usize}
+   if(tot>EXPAND_FLOOR&&tot/Math.max(comp,1)>EXPAND_RATIO)throw new Error("suspicious compression ratio in all (more than "+EXPAND_RATIO+":1) (zip bomb?)");
+   if(tot>EXPAND_BASE+EXPAND_PER_BYTE*u8.length)throw new Error("declared uncompressed size beyond 64 MiB + "+EXPAND_PER_BYTE+" × the archive's size (zip bomb?)");
+   if(infl>TOTAL_CAP)throw new Error("declared uncompressed size beyond "+Math.round(TOTAL_CAP/1048576)+" MiB in total (zip bomb?)")}files.inflated=0;
   files.dups=[...seen].filter(([,c])=>c>1);   /* B6 (lot 14b): counted, said at open; the last copy is the one read, as before */
   return files;
 }

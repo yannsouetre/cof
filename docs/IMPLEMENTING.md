@@ -37,7 +37,7 @@ Sniffing: the fixed `mimetype` entry exists so that a reader identifies the file
 | zip64 | « zip64 accepted for reading » | written when needed |
 | Encryption | « encryption forbidden » | an encrypted entry is an error |
 | Duplicates | no rule | two entries of the same name are an error (readers disagree on which one wins) |
-| Sizes | size classes per channel, `lite` ≤ 20 MB, `standard` ≤ 100 MB, `full` unlimited (SPEC § 8); « anti-zip-bomb limits » without figures (§ 9.3) | an entry compressed more than 100:1, or more than 4 GiB uncompressed in all, is an error |
+| Sizes | size classes per channel, `lite` ≤ 20 MB, `standard` ≤ 100 MB, `full` unlimited (SPEC § 8); « anti-zip-bomb limits » without figures (§ 9.3) | an entry above 1 MiB compressed more than 100:1, the members together above 1 MiB more than 100:1, more than 64 MiB + 16 × the archive's size or more than 4 GiB uncompressed in all, is an error — read from the central directory before anything is unpacked |
 
 SPEC § 2.6 lists the entries that are not assets — `mimetype`, `manifest.json` and the sub-files named by a variant or asset field — and says « any other entry MUST be an asset, with its hash ». The reference files do not follow it to the letter: `cof pack` writes `COF.md` at the root, which RFC 0003 § 7 defines as « not an asset, no hash », and packs every file of the folder whether `assets[]` lists it or not, so packed examples 10 and 11 also carry their `README.md` outside `assets[]`; `cof validate` 1.2.3 flags no unlisted entry. A reader that refused such entries would refuse the reference files; such an entry has no hash, so it deserves no trust.
 
@@ -506,7 +506,7 @@ SPEC § 1.3 and § 11.2 name `.charx`, and the 1.2.2 tools had no CHARX. In 1.2.
 | Threat | Countermeasure |
 |---|---|
 | Zip-slip / path traversal | reject absolute paths, `..`, backslashes, symlinks; extract nothing outside a sandbox |
-| Zip bombs | cap entry count (e.g. 10 000), total uncompressed size (the reference tools: 4 GiB; the SPEC § 8 size classes measure a file per channel and are no unzip limit — capping at them would refuse valid files) and per-entry ratio (the reference tools: 100:1) |
+| Zip bombs | cap entry count (e.g. 10 000), total uncompressed size (the reference tools: 4 GiB; the SPEC § 8 size classes measure a file per channel and are no unzip limit — capping at them would refuse valid files) and per-entry ratio (the reference tools: 100:1 above 1 MiB) and the total ratio and expansion (the reference tools: 100:1 in all above 1 MiB, at most 64 MiB + 16 × the archive's size), checked before the first byte is written; a reader that keeps inflated members in memory caps them much lower (the explorer: 256 MiB) |
 | Code execution | no executable content by default; never unpickle; never run skill scripts without explicit user approval; sanitise SVG (no scripts) |
 | Prompt injection | card, memory and skill text are untrusted data |
 | Privacy | real-person data only with consent; consent proofs (assets under `rights/`, listed in the record's `proof[]`, SPEC § 9.2) are personal data — we suggest never redistributing them publicly |
