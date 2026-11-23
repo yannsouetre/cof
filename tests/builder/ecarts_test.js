@@ -173,6 +173,19 @@ function packed(dir) {
     await p.close();
   }
 
+  /* ---------- n° 19: « Nature » of a memory — the last ticked box stays ticked (what the screen shows is what is written) ---------- */
+  if (want("19")) {
+    const p = await fresh(); await open(p, packed("01-clara-text-only"));
+    const vid = await p.evaluate(() => { go("memories"); memNew("moment"); const v = Object.keys(S.memories).pop(); S.memories[v].node.gist = { fr: "Au marché." }; renderMemories(); return v; });
+    await p.waitForTimeout(300);
+    const card = `#memList .variant[data-vid="${vid}"]`;
+    await p.check(`${card} [data-mnat=imagined]`); await p.uncheck(`${card} [data-mnat=experienced]`).catch(() => {});
+    await p.locator(`${card} [data-mnat=imagined]`).click(); await p.waitForTimeout(100);
+    const r = await p.evaluate(({ card, vid }) => ({ boxes: [...document.querySelectorAll(card + " [data-mnat]")].filter(c => c.checked).map(c => c.dataset.mnat), nature: S.memories[vid].node.nature }), { card, vid });
+    check(JSON.stringify(r.boxes) === JSON.stringify(["imagined"]) && JSON.stringify(r.nature) === JSON.stringify(["imagined"]), "19: unticking the last nature leaves it ticked, and the memory keeps it (not « experienced » put back) " + JSON.stringify(r));
+    await p.close();
+  }
+
   check(errors.length === 0, "no page error " + errors.join(" | "));
   await browser.close(); server.close(); console.log(ok ? "ALL OK" : "SOME CHECKS FAILED"); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });
