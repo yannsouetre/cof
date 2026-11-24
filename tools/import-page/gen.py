@@ -39,6 +39,8 @@ BUILDER_KEYS = (
     "Construire le .cof ?", "Confirmer et construire", "Confirmer : adulte",
     "Rien n'a été écrit.", "« {n} », preset « {p} » : « Adulte » par défaut n'a pas été confirmé dans la fenêtre avant d'écrire — recommencez et confirmez-le.",
     "Ce choix ferait lire « Adulte » un preset « Mineur » : rien ne peut être écrit ainsi.",
+    "Aucun preset écrit n'est « Adulte » : 1 souvenir, image ou conversation nu, intime ou explicite n'est pas écrit. Pour le garder, déclarez un preset « Adulte ».",
+    "Aucun preset écrit n'est « Adulte » : {n} souvenirs, images ou conversations nus, intimes ou explicites ne sont pas écrits. Pour les garder, déclarez un preset « Adulte ».",
 )
 LANGS = ("en", "de", "es", "zh", "ja")
 
