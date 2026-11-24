@@ -1960,6 +1960,8 @@ ECARTS = {
 "message de bienvenue": ("greeting","Begrüßung","mensaje de bienvenida","欢迎语","あいさつ"),
 "preset « {p} »": ("preset “{p}”","Preset „{p}“","preset «{p}»","预设“{p}”","プリセット「{p}」"),
 "Sans « Langue maîtresse », {n} texte(s) rangé(s) sous la langue de l'interface (« {l} ») : {f} — à relire.": ("No “Primary language”: {n} text(s) stored under the interface's language (“{l}”): {f} — to review.","Ohne „Hauptsprache“: {n} Text(e) unter der Sprache der Oberfläche („{l}“) abgelegt: {f} — zu prüfen.","Sin «Idioma principal»: {n} texto(s) guardado(s) bajo el idioma de la interfaz («{l}»): {f} — por revisar.","没有“主要语言”：{n} 段文字存放在界面语言（“{l}”）下：{f} — 待复核。","「主言語」がないため、{n} 件のテキストをインターフェースの言語（「{l}」）で保存：{f} — 要確認。"),
+# ---- merge of the final lot 1 into lot 2 (r35): « Exporter le .cof » of one preset keeps the identity record of a character a kept memory cites
+"{n} personnage(s) cité(s) par un souvenir gardé : fiche d'identité gardée, sans contenu.": ("{n} character(s) named by a kept memory: identity record kept, without content.","{n} Figur(en), die eine behaltene Erinnerung nennt: Identitätsdatensatz behalten, ohne Inhalt.","{n} personaje(s) citado(s) por un recuerdo conservado: ficha de identidad conservada, sin contenido.","{n} 个角色被某条保留的记忆提到：保留其身份信息，不含任何内容。","保持した記憶が言及している {n} 人のキャラクター：身元情報のみ保持し、内容は含みません。"),
 }
 
 
