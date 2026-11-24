@@ -58,6 +58,8 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   await p.setInputFiles("#file", [A, B]); await p.waitForFunction(() => window.cofImport.ST.ready, null, { timeout: 15000 }); await p.waitForTimeout(300);
   await p.fill("#name", "Wren Calloway");
   check(await line(p) === null, "« Adulte » (the default): no line — the flagged conversation is written, flagged");
+  { const cfl = await p.evaluate(() => (document.querySelector("[data-chatflags]") || {}).textContent || "");
+    check(/sexuel \(marqué sur la conversation ; pas dans le contenu signalé du fichier\)/.test(cfl) && !/sexuel \(non écrit dans le fichier\)/.test(cfl), "m-4 (review of the r35 merge): « Vos conversations mentionnent : sexuel (marqué sur la conversation ; pas dans le contenu signalé du fichier) » — " + cfl); }
   const fa = await download(p, "adult.cof"), FA = facts(fa);
   const flagged = Object.values(FA.moments).filter(x => x.tags.includes("mentions:sexual"));
   check(Object.keys(FA.moments).length === 2 && flagged.length === 1 && valid(fa, path.join(ROOT, "cli")) === "OK" && (!REL || valid(fa, REL) === "OK"),
