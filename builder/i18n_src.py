@@ -1941,6 +1941,35 @@ AICHECK = {
 "personne réelle — ces images de ressemblance demandent la portée de consentement « likeness-image » (étape Droits) ; sans elle, un outil qui respecte le format ne génère pas d'image à sa ressemblance.": ("real person — these likeness pictures need the consent scope “likeness-image” (Rights step); without it, a tool that follows the format generates no image in their likeness.","reale Person — diese Abbildungen brauchen den Einwilligungsumfang „likeness-image“ (Schritt Rechte); ohne ihn erzeugt ein formattreues Werkzeug kein Bild nach ihrem Aussehen.","persona real — estas imágenes de parecido necesitan el alcance de consentimiento «likeness-image» (paso Derechos); sin él, una herramienta que respeta el formato no genera ninguna imagen a su semejanza.","真实人物——这些肖像图片需要同意范围“likeness-image”（权利步骤）；没有它，遵循格式的工具不会按其肖像生成图像。","実在の人物 — これらの容姿の画像には同意範囲「likeness-image」が必要です（権利の手順）。これがないと、フォーマットに従うツールはその人物に似せた画像を生成しません。"),
 }
 
+# ---- lot 2 (1.2.3.2): the gaps between the screens and the file (audit of 23 Nov.) — their own block after the AICHECK one, so that
+# branches adding to W2 or AICHECK merge apart
+ECARTS = {
+"Fichier entier (tous les personnages réunis) — contenu signalé : {c} · tags manuels : {t}": ("Whole file (all characters together) — flagged content: {c} · manual tags: {t}","Ganze Datei (alle Figuren zusammen) — gemeldeter Inhalt: {c} · manuelle Tags: {t}","Archivo entero (todos los personajes juntos) — contenido señalado: {c} · etiquetas manuales: {t}","整个文件（所有角色合计）— 标注的内容：{c} · 手动标签：{t}","ファイル全体（全キャラクター合計）— 申告コンテンツ：{c} · 手動タグ：{t}"),
+"aucun": ("none","keine","ninguno","无","なし"),
+"Défaut": ("Default","Standard","Por defecto","默认","既定"),
+"30 tags au plus : {n} laissé(s) de côté ({l}).": ("30 tags at most: {n} left out ({l}).","Höchstens 30 Tags: {n} weggelassen ({l}).","30 etiquetas como máximo: {n} dejada(s) de lado ({l}).","最多 30 个标签：{n} 个未写入（{l}）。","タグは最大 30 個：{n} 個を除外（{l}）。"),
+"Âge minimum d'utilisateur": ("Minimum user age","Mindestalter der Nutzer","Edad mínima de usuario","用户最低年龄","利用者の最低年齢"),
+"Classification": ("Rating","Altersfreigabe","Clasificación","分级","レーティング"),
+"non précisé": ("not stated","nicht angegeben","no indicado","未注明","未指定"),
+"Un nombre entier d'années, ou vide.": ("A whole number of years, or empty.","Eine ganze Zahl von Jahren, oder leer.","Un número entero de años, o vacío.","整数年数，或留空。","年数（整数）、または空欄。"),
+"Ce personnage n'a pas de « Langue maîtresse » (étape 1) : un texte tapé ici est rangé sous la langue de l'interface.": ("This character has no “Primary language” (step 1): a text typed here is stored under the interface's language.","Diese Figur hat keine „Hauptsprache“ (Schritt 1): Ein hier eingegebener Text wird unter der Sprache der Oberfläche abgelegt.","Este personaje no tiene «Idioma principal» (paso 1): un texto escrito aquí se guarda bajo el idioma de la interfaz.","此角色没有“主要语言”（第 1 步）：在此输入的文字存放在界面语言下。","このキャラクターには「主言語」がありません（ステップ 1）：ここに入力したテキストはインターフェースの言語で保存されます。"),
+"rangé sous « {l} » (langue de l'interface)": ("stored under “{l}” (the interface's language)","abgelegt unter „{l}“ (Sprache der Oberfläche)","guardado bajo «{l}» (idioma de la interfaz)","存放在“{l}”下（界面语言）","「{l}」で保存（インターフェースの言語）"),
+"précision du genre": ("gender detail","Angabe zum Geschlecht","precisión del género","性别说明","性別の補足"),
+"libellé de relation": ("relation label","Bezeichnung der Beziehung","etiqueta de relación","关系标签","関係のラベル"),
+"description de scène": ("scene description","Szenenbeschreibung","descripción de escena","场景描述","シーンの説明"),
+"message de bienvenue": ("greeting","Begrüßung","mensaje de bienvenida","欢迎语","あいさつ"),
+"preset « {p} »": ("preset “{p}”","Preset „{p}“","preset «{p}»","预设“{p}”","プリセット「{p}」"),
+"Sans « Langue maîtresse », {n} texte(s) rangé(s) sous la langue de l'interface (« {l} ») : {f} — à relire.": ("No “Primary language”: {n} text(s) stored under the interface's language (“{l}”): {f} — to review.","Ohne „Hauptsprache“: {n} Text(e) unter der Sprache der Oberfläche („{l}“) abgelegt: {f} — zu prüfen.","Sin «Idioma principal»: {n} texto(s) guardado(s) bajo el idioma de la interfaz («{l}»): {f} — por revisar.","没有“主要语言”：{n} 段文字存放在界面语言（“{l}”）下：{f} — 待复核。","「主言語」がないため、{n} 件のテキストをインターフェースの言語（「{l}」）で保存：{f} — 要確認。"),
+}
+
+
+def _ecarts_block():
+    import json
+    out = []
+    for i, l in enumerate(LANGS):
+        out.append("Object.assign(I18N.%s,%s);" % (l, json.dumps({k: v[i] for k, v in ECARTS.items()}, ensure_ascii=False, separators=(",", ":"))))
+    return "/* <i18n:ecarts> (written by builder/i18n_src.py from ECARTS — edit the source) */" + "".join(out) + "/* </i18n:ecarts> */"
+
 
 def _welcome2_block():
     import json
@@ -1979,7 +2008,14 @@ if __name__ == "__main__":
     else:
         end = "/* </i18n:welcome2> */"
         new = new.replace(end, end + "\n" + blk2, 1)
+    blk3 = _ecarts_block()
+    pat3 = re.compile(r"/\* <i18n:ecarts>.*?/\* </i18n:ecarts> \*/", re.S)
+    if pat3.search(new):
+        new = pat3.sub(lambda m: blk3, new, count=1)
+    else:
+        end = "/* </i18n:aicheck> */"
+        new = new.replace(end, end + "\n" + blk3, 1)
     if "--check" in sys.argv:
-        sys.exit(0 if new == html else "builder/index.html: the W2 or AICHECK strings are out of date — run python3 builder/i18n_src.py")
+        sys.exit(0 if new == html else "builder/index.html: the W2, AICHECK or ECARTS strings are out of date — run python3 builder/i18n_src.py")
     page.write_text(new, "utf-8")
-    print("builder/index.html: %d + %d strings × %d languages" % (len(W2), len(AICHECK), len(LANGS)))
+    print("builder/index.html: %d + %d + %d strings × %d languages" % (len(W2), len(AICHECK), len(ECARTS), len(LANGS)))
