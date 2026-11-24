@@ -5,6 +5,7 @@
    preset (review 6 R-A): while « Ce preset est… » is not « Adulte » (« Mineur », or no age), such a conversation is not written at all,
    and one line under the control says so, in the builder's words, before anything is written; « Adulte » writes it, flagged.
    The texts are innocent (a kitten at the vet): the keyword pass reads « sex » in them (= cli/tests/test_flagged_conversations.py).
+   Also (review 5, passed from lot 1): the tab title follows the page's language.
    Usage: node tests/builder/import_page_flagged_test.js [repo-root] [work-dir]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os"), { spawnSync } = require("child_process");
@@ -48,6 +49,9 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   const download = async (p, name) => { const [d] = await Promise.all([p.waitForEvent("download", { timeout: 15000 }), p.click("#dlMine").then(() => confirmRecall(p))]); const out = path.join(WORK, name); await d.saveAs(out); return out; };
   const line = p => p.evaluate(() => { const e = document.getElementById("ageFlag"); return e && !e.hidden ? e.textContent : null; });
 
+  /* review 5 (passed from lot 1): the tab title follows the page's language */
+  { const titles = {}; for (const l of ["fr", "en", "de", "es", "zh", "ja"]) { const q = await newPage(l); titles[l] = await q.title(); await q.context().close(); }
+    check(titles.fr === "Sauvez vos personnages Character.AI · COF" && titles.en === "Save your Character.AI bots · COF" && titles.de.startsWith("Retten Sie") && new Set(Object.values(titles)).size === 6, "the tab title in the page's language " + JSON.stringify(titles)); }
   const p = await newPage("fr");
   await p.setInputFiles("#file", [A, B]); await p.waitForFunction(() => window.cofImport.ST.ready, null, { timeout: 15000 }); await p.waitForTimeout(300);
   await p.fill("#name", "Wren Calloway");
