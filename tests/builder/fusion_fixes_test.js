@@ -127,7 +127,8 @@ for i in cited:
     ra=(a.get("rights") or {}).get("permissions"); rb=(b.get("rights") or {}).get("permissions") or (None if b.get("rights") else (o.get("rights") or {}).get("permissions"))
     if ra is not None and rb is not None and ra!=rb: same=False
     if ra is None and rb is not None and i!=m.get("default_identity"): same=False
-print(json.dumps({"cited":len(cited),"same":same,"contentless":all(not owned(i) and ((ids[i].get("tags") or {}).get("content") in (None,["none"])) for i in cited)}))`;
+minimal=all(set(ids[i])<={"name","fictional","public_figure","morphology","consent","rights"} and set((ids[i].get("morphology") or {}))=={"class"} for i in cited)
+print(json.dumps({"cited":len(cited),"same":same,"minimal":minimal,"contentless":all(not owned(i) and ((ids[i].get("tags") or {}).get("content") in (None,["none"])) for i in cited)}))`;
 const readM = f => JSON.parse(spawnSync(process.env.PYTHON || "python3", ["-c", READ, f], { encoding: "utf8" }).stdout);
 
 (async () => {
@@ -207,7 +208,7 @@ const readM = f => JSON.parse(spawnSync(process.env.PYTHON || "python3", ["-c", 
         if (KNOWN.test(v1.out + v2.out)) table[table.length - 1].known = true;
         { const ci = (lines.join("\n").match(/(\d+) personnages? cités? par un souvenir gardé : fiche d'identité gardée, sans contenu\./) || [])[1] || "0";
           const idf = f ? JSON.parse(spawnSync(process.env.PYTHON || "python3", ["-c", IDFACTS, f, file], { encoding: "utf8" }).stdout || "{}") : {};
-          check(String(idf.cited || 0) === ci && idf.same === true && idf.contentless === true, `X3 ${name} « ${pid} »: the window says ${ci} cited character(s); the file holds ${idf.cited} identity record(s) with no preset, each with the name, « fictional », consent and rights of the original file, and no content ` + JSON.stringify(idf)); }
+          check(String(idf.cited || 0) === ci && idf.same === true && idf.contentless === true && idf.minimal === true, `X3 ${name} « ${pid} »: the window says ${ci} cited character(s); the file holds ${idf.cited} identity record(s) with no preset, each with the name, « fictional », consent and rights of the original file, and nothing else (review of the r35 merge, C5: morphology.class only, the schema requires it) ` + JSON.stringify(idf)); }
         check(v1.ok && v2.ok, `X3 ${name} « ${pid} » exported alone: valid with this CLI${REL_CLI ? " and the released 1.2.2 CLI" : ""}${kept !== "0" ? `, ${kept} element(s) kept` : ""}${dropped ? ", " + dropped : ""}${v1.ok && v2.ok ? "" : " — " + (v1.out || v2.out)}`);
       }
       await p.context().close();
