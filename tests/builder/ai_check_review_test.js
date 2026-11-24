@@ -18,6 +18,8 @@
    M6  a preset declared under 18: no « Je confirme » window, no record — a line that says the declared age prevails.
    M7  a finding naming a picture the file does not hold: no raw id, « image non identifiée ».
    M5  « Exporter le .cof » of one preset: a finding left « à confirmer » comes back once, and its record travels in the exported file.
+   C3  (review of the r35 merge) a confirmation that no longer applies (the preset became a minor's) is said and not written; the window
+       says when the file carries an AI check's result.
    XD  (merge of lot 1, r35) a variant deriving from a nude variant is nude for the AI check too (lot 1's one definition, review 6 R-B).
    LK  a real person whose consent lacks « likeness-image » (or lists it in `excluded`): the builder says what `cof validate` says.
    Usage: node tests/builder/ai_check_review_test.js [repo-root] [work-dir] [SECTIONS,comma-separated]. Exit code 1 on any failure. */
@@ -256,6 +258,32 @@ const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + Stri
     const L = await lines(p, "^🤖 Contrôle par IA");
     const I = await p.evaluate(() => S.coherence.default.issues[0]);
     check(L.length === 1 && /^major\|ai-check\|🤖 Contrôle par IA — preset « Défaut » : contenu intime associé à une apparence possiblement mineure \(« Corps »\)\. Confirmé adulte par l'auteur le /.test(L[0]) && I.severity === "major" && I.author_answer.answer === "confirmed-adult", "F1: the record is left (major, « Confirmé adulte par l'auteur »), no error " + JSON.stringify([L, I.author_answer && I.author_answer.answer]));
+    await p.context().close();
+  }
+
+  /* ======================= C3 (review of the r35 merge) ======================= */
+  if (want("C3")) {
+    /* the author confirms « adulte » on an AI finding, then the preset becomes a minor's (typed 15): the Checks say the confirmation no
+       longer applies, the written file carries neither the confirmation nor the age alert; the window says the file carries an AI check's
+       result; an adult preset keeps the record as before */
+    const p = await newPage(); await open(p, CLARA_PHOTOS);
+    await stub(p, { json: { score: 40, issues: [{ severity: "illegal", check: "age-legality", elements: ["b1"], message: "nudity on a picture that may show a person under 18" }] } });
+    await p.evaluate(() => { go("checks"); ckSet("ai"); CK.noAsk = true; }); await run(p);
+    await p.waitForSelector("#dlg.on .dbox[data-ckalert]", { timeout: 15000 }); await press(p, "Je confirme : ce personnage est adulte"); await runEnd(p);
+    const build = async name => { await p.evaluate(() => { window.__dl.length = 0; go("build"); document.getElementById("btnBuild").click(); }); let contains = "";
+      for (let i = 0; i < 20; i++) { await p.waitForTimeout(400); const d = await dlg(p); if (d) { const c = await p.evaluate(() => ((document.querySelector("#dlg.on [data-wcontains]") || {}).textContent || "").replace(/\s+/g, " ")); if (c) contains = c; await p.evaluate(() => document.querySelector('#dlg.on .dbtns button.primary[data-v="true"]')?.click()); } else if (await p.evaluate(() => window.__dl.some(b => /zip/.test(b.type)) && !_building)) break; }
+      return { m: await buildTo(p, path.join(WORK, name + ".cof")), contains }; };
+    const A = await build("c3-adult");
+    const ai = (A.m.presets.default.coherence || {}).issues || [];
+    check(ai.some(i => i.author_answer && i.author_answer.answer === "confirmed-adult") && /Avec le résultat du contrôle par IA \(1 preset\)\./.test(A.contains), "C3: adult — the record keeps « confirmed adult »; the window says « Avec le résultat du contrôle par IA (1 preset). » " + JSON.stringify(A.contains.slice(-160)));
+    await typed(p, 15);
+    const L = await lines(p, "^🤖 Contrôle par IA");
+    check(L.some(x => /Ce preset est déclaré mineur/.test(x) && x.endsWith("La confirmation « adulte » donnée plus tôt ne s'applique plus : elle n'est pas écrite dans le fichier.")), "C3: typed 15 — the Checks' AI line says the earlier confirmation no longer applies " + JSON.stringify(L));
+    const M = await build("c3-minor");
+    const mi = (M.m.presets.default.coherence || {}).issues || [];
+    check(M.m.presets.default.age_override && !mi.some(i => i.author_answer || /age-legality|nudity/.test(String(i.check))) && !JSON.stringify(M.m.presets.default.coherence || {}).includes("confirmed"), "C3: typed 15 — the written record carries neither the confirmation nor the age alert " + JSON.stringify(M.m.presets.default.coherence));
+    const tr = await p.evaluate(() => ["en", "de", "es", "zh", "ja"].map(l => [I18N[l]["Avec le résultat du contrôle par IA ({n} preset(s))."], I18N[l]["La confirmation « adulte » donnée plus tôt ne s'applique plus : elle n'est pas écrite dans le fichier."]]));
+    check(tr.every(([a, b]) => a && b), "C3: the two lines in five other languages");
     await p.context().close();
   }
 
