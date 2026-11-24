@@ -124,6 +124,9 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   await p.evaluate(() => { const v = variants("appearance")[window.__face]; v.age = 29; window.__img = v.images; v.images = [window.__shared]; window.__dl.length = 0; }); window_alerts.length = 0;
   await p.click("#btnExportPng"); await p.waitForTimeout(2500);
   check(!(await p.$("#dlg.on")) && window_alerts.length === 1 && /^Export refusé : les contrôles signalent des erreurs/.test(window_alerts[0]) && await p.evaluate(() => !window.__dl.length), "a nude portrait sharing an unmarked file (an error of the Checks): the card refused, as « Construire »");
+  /* merge of lot 1 into lot 2 (r35, review 5): the refusal names the first error of the Checks, not only the step */
+  { const first = await p.evaluate(() => (runChecks().find(i => i.sev === "error") || {}).msg || "");
+    check(first && window_alerts[0].includes(" Première erreur : " + first), "the card's refusal names the first error: « … Première erreur : " + first.slice(0, 100) + " » — " + JSON.stringify((window_alerts[0] || "").slice(-200))); }
   await p.evaluate(() => { variants("appearance")[window.__face].images = window.__img; go("build"); });
   await p.evaluate(() => { variants("appearance")[window.__face].age = 29; });
 
