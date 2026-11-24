@@ -8,6 +8,8 @@
  *      the rule; a proposed memory or psyche revision whose text the intimate-word hint flags is dropped with ONE line and can never be
  *      ticked (nor an edited text the hint flags); an adult preset is unchanged (no rule line, nothing dropped). The revision note says
  *      that the preset lists both nodes, the author's and the new one (six languages).
+ *   h2 (merge of the final lot 1, r35) « La conversation elle-même, en souvenir » writes the whole transcript: in such a preset, a
+ *      conversation the broad pass flags is not written (box unticked and disabled, one line); unchanged elsewhere.
  *   i  a conversation saved in the file WITHOUT the import's flag (imported before 1.2.3.1) whose transcript the hint flags is not
  *      selected in a minor's or an unknown-age preset (« Laissés de côté : … mineur »), is selected as before in the adult preset; the
  *      file is never changed.
@@ -152,6 +154,33 @@ for pid in ("unk", "en-12", m["default_preset"]):
     const r = await propose(page, "default");
     assert.ok(/HARD RULE: a participant of this scene is a minor or of unknown age, so the whole scene is treated as with a minor: no memory and no revision/.test(r.sys) && r.dropped >= 1 && !r.gists.some(g => /naked/.test(g)), JSON.stringify(r));
     ok("h: a group with a minor — the adult member's prompt carries the scene's rule, the flagged proposals are dropped");
+    await page.ctx.close();
+  }
+
+  // ==== h2 (merge of the final lot 1, r35): « La conversation elle-même, en souvenir » in a young preset ==========================
+  {
+    const page = await newPage(); await open(page, fUnk);
+    const r = await page.evaluate(async () => { const W = window.__player, P = W.P, keep = P.msgs.slice(), out = {};
+      try {
+        P.msgs.length = 0; P.msgs.push({ role: "user", content: "That evening Sam and I made love in the studio." }, { role: "assistant", content: "I would rather talk about the window." });
+        for (const pid of ["unk", "en-12", P.cof.manifest.default_preset]) {
+          P.pid = pid; P.gate = W.gateFor(pid); P.livedBusy = false; { const b = document.getElementById("btnLived"); b.disabled = false; b.click(); } await new Promise(r => setTimeout(r, 400));
+          const a = document.getElementById("intAOn"), h = document.getElementById("intAHit");
+          out[pid] = { checked: a.checked, disabled: a.disabled, line: h && !h.hidden ? h.textContent : null };
+          document.getElementById("dlgLived").classList.remove("on"); }
+        P.msgs.length = 0; P.msgs.push({ role: "user", content: "Tell me about the window." }, { role: "assistant", content: "It faces the river." });
+        P.pid = "unk"; P.gate = W.gateFor("unk"); P.livedBusy = false; { const b = document.getElementById("btnLived"); b.disabled = false; b.click(); } await new Promise(r => setTimeout(r, 400));
+        out.plain = { checked: document.getElementById("intAOn").checked, disabled: document.getElementById("intAOn").disabled };
+        document.getElementById("dlgLived").classList.remove("on");
+      } finally { P.msgs.length = 0; P.msgs.push(...keep); }
+      out.tails = ["fr", "en", "de", "es", "zh", "ja"].map(l => [W.I18N[l].intTailMinor, W.I18N[l].intTailUnknown, W.I18N[l].intTailGroup].every(Boolean));
+      return out; });
+    assert.ok(!r.unk.checked && r.unk.disabled && r.unk.line === "⚠ This conversation has words that look intimate. No age in the file: this preset is treated as a minor, so it is not kept as a memory.", JSON.stringify(r.unk));
+    assert.ok(!r["en-12"].checked && r["en-12"].disabled && /This preset is “Minor”: it is not kept as a memory\.$/.test(r["en-12"].line || ""), JSON.stringify(r["en-12"]));
+    const ad = r[Object.keys(r).find(k => !["unk", "en-12", "plain", "tails"].includes(k))];
+    assert.ok(ad.checked && !ad.disabled && ad.line === null, "adult preset unchanged " + JSON.stringify(ad));
+    assert.ok(r.plain.checked && !r.plain.disabled && r.tails.every(Boolean), JSON.stringify([r.plain, r.tails]));
+    ok("h2: « The conversation itself, as a memory » — in the unknown-age and the minor's presets a conversation the broad pass flags is not kept (box unticked and disabled, one line with « Reprendre »'s lead); an ordinary conversation, and the adult preset, unchanged; six languages");
     await page.ctx.close();
   }
 

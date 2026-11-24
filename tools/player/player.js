@@ -800,6 +800,7 @@ Object.assign(I18N.en, {
   resLeadFlag: "Flagged at import: this conversation mentions sexual content.", resLeadExplicit: "This conversation is marked explicit.",
   resTailMinor: "This preset is “Minor”: it cannot be resumed here.", resTailUnknown: "No age in the file: this preset is treated as a minor, so it cannot be resumed here.",
   resTailGroup: "A participant is “Minor” or has no age in the file (treated as a minor), so the whole conversation is treated as with a minor: it cannot be resumed here.",
+  intTailMinor: "This preset is “Minor”: it is not kept as a memory.", intTailUnknown: "No age in the file: this preset is treated as a minor, so it is not kept as a memory.", intTailGroup: "A participant is “Minor” or has no age in the file (treated as a minor): it is not kept as a memory.",
   resLeadIntimate: "This conversation has words that look intimate.",
   resReplace: "Resuming replaces the conversation in progress in this tab.", resDone: "Conversation resumed ({file}, {n} messages): go on writing.",
   intA: "The conversation itself, as a memory", intANote: "One memory per character, in the period “{period}”, with the verbatim transcript — personal, never canon. Saved again after going on, it is updated, never doubled.",
@@ -831,6 +832,7 @@ Object.assign(I18N.fr, {
   resLeadFlag: "Signalée à l'import : cette conversation évoque un contenu sexuel.", resLeadExplicit: "Cette conversation est marquée explicite.",
   resTailMinor: "Ce preset est « Mineur » : elle ne peut pas être reprise ici.", resTailUnknown: "Sans âge dans le fichier : ce preset est traité comme un mineur, elle ne peut donc pas être reprise ici.",
   resTailGroup: "Un participant est « Mineur » ou sans âge dans le fichier (traité comme un mineur), toute la conversation est donc traitée comme avec un mineur : elle ne peut pas être reprise ici.",
+  intTailMinor: "Ce preset est « Mineur » : elle n'est pas gardée en souvenir.", intTailUnknown: "Sans âge dans le fichier : ce preset est traité comme un mineur, elle n'est donc pas gardée en souvenir.", intTailGroup: "Un participant est « Mineur » ou sans âge dans le fichier (traité comme un mineur) : elle n'est pas gardée en souvenir.",
   resLeadIntimate: "Cette conversation contient des mots qui semblent intimes.",
   resReplace: "Reprendre remplace la conversation en cours dans cet onglet.", resDone: "Conversation reprise ({file}, {n} messages) : continuez à écrire.",
   intA: "La conversation elle-même, en souvenir", intANote: "Un souvenir par personnage, dans la période « {period} », avec la transcription intégrale — personnel, jamais canon. Réenregistré après avoir continué, il est mis à jour, jamais dédoublé.",
@@ -862,6 +864,7 @@ Object.assign(I18N.de, {
   resLeadFlag: "Beim Import markiert: Dieses Gespräch erwähnt sexuelle Inhalte.", resLeadExplicit: "Dieses Gespräch ist als explizit markiert.",
   resTailMinor: "Dieses Preset ist „Minderjährig“: Es kann hier nicht fortgesetzt werden.", resTailUnknown: "Kein Alter in der Datei: Dieses Preset wird wie minderjährig behandelt, daher kann es hier nicht fortgesetzt werden.",
   resTailGroup: "Ein Teilnehmer ist „Minderjährig“ oder hat kein Alter in der Datei (wie minderjährig behandelt), daher wird das ganze Gespräch wie mit einer minderjährigen Person behandelt: Es kann hier nicht fortgesetzt werden.",
+  intTailMinor: "Dieses Preset ist „Minderjährig“: Es wird nicht als Erinnerung behalten.", intTailUnknown: "Kein Alter in der Datei: Dieses Preset wird wie minderjährig behandelt, daher wird es nicht als Erinnerung behalten.", intTailGroup: "Ein Teilnehmer ist „Minderjährig“ oder hat kein Alter in der Datei (wie minderjährig behandelt): Es wird nicht als Erinnerung behalten.",
   resLeadIntimate: "Dieses Gespräch enthält Wörter, die intim wirken.",
   resReplace: "Fortsetzen ersetzt das laufende Gespräch in diesem Tab.", resDone: "Gespräch fortgesetzt ({file}, {n} Nachrichten): Schreiben Sie weiter.",
   intA: "Das Gespräch selbst, als Erinnerung", intANote: "Eine Erinnerung pro Figur, im Zeitraum „{period}“, mit dem wörtlichen Protokoll — persönlich, nie Kanon. Nach dem Weiterreden erneut gespeichert, wird sie aktualisiert, nie verdoppelt.",
@@ -893,6 +896,7 @@ Object.assign(I18N.es, {
   resLeadFlag: "Señalada en la importación: esta conversación evoca contenido sexual.", resLeadExplicit: "Esta conversación está marcada como explícita.",
   resTailMinor: "Este preset es «Menor»: no se puede retomar aquí.", resTailUnknown: "Sin edad en el archivo: este preset se trata como menor, así que no se puede retomar aquí.",
   resTailGroup: "Un participante es «Menor» o no tiene edad en el archivo (tratado como menor), así que toda la conversación se trata como con un menor: no se puede retomar aquí.",
+  intTailMinor: "Este preset es «Menor»: no se guarda como recuerdo.", intTailUnknown: "Sin edad en el archivo: este preset se trata como menor, así que no se guarda como recuerdo.", intTailGroup: "Un participante es «Menor» o no tiene edad en el archivo (tratado como menor): no se guarda como recuerdo.",
   resLeadIntimate: "Esta conversación tiene palabras que parecen íntimas.",
   resReplace: "Retomar sustituye la conversación en curso en esta pestaña.", resDone: "Conversación retomada ({file}, {n} mensajes): sigue escribiendo.",
   intA: "La conversación misma, como recuerdo", intANote: "Un recuerdo por personaje, en el periodo «{period}», con la transcripción literal — personal, nunca canon. Guardado de nuevo tras continuar, se actualiza, nunca se duplica.",
@@ -924,6 +928,7 @@ Object.assign(I18N.zh, {
   resLeadFlag: "导入时已标记：这段对话涉及性内容。", resLeadExplicit: "这段对话被标记为露骨。",
   resTailMinor: "此预设为“未成年”：不能在这里继续。", resTailUnknown: "文件中没有年龄：此预设按未成年人处理，因此不能在这里继续。",
   resTailGroup: "有一位参与者为“未成年”或文件中没有年龄（按未成年人处理），整段对话都按与未成年人对话处理：不能在这里继续。",
+  intTailMinor: "此预设为“未成年”：不会保存为记忆。", intTailUnknown: "文件中没有年龄：此预设按未成年人处理，因此不会保存为记忆。", intTailGroup: "有一位参与者为“未成年”或文件中没有年龄（按未成年人处理）：不会保存为记忆。",
   resLeadIntimate: "这段对话含有看似亲密的词语。",
   resReplace: "继续这段对话会替换此标签页中正在进行的对话。", resDone: "已继续对话（{file}，{n} 条消息）：请接着写。",
   intA: "对话本身，作为一段记忆", intANote: "每个角色一段记忆，归入“{period}”这一时期，附逐字记录——属于个人，绝不属于正典。继续聊之后再次保存会更新它，不会重复。",
@@ -955,6 +960,7 @@ Object.assign(I18N.ja, {
   resLeadFlag: "インポート時に判定：この会話は性的な内容に触れています。", resLeadExplicit: "この会話は露骨と記されています。",
   resTailMinor: "このプリセットは「未成年」です：ここでは再開できません。", resTailUnknown: "ファイルに年齢がありません：このプリセットは未成年として扱うため、ここでは再開できません。",
   resTailGroup: "参加者の誰かが「未成年」、またはファイルに年齢がない（未成年として扱う）ため、会話全体を未成年との会話として扱います：ここでは再開できません。",
+  intTailMinor: "このプリセットは「未成年」です：記憶として残しません。", intTailUnknown: "ファイルに年齢がありません：このプリセットは未成年として扱うため、記憶として残しません。", intTailGroup: "参加者の誰かが「未成年」、またはファイルに年齢がない（未成年として扱う）ため、記憶として残しません。",
   resLeadIntimate: "この会話には親密に見える言葉が含まれています。",
   resReplace: "再開すると、このタブで進行中の会話が置き換えられます。", resDone: "会話を再開しました（{file}、メッセージ {n} 件）。続けて書いてください。",
   intA: "会話そのものを記憶として", intANote: "キャラクターごとに 1 つの記憶を、期間「{period}」の中に、逐語の記録つきで — 個人的なもので、正典にはなりません。続けたあとでもう一度保存すると更新され、重複しません。",
@@ -3227,6 +3233,12 @@ function revisableNodes(pid) {
    prompt says the rule, and a proposed text (memory or psyche revision, its label and its primary-language copy) that the intimate-word
    hint flags (intimateHint, as « Reprendre une conversation ») is dropped with one line; an edited text it flags is never kept. */
 function livedYoung(pid) { const g = gateFor(pid || P.pid); return !!(g.minor || g.ageUnknown || (P.group && P.group.minorScene)); }
+/* merge of the final lot 1 into lot 2 (r35, hard rule 1): « La conversation elle-même, en souvenir » writes the whole transcript. In a preset
+   of a minor or of unknown age (or a scene with one), a conversation whose text the broad pass flags (resHits, as « Reprendre » and the
+   proposals) is not written: lot 1 never lists such a conversation in a « Mineur » or no-age preset, nor writes it for a character with no
+   adult preset. The box is unticked and disabled, one line says why (the lead of « Reprendre », its own tail). */
+function livedConvHit() { const pids = convPids(); if (!pids.some(p => livedYoung(p))) return null; if (!P.msgs.some(x => x && (x.role === "user" || x.role === "assistant") && resHits(String(x.content || "").slice(0, RES_MAX_TEXT)))) return null;
+  const gs = pids.map(p => gateFor(p)); return t("resLeadIntimate") + " " + (pids.length > 1 ? t("intTailGroup") : gs[0].minor ? t("intTailMinor") : t("intTailUnknown")); }
 function livedHit(x) { return !!x && livedYoung(x.pid || P.pid) && resHits([x.gist, x.gistPrimary, x.type === "memory" ? x.label : ""].join("\n")); }   // the broad pass (resHits), as « Reprendre »
 async function proposeLived(pidArg) {
   const m = M(), pid = pidArg || P.pid, lang = convLang() || presetLang(pid),   /* lot 8 (owner's run): the kept memory in the conversation's language (detected on the turns, else the preset's) — ev16 came out in English after a French conversation */ iv = identityView(pid), name = iv.name || m.name || "";
@@ -3352,7 +3364,7 @@ function livedSummary(list) {                         // decision C: what will b
   return `<b>${esc(t("sumTitle"))}</b><ul>${lines.map(l => `<li>${esc(l)}</li>`).join("")}<li class="warnli">${esc(A ? t("sumPersonalA", { m, p }) : t("sumPersonal", { m, p }))}</li>${explicit ? `<li>${esc(t("sumExplicit"))}</li>` : ""}<li>${esc(A ? t("sumNotA") : t("sumNot"))}</li></ul>`;
 }
 function updateDownload(list) {
-  const A = $("#intAOn").checked, Bon = $("#intBOn").checked;
+  const A = $("#intAOn").checked && !$("#intAOn").disabled, Bon = $("#intBOn").checked;
   $("#livedList").hidden = !Bon; $("#intSumRow").hidden = !A;
   const items = Bon ? list.filter(x => x.on && x.gist.trim() && !livedHit(x)) : [];
   const n = items.length + (A ? convPids().length : 0);
@@ -3363,7 +3375,7 @@ function updateDownload(list) {
   $("#rule6").textContent = t("rule6", { preset: P.group ? P.group.members.map(presetName).join(", ") : presetName(P.pid) });
   b.onclick = async () => {
     if (list.epoch !== P.epoch) { $("#livedDone").textContent = t("err_aborted"); return; }   // the preset or the file changed since the proposals
-    const A2 = $("#intAOn").checked, items2 = $("#intBOn").checked ? list.filter(x => x.on && x.gist.trim() && !livedHit(x)) : [];
+    const A2 = $("#intAOn").checked && !livedConvHit(), items2 = $("#intBOn").checked ? list.filter(x => x.on && x.gist.trim() && !livedHit(x)) : [];
     if (!A2 && !items2.length) return;
     b.disabled = true; P.livedBusy = true; updateButtons();
     try {
@@ -3381,7 +3393,8 @@ async function openLived() {
   if (locked()) return;
   openDlg("dlgLived"); $("#livedDone").textContent = "";
   const mock = COFAI.settings.load().provider === "mock";
-  $("#intAOn").checked = true; $("#intBOn").checked = true; $("#intSumOn").checked = false; $("#intSumOn").disabled = mock; $("#intSumNo").textContent = mock ? t("intSumNo") : "";
+  { const why = livedConvHit(), a = $("#intAOn"); a.checked = !why; a.disabled = !!why; let h = $("#intAHit"); if (h) { h.hidden = !why; h.textContent = why ? "⚠ " + why : ""; } }   /* r35 (hard rule 1) */
+  $("#intBOn").checked = true; $("#intSumOn").checked = false; $("#intSumOn").disabled = mock; $("#intSumNo").textContent = mock ? t("intSumNo") : "";
   const ep = P.epoch; let list = Object.assign([], { epoch: ep, loading: true }); P.livedList = list;
   $("#intAOn").onchange = $("#intBOn").onchange = () => updateDownload(P.livedList);
   P.intExisting = await convExisting(); if (ep !== P.epoch) return;
@@ -4056,6 +4069,6 @@ async function benchZip() {   // stored entries only: the files are already comp
   download(new Blob([...parts, ...central, new Uint8Array(eocd.buffer)], { type: "application/zip" }), "cof-player-bench-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".zip");
 }
 window.__bench = { get busy() { return BENCH.busy; }, get done() { return BENCH.done; }, get turns() { return BENCH.turns; }, get steps() { return BENCH.steps; }, get files() { return BENCH.files; }, report: () => benchReport() };
-window.__player = { updateButtons, greetingOf, userIn, proposeLived, itemHtml, memMediaItems, renderPanel, P, participantKind, kindNotice, CONTEXT_BLOCKS, openCof, writeLived, transcriptMd, chatJsonl, parseTranscript, parseJsonl, resumeFrom, convExisting, savedConversations, prepareConv, selectionFor, designate, imageContext, livedYoung, livedHit, convWordScan, selCof, normaliseProposals, renderLived, buildSystem, gateFor, labelOne, intimateHint, mdEsc, boundary: () => BOUNDARY,
+window.__player = { updateButtons, livedConvHit, greetingOf, userIn, proposeLived, itemHtml, memMediaItems, renderPanel, P, participantKind, kindNotice, CONTEXT_BLOCKS, openCof, writeLived, transcriptMd, chatJsonl, parseTranscript, parseJsonl, resumeFrom, convExisting, savedConversations, prepareConv, selectionFor, designate, imageContext, livedYoung, livedHit, convWordScan, selCof, normaliseProposals, renderLived, buildSystem, gateFor, labelOne, intimateHint, mdEsc, boundary: () => BOUNDARY,
   memMediaBlock, memMediaItems, nudeAssets, primaryImage, referenceImages, humanShaped, illuOff, turnMedia, evokedMedia, applyMode, currentMode, startGroup, I18N };   // tests
 if (BENCH_ON) benchMount();   // L8: player/?bench
