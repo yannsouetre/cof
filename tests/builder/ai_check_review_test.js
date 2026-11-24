@@ -18,6 +18,7 @@
    M6  a preset declared under 18: no « Je confirme » window, no record — a line that says the declared age prevails.
    M7  a finding naming a picture the file does not hold: no raw id, « image non identifiée ».
    M5  « Exporter le .cof » of one preset: a finding left « à confirmer » comes back once, and its record travels in the exported file.
+   XD  (merge of lot 1, r35) a variant deriving from a nude variant is nude for the AI check too (lot 1's one definition, review 6 R-B).
    LK  a real person whose consent lacks « likeness-image » (or lists it in `excluded`): the builder says what `cof validate` says.
    Usage: node tests/builder/ai_check_review_test.js [repo-root] [work-dir] [SECTIONS,comma-separated]. Exit code 1 on any failure. */
 "use strict";
@@ -188,6 +189,21 @@ const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + Stri
     await p.context().close();
   }
 
+
+  /* ======================= XD (merge of lot 1, r35) ======================= */
+  if (want("XD")) {
+    /* lot 1's one definition of nude content (review 6 R-B): a variant deriving from a nude variant is nude too — its pictures follow the
+       nude ones: left out by default for an adult preset, never sent for a minor one, counted in the window's box */
+    const p = await newPage(); await open(p, CLARA_PHOTOS);
+    await p.evaluate(() => { S.elements.appearance.variants.b1.nudity = true; S.elements.appearance.variants.f1.derives_from = "b1"; delete S.elements.appearance.variants.f1.nudity; });
+    const R = await p.evaluate(() => { const a = cohImages("default", false), b = cohImages("default", true); return { cls: presetAgeState("default").cls, sentNo: a.map(x => x.v._id), leftNo: a.left, sentYes: b.map(x => x.v._id), leftYes: b.left }; });
+    check(R.cls === "adult" && !R.sentNo.includes("f1") && !R.sentNo.includes("b1") && R.leftNo === 6 && R.sentYes.includes("f1") && R.leftYes === 0,
+      "XD: « Visage » derives from the nude « Corps »: its pictures are nude pictures for the AI check — none leaves without the box (6 left out), all with it " + JSON.stringify(R));
+    await typed(p, 15); await p.evaluate(() => { S.elements.appearance.variants.f1.derives_from = "b1"; });
+    const M = await p.evaluate(() => { const b = cohImages("default", true); return { cls: presetAgeState("default").cls, sent: b.map(x => x.v._id), left: b.left }; });
+    check(M.cls === "minor" && !M.sent.includes("f1") && !M.sent.includes("b1"), "XD: the same preset typed 15 — neither the nude nor the derived pictures, even asked « with » them " + JSON.stringify(M));
+    await p.context().close();
+  }
 
   /* ======================= B2 ======================= */
   if (want("B2")) {
