@@ -9521,7 +9521,7 @@ $("#btnToPlayer").onclick=async()=>{if(_building)return;   /* BUSY (r32B) */
   if(PAGE_FILE){const t0=S._builtAt;await $("#btnBuild").onclick();if(S._builtAt!==t0&&S._lastBuilt)await askChoice(t("Ouvrir dans le player"),fileNextHtml(S._lastBuilt.name),[{label:t("Fermer"),value:"",primary:true}]);return}   /* lot 9 (N6): opened from a folder — the file to the downloads, then the two plain links */
   /* N4 (r32): the question « Ouvrir dans le player ? » first; its « Ouvrir » opens the tab (confirmWrite calls _toPlayerOpen in that click).
      Refused, cancelled or blocked by the checks: no tab. The build fails after the tab is open: the tab is closed (as a cancel always did). */
-  let w=null,blocked=false;_toPlayerOpen=()=>{w=window.open("../player/#from-builder","_blank");if(!w){blocked=true;return false}return true};
+  let w=null,blocked=false;_toPlayerOpen=()=>{w=window.open((location.protocol==="file:"?"../player/index.html":"../player/")+"#from-builder","_blank");if(!w){blocked=true;return false}return true};
   let ready=false,file=null,done=false;
   const send=()=>{if(done||!ready||!file)return;done=true;try{w.postMessage({type:"cof-file",name:file.name,bytes:file.bytes},location.origin,[file.bytes]);$("#buildLog").textContent=t("Personnage passé au player")+" : "+file.name}catch(e){buildFailed(e,"#buildLog")}};
   const onMsg=e=>{if(e.origin!==location.origin||e.source!==w||!e.data||typeof e.data!=="object")return;if(e.data.type==="cof-player-ready"){ready=true;send()}else if(e.data.type==="cof-player-got")window.removeEventListener("message",onMsg)};
@@ -9731,6 +9731,8 @@ const SIMPLE_ENTRY=/(^|[?&])simple(=|&|$)/.test(location.search)||/(^|[?&])mode=
 
 </script>
 <!-- Visit counter: GoatCounter (no cookies, no personal data). Loaded only on the public site, never from a local copy or another host; it counts page views and referrers, never the files you open. -->
+<script>/* merge of lot 1 into lot 2 (r35, review 5): over file:// a link to a folder (« builder/?lang=fr », « ../viewer/ ») shows the folder, not the page — it opens its index.html */
+if(location.protocol==="file:")document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;var h=a.getAttribute("href")||"",m=/^(?![a-z][a-z0-9+.-]*:|[/][/]|#)([^?#]*[/])([?#].*)?$/i.exec(h);if(m)a.setAttribute("href",m[1]+"index.html"+(m[2]||""))},true);</script>
 <script>(function(){if(location.hostname!=="yannsouetre.github.io")return;try{var i=new Image();i.referrerPolicy="no-referrer-when-downgrade";i.src="https://syanngpt.goatcounter.com/count?p="+encodeURIComponent(location.pathname)+"&t="+encodeURIComponent(document.title)+"&r="+encodeURIComponent(document.referrer)+"&rnd="+Math.random().toString(36).slice(2)}catch(e){}})();</script>
 </body>
 </html>

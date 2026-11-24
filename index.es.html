@@ -195,6 +195,8 @@ const H={x:"https://twitter.com/intent/tweet?url="+u+"&text="+t,linkedin:"https:
 d.querySelectorAll("[data-net]").forEach(a=>a.href=H[a.dataset.net]);const c=d.querySelector("[data-copy]"),c0=c.textContent;c.onclick=async()=>{try{await navigator.clipboard.writeText(url);c.textContent="copiado \u2713"}catch(e){prompt("Copy this link:",url)}setTimeout(()=>{c.textContent=c0;d.open=false},1200)};
 document.addEventListener("click",e=>{if(!d.contains(e.target))d.open=false});document.addEventListener("keydown",e=>{if(e.key==="Escape")d.open=false})})();
 </script>
+<script>/* merge of lot 1 into lot 2 (r35, review 5): over file:// a link to a folder (« builder/?lang=fr », « ../viewer/ ») shows the folder, not the page — it opens its index.html */
+if(location.protocol==="file:")document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;var h=a.getAttribute("href")||"",m=/^(?![a-z][a-z0-9+.-]*:|[/][/]|#)([^?#]*[/])([?#].*)?$/i.exec(h);if(m)a.setAttribute("href",m[1]+"index.html"+(m[2]||""))},true);</script>
 <!-- Visit counter: GoatCounter (no cookies, no personal data). Loaded only on the public site, never from a local copy or another host; it counts page views and referrers, never the files you open. -->
 <script>(function(){if(location.hostname!=="yannsouetre.github.io")return;try{var i=new Image();i.referrerPolicy="no-referrer-when-downgrade";i.src="https://syanngpt.goatcounter.com/count?p="+encodeURIComponent(location.pathname)+"&t="+encodeURIComponent(document.title)+"&r="+encodeURIComponent(document.referrer)+"&rnd="+Math.random().toString(36).slice(2)}catch(e){}})();</script>
 </body>

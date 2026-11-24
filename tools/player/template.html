@@ -455,5 +455,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
 /*@kit-portraits@*/
 /*@inline:tools/player/player.js@*/
 </script>
+<script>/* merge of lot 1 into lot 2 (r35, review 5): over file:// a link to a folder (« builder/?lang=fr », « ../viewer/ ») shows the folder, not the page — it opens its index.html */
+if(location.protocol==="file:")document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;var h=a.getAttribute("href")||"",m=/^(?![a-z][a-z0-9+.-]*:|[/][/]|#)([^?#]*[/])([?#].*)?$/i.exec(h);if(m)a.setAttribute("href",m[1]+"index.html"+(m[2]||""))},true);</script>
 </body>
 </html>

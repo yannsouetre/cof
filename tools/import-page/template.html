@@ -457,6 +457,8 @@ window.cofImport={take,buildCof,ST,ageGate};
 <!-- Visit counter: GoatCounter, as an image pixel, as on the explorer (D-H5) — no third-party script runs next to your files. No cookies,
      no personal data; only on the public site, never from a local copy or another host; it counts the page view and the referrer
      (Reddit, X, Discord, YouTube…), once when the page opens, never the files you drop. connect-src stays 'none'. -->
+<script>/* merge of lot 1 into lot 2 (r35, review 5): over file:// a link to a folder (« builder/?lang=fr », « ../viewer/ ») shows the folder, not the page — it opens its index.html */
+if(location.protocol==="file:")document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;var h=a.getAttribute("href")||"",m=/^(?![a-z][a-z0-9+.-]*:|[/][/]|#)([^?#]*[/])([?#].*)?$/i.exec(h);if(m)a.setAttribute("href",m[1]+"index.html"+(m[2]||""))},true);</script>
 <script>(function(){if(location.hostname!=="yannsouetre.github.io")return;try{var i=new Image();i.referrerPolicy="no-referrer-when-downgrade";i.src="https://syanngpt.goatcounter.com/count?p="+encodeURIComponent(location.pathname)+"&t="+encodeURIComponent(document.title)+"&r="+encodeURIComponent(document.referrer)+"&rnd="+Math.random().toString(36).slice(2)}catch(e){}})();</script>
 </body>
 </html>

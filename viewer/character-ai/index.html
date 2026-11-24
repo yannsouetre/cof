@@ -546,7 +546,7 @@ function playerBtn(){const b=document.getElementById("btnPlayer");if(b){b.hidden
 document.getElementById("btnPlayer").onclick=()=>{
   if(!curFile)return;
   if(location.protocol==="file:"||location.origin==="null"){alert(tr("toPlayerFile"));return}
-  const w=window.open("../../player/#from-explorer","_blank");
+  const w=window.open((location.protocol==="file:"?"../../player/index.html":"../../player/")+"#from-explorer","_blank");
   if(!w){alert(tr("toPlayerBlocked"));return}
   const f=curFile;let done=false;
   const onMsg=e=>{if(e.origin!==location.origin||e.source!==w||!e.data||typeof e.data!=="object")return;
@@ -1497,6 +1497,8 @@ applyLang();
 {const h0=location.hash.slice(1),i=h0.indexOf("/"),h=i<0?h0:h0.slice(0,i),t=i<0?undefined:h0.slice(i+1);if(h==="clara")sample("clara-mercier.cof",t);else if(h==="duo")sample("clara-martien.cof",t)}   /* #clara/memories:graph, #clara/psyche, #clara/psyche:graph (or :tags, :network), #clara/psyche/<node id> */
 </script>
 <!-- Visit counter: GoatCounter, as an image pixel (D-H5, 6 Nov. 2026) — no third-party script runs next to your files. No cookies, no personal data; only on the public site, never from a local copy or another host; it counts the page view and the referrer, never the files you open. -->
+<script>/* merge of lot 1 into lot 2 (r35, review 5): over file:// a link to a folder (« builder/?lang=fr », « ../viewer/ ») shows the folder, not the page — it opens its index.html */
+if(location.protocol==="file:")document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;var h=a.getAttribute("href")||"",m=/^(?![a-z][a-z0-9+.-]*:|[/][/]|#)([^?#]*[/])([?#].*)?$/i.exec(h);if(m)a.setAttribute("href",m[1]+"index.html"+(m[2]||""))},true);</script>
 <script>(function(){if(location.hostname!=="yannsouetre.github.io")return;try{var i=new Image();i.referrerPolicy="no-referrer-when-downgrade";i.src="https://syanngpt.goatcounter.com/count?p="+encodeURIComponent(location.pathname)+"&t="+encodeURIComponent(document.title)+"&r="+encodeURIComponent(document.referrer)+"&rnd="+Math.random().toString(36).slice(2)}catch(e){}})();</script>
 <div id="caiW" hidden role="dialog" aria-modal="true" aria-labelledby="caiWt"><div class="box"><h2 id="caiWt"></h2><ol><li data-cw="1"></li><li data-cw="2"></li><li data-cw="3"></li></ol><div class="row"><button id="caiWx"></button><button id="caiWe"></button><button class="primary" id="caiWo"></button></div></div></div>
 <script>/* Character.AI version (tools/viewer-cai/gen.py): a welcome window in the explorer's language, shown at every visit (Yann, 8 Nov.) */
