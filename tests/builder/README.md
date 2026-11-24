@@ -366,7 +366,7 @@ key events and by paste, in each age field. M3: the words, the new strings in fi
 ## The last gate before writing (second review of lot 1)
 
 ```
-COF_REL_CLI=<a 1.2.2 cli folder> node tests/builder/age_gate_test.js [repo-root] [work-dir] [R,T2,T3,MIN,TA,TB,M,R4,W]
+COF_REL_CLI=<a 1.2.2 cli folder> node tests/builder/age_gate_test.js [repo-root] [work-dir] [R,T2,T3,MIN,TA,TB,M,R4,REV,F,DR,E,W]
 ```
 
 R: the reviewer's reproductions (a personal memory / a dangerous psyche node at 30 kept in « Construire le .cof ? » for a « Mineur »
@@ -375,6 +375,13 @@ T2: a file with no age and a memory at 29 — both ways out, one click on « Adu
 psyche, random draw, source) through the one parser, « 1 7 », above 150, a refused entry kept. MIN: m-1, m-3, m-4, m-6. W: the walker —
 « Mineur » and untouched-default presets × every combination of every box of every window (Construire, part export, PNG, SOUL) ×
 confirm / cancel, in the advanced mode, Mode simple and the guided mode; every .cof written read back with both command lines.
+Merge of the rights audit into lot 1: DR — every writer (Construire, « Ouvrir dans le player », Mode simple, « Exporter le .cof », PNG,
+SOUL.md) under the rights audit's errors (« fictif » + a real person, a partial consent, a consent date, a Big Five value, a psyche date, a
+relation's age) and the last gate's minor rules (a preset typed 15 listing an intimate variant): refused, said once, nothing written or
+sent; the same characters answered: written, every .cof valid with both command lines (the reference errors of « Exporter le .cof » on
+example 10 — older than this lot, not a hard rule — are logged, not failed). E — the card exports: a card's picture under
+LicenseRef-Unknown said once in the PNG window (not in SOUL.md's), a minor preset with intimate content refused once before any window.
+F — a card export of an adult with an intimate variant and a face works (no « échec »).
 
 
 ## Exporting some presets of a file with several characters (fourth review of lot 1, B-1)
@@ -391,14 +398,17 @@ lines validate the file.
 ## Nothing nude, intimate, flagged or risk-marked in a minor preset (fourth review of lot 1, B-2)
 
 ```
-COF_REL_CLI=<a 1.2.2 cli folder> node tests/builder/minor_list_test.js [repo-root] [work-dir] [W,N,G]
+COF_REL_CLI=<a 1.2.2 cli folder> node tests/builder/minor_list_test.js [repo-root] [work-dir] [W,N,G,B]
 ```
 
 W: minor presets (typed 12, 15, 17, « Mineur ») × six forbidden kinds (nude, intimate and flagged memories; nude, dangerous and
 inappropriate psyche nodes) × Construire and « Exporter le .cof » (the minor preset alone, with the adult one) × the window's « keep »
 boxes: the screen and the Checks (« à relire ») leave it out of the minor preset, the window says so, every file is validated by both
 command lines with no error and the adult preset keeps it. N: the author's own list naming one is an error, nothing written. G: the last
-gate refuses a manifest whose minor preset lists one (the left-out switched off), and each ported rule of cof validate.
+gate refuses a manifest whose minor preset lists one (the left-out switched off), and each ported rule of cof validate. B (merge of the
+rights audit, then corrections after the merge, item 7): when every written preset is « Mineur » (or the minor preset is exported alone)
+the intimate memory is not written at all and one locked row says it; the file validates with no backstage memory. W follows items 6 and
+7: what a box removes is not « left out of a list », and with « Jeune » written alone the locked row replaces the per-preset line.
 
 age_gate_test.js section R4 (fourth review of lot 1): F-1, an export's « keep » choices apply to its file and never change the Build
 step's boxes; m-4, nothing left to undo after a successful write; m-5, the export recall names the exported presets only and says where
@@ -414,3 +424,59 @@ G5: guided mode, a double click on the shape leaves the age card open (its « Va
 G6: « -3 » then « Valider »: the refusal once, under the field, gone when the field is emptied.
 S: the build refusal in six languages.
 H: the advanced header on one line at 1400, 1440 and 1600 px in six languages.
+
+## Corrections after the merge of the rights audit (lot 1, « a screen says what the file contains »)
+
+```
+COF_REL_CLI=<a 1.2.2 cli folder> node tests/builder/fusion_fixes_test.js [repo-root] [work-dir] [W2,X3,X3H,D4,P5,M7,F6,F4,RB,L6,RA,RC,C1,MX,NW,EX]
+```
+
+W2: « Le fichier contiendra : » names memories and a psyche only when the file holds them (a new character with nothing, memories only,
+psyche only, both) in Mode simple, Construire and « Exporter le .cof » of a preset; the file written holds what the sentence names.
+X3: every preset of the 9 examples and 3 samples exported alone (« Exporter le .cof »): validated by both command lines; the window's
+count « {n} élément(s) gardé(s) parce qu'un souvenir gardé les cite. » equals the cited elements the file holds outside the preset's
+lists; every kept memory and node file says what it said in the original (a link to a node of a character not exported aside). The
+two-character file's memories whose `who` names the character not exported are logged (LOG), not failed: an open decision of the owner.
+X3H: the element a memory cites marked nude — left out with its reference for a preset typed 12, kept for the adult preset.
+D4: the empty date fields (Rights « Accordé le » / « Expire le », a memory's « Date », a node's « Depuis » / « Jusqu'à (date) ») show the
+expected form in six languages, never an example date.
+P5: the « Mineur » presets' line agrees in number (one memory, three) and presets with the same line are named once; the window's
+lines keep their order (boxes' sentence, presets' line, en coulisses, « Le fichier contiendra »); five other languages.
+M7 (hard rule 1): no written preset « Adulte » — the fifth review's setups (one « Mineur » preset, typed 10 or without any age) in
+Construire, « Ouvrir dans le player », « Exporter le .cof » and Mode simple: nothing nude, intimate or explicit written, the locked row
+and its line, both command lines validate without the « every preset is a minor » warning; an « Adulte » preset added: everything kept;
+the « Mineur » preset exported alone; a reopened file without any age (then « Adulte »: written). Fixture: `fixtures-fusion/setup1.js`.
+F6: the window's lines follow its boxes — the fifth review's scenarios (reverse, reverse with own lists, period, an « Adulte » preset with
+own lists) × Construire, « Exporter le .cof », « Ouvrir dans le player » × every combination of the boxes; after each toggle the per-preset
+line, the backstage line, the « Aucun preset écrit n'est « Adulte » » row and « Avec : » are compared with the file written
+(`fixtures-fusion/window_facts.py`: lists, ages, the validator's backstage warnings).
+RB, L6 (review 6, R-B): whole elements — a derived variant follows its nude parent (also in « tout public »), a nude node of a character
+with no adult preset is not written at all, a node carrying a nude variant's picture is such content; every written preset lists what the
+Presets step shows. Scenarios: `fixtures-fusion/review6_scenarios.js` (+ `png.js`); files read by `fixtures-fusion/file_facts.py`.
+RA (review 6, R-A): two characters — the adult's content written, none of the « Mineur » character's; the row names it.
+RC (review 6, R-C, m-5): a node with a nude variant's picture, unmarked — an error in the Checks (images kept and re-encoded), nothing
+written; marked, written and valid; an intimate variant in a second character's « Mineur » preset — said by the Checks.
+C1 (review 6 F-1): the PNG card and SOUL.md of review 5's « Mineur » character are written, nothing intimate inside.
+F4 (review 6 F-4): box sequences where the locked row appears or goes after a box changed — the window at confirmation is the file.
+MX (review 6 m-1 to m-3): no boxes' sentence without a box; one fact once and « … le cite » for one; the risk-only line.
+NW (addendum b): the nudity window names a memory and a psyche node's picture. EX: the 12 examples and samples rebuilt lose no element.
+
+## Presets step: why a ticked memory is not written (owner's test of 23 Nov., cards B5 and B6)
+
+```
+node tests/builder/presets_colors_test.js [repo-root]
+```
+
+A: in a « Mineur » preset a nude memory the author ticked is red (🚫, tooltip « Coché, mais jamais écrit dans un preset « Mineur ». »),
+one red line with its count and « Les décocher » under the « Adulte | Mineur » control; the window before writing counts the same; a
+click elsewhere keeps it; « Adulte » again: an ordinary ticked memory; a click on it unticks it. Never written in that preset.
+B: 40 memories, 12 red (2 inside a period, which shows « 🚫 2 ») and 5 orange (« Mineur » without an age, adult ages): two lines with
+counts, never names; the Checks name three then « et 2 autres »; each « Les décocher » in one step; the list written equals the items
+shown ticked. FA (review 7): its own list names red ones — one grouped warning, no error; « Construire » writes, the « Mineur »
+preset lists none, both command lines OK; a file from disk whose « Mineur » preset names one: the same. FB (review 7): typed 15 or 12, the red ones lived after that age are in the
+library, red, clickable; the count follows. RC (review 7): the R-C line's « Marquer « nudité » » marks the node in one click
+(the window confirmed); the error goes. FC: the age typed and the step drawn in one task — the red state shows. M4 (review 7): tags.content with two characters; the purge
+counts a derived variant; the images line counts written elements only; the Checks refuse before « Éléments en coulisses ». C: card B5, one memory — its named line, in the warning colour. D: a red psyche node. SEG (owner, 23 Nov.): the
+« Adulte | Mineur » control's two segments are symmetric, the selected one in the player's calmer green (dark and light; Presets step
+and Mode simple), readable.
+L: the new strings in five languages.

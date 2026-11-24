@@ -9,7 +9,11 @@
    2. A walker: for a « Mineur » preset and an untouched-default preset, every combination of every box of every window before writing
       (Construire, « Exporter le .cof », PNG card, SOUL.md), confirmed and cancelled, in the advanced mode, Mode simple and the guided mode;
       the bytes written are read back with this CLI and the released 1.2.2 CLI (COF_REL_CLI), the invariants asserted on them.
-   Usage: node tests/builder/age_gate_test.js [repo-root] [work-dir] [sections: R,W]. Exit code 1 on any failure. */
+   3. (merge of the rights audit into lot 1, 2.b and 2.e) DR: every writer under the rights audit's errors and the last gate's minor
+      rules — refused, said once, nothing written; answered, written and valid. E: the card exports — the unknown licence of a card's
+      picture said once, a minor preset with intimate content refused once before any window. F (2.f): an adult's intimate
+      variant and a face — the card exports work (no « échec »).
+   Usage: node tests/builder/age_gate_test.js [repo-root] [work-dir] [sections: R,T2,T3,MIN,TA,TB,R4,M,REV,F,DR,E,W]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os"), { spawnSync } = require("child_process");
 const { chromium } = require("playwright");
@@ -25,6 +29,7 @@ const check = (c, msg) => { console.log((c ? "ok   " : "FAIL ") + msg); if (c) n
 const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp" };
 const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (!f.startsWith(ROOT)) { s.writeHead(403); return s.end(); } try { if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); s.writeHead(200, { "content-type": mime[path.extname(f)] || "application/octet-stream" }); s.end(fs.readFileSync(f)); } catch (e) { s.writeHead(404); s.end(); } });
 const PNG64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", PNG = Buffer.from(PNG64, "base64");
+const PNG64_B = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";   /* another 1x1 PNG (a red pixel) */
 const READ = `import sys, json, zipfile
 sys.path.insert(0, sys.argv[2])
 from cof_cli.model import preset_age
@@ -62,7 +67,7 @@ const SHORT = "déclaré « Adulte » par défaut";
     { const p = await newPage(); await named(p); await p.evaluate(() => { go("presets"); presetAgeChoose("default", "minor"); renderPresets(); }); const vid = await risky(p, 30); await p.evaluate(() => setPurge(false, true));
       check((await errs(p)).length === 0, "R (B-2) a « dangerous » node with a picture at 30: « Mineur », the Checks pass");
       let d = await start(p, "cof"); await setBoxes(p, { dangerous: true }); d = await dlgOpen(p);
-      check(d && !d.okDis && !d.gate && /Preset « ⁨?Défaut⁩? » \(« Mineur »\) : 1 souvenir ou nœud de psyché nus, intimes, signalés ou à risque laissés hors de sa liste/.test(d.b), "R (B-2): ticked, the window says the node is left out of the « Mineur » preset, « Confirmer » enabled — " + (d ? d.b.slice(-260) : ""));
+      check(d && !d.okDis && !d.gate && /Preset « ⁨?Défaut⁩? » \(« Mineur »\) : 1 nœud de psyché à risque laissé hors de sa liste/.test(d.b), "R (B-2) (review 6 m-3: the risk-only form): ticked, the window says the node is left out of the « Mineur » preset, « Confirmer » enabled — " + (d ? d.b.slice(-260) : ""));
       await press(p, "ok"); await settle(p); const bl = await blobs(p); let r = null;
       if (bl.length) { const f = path.join(WORK, "rb2.cof"); fs.writeFileSync(f, Buffer.from(bl[0].b64, "base64")); const m = JSON.parse(spawnSync("python3", ["-c", "import sys,zipfile;print(zipfile.ZipFile(sys.argv[1]).read('manifest.json').decode())", f], { encoding: "utf8" }).stdout); r = { inFile: !!(m.elements?.psyche?.variants || {})[vid], listed: (m.presets.default.slots?.psyche || []).includes(vid), age: cliRead(f, path.join(ROOT, "cli")).default }; fs.unlinkSync(f); }
       check(r && r.inFile && !r.listed && (r.age === null || r.age < 18), "R (B-2): written — the node in the file, not in the « Mineur » preset, which reads as a minor's " + JSON.stringify(r));
@@ -319,6 +324,138 @@ const SHORT = "déclaré « Adulte » par défaut";
     await close(p);
   }
 
+  /* ======================= DR: the rights audit's errors and the last gate, every writer (merge of the rights audit, 2.b) ======================= */
+  /* Every written output — Construire, « Ouvrir dans le player », Mode simple, « Exporter le .cof », the PNG card, SOUL.md + IDENTITY.md —
+     refuses in the same cases as the Checks: a file that says both « fictif » and a real person, a partial consent, the free fields the
+     validator would refuse (a consent date, a Big Five value, a psyche date, a relation's age), and the last gate's minor rules (a preset
+     typed 15 listing an intimate variant). Nothing is written, the refusal is said once. The same characters, answered, are written by
+     every writer and every .cof validates with this CLI and the released 1.2.2 CLI (COF_REL_CLI). */
+  if (want("DR")) {
+    const pyR = (args, cwd) => spawnSync(process.env.PYTHON || "python3", args, { encoding: "utf8", cwd: cwd || path.join(ROOT, "cli") });
+    const packed = (name, ex, edit) => { const d = path.join(WORK, name); fs.rmSync(d, { recursive: true, force: true }); fs.cpSync(path.join(ROOT, "spec", "examples", ex), d, { recursive: true });
+      if (edit) { const mp = path.join(d, "manifest.json"); const m = JSON.parse(fs.readFileSync(mp, "utf8")); edit(m); fs.writeFileSync(mp, JSON.stringify(m, null, 1)); }
+      const out = path.join(WORK, name + ".cof"); const r = pyR(["-m", "cof_cli.cli", "pack", d, "-o", out, "--force"]); if (r.status !== 0) throw new Error(r.stdout + r.stderr); fs.rmSync(d, { recursive: true, force: true }); return out; };
+    const GOOD = { subject_is_real_person: true, scope: ["conversational-persona"], granted: "2026-01-01", proof: [{ type: "other", uri: "https://example.org/proof" }] };
+    const CLARA = packed("dr-clara", "10-clara-mercier"), BOTH = packed("dr-both", "10-clara-mercier", m => { m.identities.id1.consent = GOOD; m.rights.consent = GOOD; });
+    const BOTH01 = packed("dr-both01", "01-clara-text-only", m => { m.fictional = true; m.rights = m.rights || {}; m.rights.consent = GOOD; if (m.identities) for (const I of Object.values(m.identities)) { I.fictional = true; I.consent = GOOD; } });
+    const DUO = packed("dr-duo", "11-duo-clara-martien");
+    const openCof = async (p, f) => { await p.setInputFiles("#fileOpen", f); await p.waitForFunction(() => S.loadedManifest, null, { timeout: 60000 }); await p.waitForTimeout(1200); for (let i = 0; i < 3; i++) { if (await p.$("#dlg.on")) { await p.click("#dlg.on .dbtns .primary"); await p.waitForTimeout(400); } } p.dialogs.length = 0; };
+    const dismiss = async p => { for (let i = 0; i < 4; i++) { const b = await p.$('#dlg.on .dbtns button[data-v="false"], #dlg.on .dbtns button:not(.primary)'); if (!b) { const x = await p.$("#dlg.on .dbtns button"); if (!x) break; await x.click(); } else await b.click(); await p.waitForTimeout(300); } p.dialogs.length = 0; };
+    const realNoDate = p => p.evaluate(() => { const I = S.identities[S.defaultIdentity]; I.fictional = false; I.public = false; go("identity"); renderIdentities(); go("rights"); const r = document.getElementById("c_real"); r.value = "yes"; r.dispatchEvent(new Event("change"));
+      for (const o of document.getElementById("c_scope").options) o.selected = o.value === "conversational-persona"; document.getElementById("c_scope").dispatchEvent(new Event("change")); const g = document.getElementById("c_granted"); g.value = ""; g.dispatchEvent(new Event("input")); });
+    const setGranted = (p, v) => p.evaluate(v => { go("rights"); const g = document.getElementById("c_granted"); g.value = v; g.dispatchEvent(new Event("input")); }, v);
+    const cases = {
+      /* name: [setup, fix (null: the error is fixed by answering in the Checks' own words), the Checks' error code] */
+      "fictif + real person": [async p => openCof(p, BOTH), async p => p.evaluate(() => { const el = document.querySelector('#step-identity [data-i="fictional"]') || null; const I = S.identities[S.defaultIdentity]; go("identity"); renderIdentities(); const sel = document.querySelector('[data-i="fictional"]'); sel.value = "false"; sel.dispatchEvent(new Event("change", { bubbles: true })); }), "fiction-both"],
+      "partial consent (no date)": [async p => { await openCof(p, CLARA); await realNoDate(p); }, async p => { await setGranted(p, "2026-10-01"); await p.setInputFiles("#c_proof", { name: "proof.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") }); await p.waitForTimeout(300); }, "consent-granted"],
+      "consent date « hier »": [async p => { await openCof(p, CLARA); await realNoDate(p); await p.setInputFiles("#c_proof", { name: "proof.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") }); await p.waitForTimeout(300); await setGranted(p, "hier"); }, async p => setGranted(p, "2026-10-01"), "consent-date"],
+      "Big Five 1.7": [async p => { await openCof(p, CLARA); await p.evaluate(() => { go("elements"); curCat = "personality"; renderTabs(); renderPanel(); const el = document.querySelector('[data-big5="openness"]'); el.closest("details") && (el.closest("details").open = true); el.value = "1.7"; el.dispatchEvent(new Event("input", { bubbles: true })); }); },
+        async p => p.evaluate(() => { const el = document.querySelector('[data-big5="openness"]'); el.value = "0.7"; el.dispatchEvent(new Event("input", { bubbles: true })); }), "big5-range"],
+      "psyche date « hier »": [async p => { await openCof(p, CLARA); await p.evaluate(() => { go("psyche"); renderPsyche(); const el = document.querySelector('[data-ps="date"]'); el.closest("details") && (el.closest("details").open = true); el.value = "hier"; el.dispatchEvent(new Event("change")); }); },
+        async p => p.evaluate(() => { go("psyche"); renderPsyche(); const el = document.querySelector('[data-ps="date"]'); el.closest("details") && (el.closest("details").open = true); el.value = "2019-06"; el.dispatchEvent(new Event("change")); }), null],
+      "relation age -3": [async p => { await openCof(p, DUO); await p.evaluate(() => { go("identity"); const I = S.identities[S.defaultIdentity]; I.relations = I.relations || []; if (!I.relations.length) I.relations.push({ to: Object.keys(S.identities).find(k => k !== S.defaultIdentity), type: "friend", label: "" }); renderIdentities(); const el = document.querySelector("#step-identity [data-rsince]"); el.value = "-3"; el.dispatchEvent(new Event("input", { bubbles: true })); }); },
+        async p => p.evaluate(() => { const el = document.querySelector("#step-identity [data-rsince]"); el.value = "12"; el.dispatchEvent(new Event("input", { bubbles: true })); }), "relation-since"],
+      "preset 15 listing an intimate variant": [async p => { await named(p); await p.evaluate(async b64 => { const bl = () => new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: "image/png" });
+          const f = addVariant("appearance", { kind: "face", label: "Visage", age: 15, age_basis: "declared" }); await onFiles("appearance", f, variants("appearance")[f], "image", [new File([bl()], "face.front.png", { type: "image/png" })]);
+          const i = addVariant("appearance", { kind: "intimate", label: "Intime", age: 30, age_basis: "declared", nudity: true }); await onFiles("appearance", i, variants("appearance")[i], "image", [new File([bl()], "intimate.png", { type: "image/png" })]);
+          go("presets"); const P = S.presets.default; P.slots = P.slots || {}; P.slots.appearance = [f, i]; ageTouched("default"); P.age_override = 15; P._ageBasis = "declared"; delete P._ageless; renderPresets(); window.__drI = i; }, PNG64); },
+        async p => p.evaluate(() => { const P = S.presets.default; P.slots.appearance = P.slots.appearance.filter(x => x !== window.__drI); delete S.elements.appearance.variants[window.__drI]; renderPresets(); }), null],
+    };
+    const WR = ["cof", "player", "part", "png", "soul"];
+    const REAL = new Set(["fictif + real person", "partial consent (no date)", "consent date « hier »"]);
+    const fire = (p, w) => p.evaluate(w => { window.__dl.length = 0; window.__opened = 0; window.open = () => { window.__opened++; return null; };
+      if (w === "cof") { go("build"); document.getElementById("btnBuild").click(); } else if (w === "player") document.getElementById("btnToPlayer").click(); else if (w === "part") exportPresets([S.defaultPreset], "Part"); else if (w === "png") document.getElementById("btnExportPng").click(); else if (w === "soul") document.getElementById("btnExportSoul").click(); else if (w === "easy") document.getElementById("e_build").click(); }, w);
+    const REFUSAL = /Corrigez d'abord les erreurs|Export refusé : les contrôles signalent des erreurs|^Rien n'a été écrit\./;
+    let nRef = 0, nOk = 0;
+    for (const [name, [setup, fix, code]] of Object.entries(cases)) {
+      for (const w of WR) {
+        const p = await newPage(); await setup(p); await dismiss(p);
+        const E = await p.evaluate(() => runChecks().filter(i => i.sev === "error").map(i => [i.code || "", i.msg]));
+        check(E.length > 0 && (!code || E.some(e => e[0] === code)), `DR ${name} ${w}: the Checks have the error${code ? " « " + code + " »" : ""} — ${JSON.stringify(E.slice(0, 2).map(e => e[1].slice(0, 120)))}`);
+        p.dialogs.length = 0; await fire(p, w); await p.waitForTimeout(1500); const win = await dlgOpen(p);
+        /* a refusal is said once: the Checks' or the last gate's sentence before any window, or — a hard rule the window itself
+           shows (rules 2 and 3) — the window's ⛔ with « Fermer » only; a window that offers « Confirmer » is confirmed: it must still write nothing */
+        const hard = !!(win && win.h && /Export refusé : une règle dure de COF s'applique/.test(win.b));
+        const offered = win && win.h ? await press(p, "ok") : false; if (hard) await p.evaluate(() => [...document.querySelectorAll("#dlg.on .dbtns button")].find(x => /Fermer/.test(x.textContent))?.click());
+        await settle(p); const bl = await blobs(p); const opened = await p.evaluate(() => window.__opened);
+        const said = p.dialogs.filter(x => REFUSAL.test(x));
+        check(!bl.length && !opened && !offered && (hard ? !said.length : said.length === 1 && !(win && win.h)), `DR ${name} ${w}: refused, nothing written or sent, said once (${hard ? "the window's ⛔" : "before any window"}) — ${JSON.stringify(p.dialogs.map(x => x.slice(0, 110)))}${win && win.h ? " window « " + win.h + " »" : ""}`);
+        nRef++; await close(p);
+      }
+      /* answered: every writer goes ahead; each .cof validates with both command lines */
+      const p = await newPage(); await setup(p); await dismiss(p); await fix(p); await dismiss(p); const E = await p.evaluate(() => runChecks().filter(i => i.sev === "error").map(i => i.msg));
+      check(!E.length, `DR ${name}, answered: no error left ${JSON.stringify(E.slice(0, 2))}`);
+      for (const w of REAL.has(name) ? ["cof", "part", "soul"] : ["cof", "part", "png", "soul"]) {
+        p.dialogs.length = 0; await fire(p, w); const d = await waitDlg(p); if (d && d.h) await press(p, "ok"); await settle(p); const bl = await blobs(p);
+        check(bl.length > 0, `DR ${name}, answered, ${w}: written ${JSON.stringify(p.dialogs.map(x => x.slice(0, 100)))}`);
+        const cof = bl.find(b => /zip/.test(b.type));
+        if (cof) { const f = path.join(WORK, "dr.cof"); fs.writeFileSync(f, Buffer.from(cof.b64, "base64"));
+          for (const [nm, dir] of [["this CLI", path.join(ROOT, "cli")]].concat(REL_CLI ? [["1.2.2", REL_CLI]] : [])) { const r = pyR(["-m", "cof_cli.cli", "validate", f], dir); let errL = ((r.stdout || "") + (r.stderr || "")).split("\n").filter(x => /ERROR/.test(x));
+            if (w === "part") { const ref = errL.filter(x => /unknown element|unknown identity/.test(x)); if (ref.length) console.log(`info DR ${name}, answered, part (${nm}): reference errors of « Exporter le .cof » (not a hard rule; older defect): ${ref.slice(0, 2).join(" | ")}`); errL = errL.filter(x => !/unknown element|unknown identity/.test(x)); }
+            check(!errL.length && (w === "part" || r.status === 0), `DR ${name}, answered, ${w}: cof validate (${nm}) — no ${w === "part" ? "hard-rule " : ""}error ${errL.slice(0, 2).join(" | ")}`); }
+          fs.unlinkSync(f); }
+        nOk++; await p.evaluate(() => { window.__dl.length = 0; });
+      }
+      await close(p);
+    }
+    /* Mode simple: a file that says both « fictif » and a real person (example 01, one preset, no memory) */
+    { const p = await newPage(); await openCof(p, BOTH01); const mode = await p.evaluate(() => { trySetMode("easy"); return MODE; });
+      check(mode === "easy", `DR Mode simple: example 01 with « fictif » and a real person opens in Mode simple (${mode})`);
+      const E = await p.evaluate(() => runChecks().filter(i => i.sev === "error").map(i => i.code || ""));
+      await fire(p, "easy"); await p.waitForTimeout(1500); const win = await dlgOpen(p); if (win && win.h) await press(p, "ok"); await settle(p);
+      const ban = await p.evaluate(() => (document.querySelector("#e_log [data-ebanner]") || {}).textContent || "");
+      check(E.includes("fiction-both") && !(await blobs(p)).length && /Le fichier dit à la fois « Fictif : oui » et « personne réelle »/.test(ban), `DR Mode simple: refused, the Checks' sentence in its banner — « ${ban.slice(0, 160)} »`);
+      nRef++; await close(p); }
+    console.log(`info DR: ${nRef} refusals, ${nOk} answered writes`);
+  }
+
+  /* ======================= F: a card export of a character with an intimate variant (merge of the rights audit, 2.f) ======================= */
+  /* assetIntimate called .includes on the Set assetIdsOf returns: every PNG / SOUL.md export of a character with an intimate or nude variant
+     and a face failed with « échec : assetIdsOf(...).includes is not a function » (since 1.2.3). An adult (30): the window, then written. */
+  const fireK = (p, w) => p.evaluate(w => { window.__dl.length = 0; if (w === "cof") { go("build"); document.getElementById("btnBuild").click(); } else document.getElementById(w === "png" ? "btnExportPng" : "btnExportSoul").click(); }, w);
+  const window_minorI = async (p, age) => { await named(p); await p.evaluate(async ([b64, age]) => { const bl = () => new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: "image/png" });
+      const f = addVariant("appearance", { kind: "face", label: "Visage", age, age_basis: "declared" }); await onFiles("appearance", f, variants("appearance")[f], "image", [new File([bl()], "face.front.png", { type: "image/png" })]);
+      const i = addVariant("appearance", { kind: "intimate", label: "Intime", age: 30, age_basis: "declared", nudity: true }); await onFiles("appearance", i, variants("appearance")[i], "image", [new File([bl()], "intimate.png", { type: "image/png" })]);
+      go("presets"); const P = S.presets.default; P.slots = P.slots || {}; P.slots.appearance = [f, i]; ageTouched("default"); P.age_override = age; P._ageBasis = "declared"; delete P._ageless; renderPresets(); }, [PNG64, age]);
+    await p.waitForTimeout(400); for (let i = 0; i < 3; i++) { if (await p.$("#dlg.on")) { await p.click("#dlg.on .dbtns .primary"); await p.waitForTimeout(400); } } p.dialogs.length = 0; };
+  if (want("F")) {
+    for (const w of ["png", "soul"]) {
+      const p = await newPage(); await window_minorI(p, 30); await fireK(p, w); const d2 = await waitDlg(p); if (d2) { await press(p, "ok"); } await settle(p);
+      check(!!d2 && !p.dialogs.some(x => /échec|is not a function/.test(x)) && (await blobs(p)).length > 0, `F an adult (30) with an intimate variant and a face, ${w}: the window, then written — ${JSON.stringify(p.dialogs.map(x => x.slice(0, 120)))}`);
+      await close(p);
+    }
+  }
+
+  /* ======================= E: the card exports, said once (merge of the rights audit, 2.e) ======================= */
+  /* (1) a card's picture imported in the builder is LicenseRef-Unknown: the PNG card carries it — its window says so once, in the .cof
+     window's words; SOUL.md carries no picture — not said. (2) a preset typed 15 listing an intimate variant: the PNG card and SOUL.md are
+     refused once, by the last gate's sentence, before any window (never a window promising « un fond neutre » then a refusal).
+*/
+  if (want("E")) {
+    const UNK = /fichiers? venus? d'une carte ou d'un fichier sans licence part(?:ent)? sous une licence inconnue \(LicenseRef-Unknown\)/g;
+    const CARD = path.join(ROOT, "tests", "fixtures", "platform-import", "caitools-card.png");
+    const card = async p => { await p.evaluate(() => setMode("advanced")); const cb64 = fs.readFileSync(CARD).toString("base64");
+      p.evaluate(async b64 => { const f = new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], "caitools-card.png", { type: "image/png" }); await importCardFile(f); }, cb64).catch(() => {});
+      for (let i = 0; i < 40 && !(await p.evaluate(() => S.assets.length)); i++) await p.waitForTimeout(300); await p.waitForTimeout(800);
+      for (let i = 0; i < 4; i++) { if (await p.$("#dlg.on")) { await p.click("#dlg.on .dbtns .primary"); await p.waitForTimeout(500); } }
+      await p.evaluate(() => { for (const v of Object.values(variants("appearance"))) if (v.age === undefined || v.age === null || v.age === "") { v.age = 30; v.age_basis = "apparent"; } go("presets"); });
+      await p.evaluate(() => { const b = document.querySelector('#presetList [data-agecls="adult"]'); if (b) b.click(); }); await p.waitForTimeout(500);
+      for (let i = 0; i < 3; i++) { if (await p.$("#dlg.on")) { await p.click("#dlg.on .dbtns .primary"); await p.waitForTimeout(400); } } p.dialogs.length = 0; };
+    for (const [w, n] of [["png", 1], ["soul", 0], ["cof", 1]]) {
+      const p = await newPage(); await card(p); await fireK(p, w); const d = await waitDlg(p);
+      const k = d ? (d.b.match(UNK) || []).length : -1;
+      check(k === n, `E imported card, ${w}: the window says the unknown licence ${n} time(s) (${k})`);
+      if (d) { await press(p, "ok"); await settle(p); check((await blobs(p)).length > 0 && !p.dialogs.length, `E imported card, ${w}: written, no other message ${JSON.stringify(p.dialogs)}`); }
+      await close(p);
+    }
+    for (const w of ["png", "soul"]) {
+      let p = await newPage(); await window_minorI(p, 15); await fireK(p, w); await p.waitForTimeout(2000); const d = await dlgOpen(p); await settle(p);
+      const rf = p.dialogs.filter(x => /^Rien n'a été écrit\. Preset default : déclinaison intime appearance\.\w+ \(« ⁨?Intime⁩? »\) dans un preset de moins de 18 ans \(âge 15\) — interdit\./.test(x));
+      check(!(d && d.h) && p.dialogs.length === 1 && rf.length === 1 && !(await blobs(p)).length, `E preset 15 listing an intimate variant, ${w}: refused once, before any window, nothing written — ${JSON.stringify(p.dialogs.map(x => x.slice(0, 160)))}${d && d.h ? " window « " + d.h + " »" : ""}`);
+      await close(p);
+    }
+  }
+
   /* ======================= 2. the walker ======================= */
   if (want("W")) {
     let combos = 0, writes = 0;
@@ -338,7 +475,7 @@ const SHORT = "déclaré « Adulte » par défaut";
     const setups = {
       advM: async p => { await named(p); await p.evaluate(() => { go("presets"); presetAgeChoose("default", "minor"); renderPresets(); }); await personal(p, 30); await risky(p, 30); await p.evaluate(() => setPurge(false, true)); },
       advD: async p => { await named(p); await personal(p, 30); await risky(p, 30); await p.evaluate(() => setPurge(false, true));
-        await p.evaluate(b64 => { memNew("moment"); const vid = Object.keys(S.memories).pop(); const m = S.memories[vid]; m.label = "Plage"; m.node.gist.fr = "Une baignade."; m.node.when = { age: { value: 31 } }; m.node.who = [{ identity: "self", shown: true }]; m.age = 31; m.nudity = true; m.node.explicit = "nudity"; const pth = `elements/memories/${vid}/a.png`; S.memFiles.set(pth, new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: "image/png" })); m.media = [{ id: "mm-" + vid, path: pth, mediaType: "image/png", name: "a.png" }]; }, PNG64); },
+        await p.evaluate(b64 => { memNew("moment"); const vid = Object.keys(S.memories).pop(); const m = S.memories[vid]; m.label = "Plage"; m.node.gist.fr = "Une baignade."; m.node.when = { age: { value: 31 } }; m.node.who = [{ identity: "self", shown: true }]; m.age = 31; m.nudity = true; m.node.explicit = "nudity"; const pth = `elements/memories/${vid}/a.png`; S.memFiles.set(pth, new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: "image/png" })); m.media = [{ id: "mm-" + vid, path: pth, mediaType: "image/png", name: "a.png" }]; }, PNG64_B); },   /* review 6 R-C: a picture of its own — the same bytes as the personal memory's would make that memory carry a nude picture */
       easyM: async p => { await p.evaluate(() => setMode("easy")); await p.fill("#e_name", "Iris Vale"); await p.dispatchEvent("#e_name", "input"); await p.click('#e_agelessSlot [data-agecls="minor"]'); },
       easyD: async p => { await p.evaluate(() => setMode("easy")); await p.fill("#e_name", "Iris Vale"); await p.dispatchEvent("#e_name", "input"); },
       easyPhotoD: async p => { await p.evaluate(() => setMode("easy")); await p.fill("#e_name", "Iris Vale"); await p.dispatchEvent("#e_name", "input"); await p.setInputFiles("#e_file", { name: "f.png", mimeType: "image/png", buffer: PNG }); await p.waitForTimeout(900); },

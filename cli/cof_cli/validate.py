@@ -277,6 +277,12 @@ def _person_warnings(rep, who: str, rec: dict, consent) -> None:
     pf = rec.get("public_figure")
     if pf is not None and not isinstance(pf, bool):
         rep.warnings.append(f"{who}: public_figure is {json.dumps(pf)[:30]} — only true declares a public figure; read as a non-public person")
+    if rec.get("fictional") is True and isinstance(consent, dict) and consent.get("subject_is_real_person") is True:
+        # audit n° 2 (lot 1 of 1.2.3.1, hard rule 2): a warning, never an error — files written so stay valid
+        rep.warnings.append(f"{who}: says fictional true but carries a real person's consent (subject_is_real_person) — both "
+                            "statements at once: the tools read it as a real non-public person (the protective reading); say which "
+                            "it is (`cof rights person --private` or `--public`, or remove the consent record)")
+        return
     if rec.get("fictional") is not False:
         if pf is True:
             rep.warnings.append(f"{who}: public_figure is true on a fictional character — ignored (it only qualifies a real person)")
@@ -291,6 +297,29 @@ def _person_warnings(rep, who: str, rec: dict, consent) -> None:
         rep.warnings.append(f"{who}: real non-public person without a consent record — fine for personal use (the author is responsible); "
                             "without a valid consent covering 'conversational-persona' it can be neither played nor exported (hard rule 2) — "
                             "a public figure is declared with `cof rights person --public`")
+
+def _read_as_real_view(manifest: dict) -> dict:
+    """A copy of `manifest` where each record that says both `fictional: true` and a real person's consent (selection.fiction_both,
+    = cofselect.js fictionBoth) reads `fictional: false`, `public_figure` absent — the protective reading every tool applies; the
+    manifest itself when there is none."""
+    from .selection import fiction_both
+    ids = manifest.get("identities") if isinstance(manifest.get("identities"), dict) else None
+    both = [i for i in (ids or {None: None}) if fiction_both(manifest, i)]
+    if not both:
+        return manifest
+    import copy
+    v = copy.deepcopy(manifest)
+    for i in both:
+        if i is None or (ids and i == v.get("default_identity")) or (ids and len(ids) == 1):
+            v["fictional"] = False
+            v.pop("public_figure", None)
+        if i is not None:
+            v["identities"][i]["fictional"] = False
+            v["identities"][i].pop("public_figure", None)
+            if v["identities"][i].get("consent") is None and len(ids) == 1:
+                v["identities"][i]["consent"] = (v.get("rights") or {}).get("consent")
+    return v
+
 
 HARD_UNCHECKED = ("hard rules (minors, real persons' consent) could not be checked: the manifest is too malformed for them ({}) — "
                   "fix the errors above; until then nothing that needs those rules (pack --force, merge) goes ahead")
@@ -446,6 +475,13 @@ def validate_dir(src: Path, rep: Report, *, recompute: bool = True, _schema: boo
                     rep.errors.append(f"identities.{iid}.default_preset: unknown preset {dpi}")
                 elif dpi and preset_owner(manifest, dpi) != iid:
                     rep.errors.append(f"identities.{iid}.default_preset: preset {dpi} belongs to character {preset_owner(manifest, dpi)}")
+    # Lot 1 (1.2.3.1, review 5 F-2, hard rule 2): a record that says both `fictional: true` and a real person's consent is READ
+    # as a real non-public person by every tool; every real-person rule below applies to it, with the same errors and messages as
+    # with `fictional: false` (the contradiction itself stays the warning above). The rules read a view; the manifest returned
+    # (recompute, pack) is the file's own, unchanged.
+    manifest_own = manifest
+    manifest = _read_as_real_view(manifest)
+    ids = manifest.get("identities") or {}
     _character_rules(manifest, ids, rep)
     if ids and (manifest.get("rights") or {}).get("consent") is not None:
         did = manifest.get("default_identity") or next(iter(ids), None)
@@ -657,8 +693,8 @@ def validate_dir(src: Path, rep: Report, *, recompute: bool = True, _schema: boo
     sx = sorted(content & {"nudity", "sexual"})
     if sx:                                         # ED-03: content a minor character never carries (a warning: the tag may be stale, the ages wrong)
         pa_all = [preset_age(manifest, p) for p in (preset_ids(manifest) or [None])]
-        if pa_all and all(a is not None and a < ADULT for a in pa_all):
-            rep.warnings.append(f"tags.content declares {' and '.join(sx)} but every preset is a minor (ages {', '.join(sorted({f'{a:g}' for a in pa_all}))}) — "
+        if pa_all and all(a is None or a < ADULT for a in pa_all):   # review 5 m-5 (lot 1 of 1.2.3.1): an undeclared age is a minor's
+            rep.warnings.append(f"tags.content declares {' and '.join(sx)} but every preset is a minor (ages {', '.join(sorted({'none declared' if a is None else f'{a:g}' for a in pa_all}))}) — "
                                 "a minor character never carries intimate content (hard rule 1): remove the tag, or check the ages")
     if manifest.get("preset_groups") is not None:
         rep.warnings.append("preset_groups is deprecated (builder 0.8.0): use preset_tags — `cof migrate` converts it")
@@ -929,6 +965,7 @@ def validate_dir(src: Path, rep: Report, *, recompute: bool = True, _schema: boo
 
     # KPIs
     comp = compute_completeness(manifest, src)
+    manifest = manifest_own                                   # F-2: the file's own manifest from here (recompute, pack)
     if recompute:
         now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         manifest["completeness"] = {**comp["file"], "computed_by": f"cof-cli/{__version__}", "computed_at": now}
