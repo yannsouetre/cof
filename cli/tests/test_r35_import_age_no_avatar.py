@@ -26,3 +26,15 @@ def test_age_without_avatar_is_written(tmp_path, capsys):
         pid = m["default_preset"]
         assert m["presets"][pid]["age_override"] == {"value": n, "unit": "years", "basis": "declared"} and preset_age(m, pid) == n
         assert f"NOTE   --age {n}: written as the declared age of preset {pid} (no avatar carries it)" in text, text
+
+
+def test_age_remove_refused_says_age_not_removed(tmp_path, capsys):
+    """Review of the r35 merge (note): `cof age --remove` refused (the preset would list a flagged conversation with no age) said
+    « Declaration not added »; it says « Age not removed »."""
+    from tests.test_flagged_conversations import _chat as fchat, FLAGGED_LINES
+    out = tmp_path / "o"
+    assert main(["import", str(fchat(tmp_path / "a.jsonl", "Wren Calloway", FLAGGED_LINES, "06")), "--adult", "-o", str(out)]) == 0
+    capsys.readouterr()
+    assert main(["age", str(out), "--remove"]) == 1
+    err = capsys.readouterr().err
+    assert "Age not removed: the file would not validate." in err and "Declaration not added" not in err, err

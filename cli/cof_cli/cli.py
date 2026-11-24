@@ -1078,7 +1078,7 @@ def _gists(a) -> dict | None:
     return gists
 
 
-def _add_node(a, what: str, add, verb: str = "added ", mirror: bool = False):
+def _add_node(a, what: str, add, verb: str = "added ", mirror: bool = False, refused: str | None = None):
     """The shared write path of `memory add` and `psyche add`: a copy is edited, validated, and only then written back
     (a .cof is repacked, a folder is overwritten); `add(work)` returns the new node id."""
     from .selfdesc import write_self_description
@@ -1097,7 +1097,7 @@ def _add_node(a, what: str, add, verb: str = "added ", mirror: bool = False):
         rep = Report()
         manifest = validate_dir(work, rep, recompute=True)
         if rep.errors:
-            _print_report(rep, False); print(f"{what} not added: the file would not validate.", file=sys.stderr); return 1
+            _print_report(rep, False); print(f"{refused or what + ' not added'}: the file would not validate.", file=sys.stderr); return 1
         ip_note = None
         if manifest and isinstance(manifest.get("tags"), dict):      # review of lot 2, m-9: the reading of `cof pack` (D13 = B, hard rule 2) in every command that writes through here
             from .convert import ip_original_note, ip_reading
@@ -1218,7 +1218,7 @@ def cmd_age(a):
         said.extend(set_ageless(work, m, [p for p in pids if p], a.adult, force_replace=a.replace, confirm_adult=bool(getattr(a, "confirm_adult", False))))
         mp.write_text(json.dumps(m, ensure_ascii=False, indent=2) + "\n", "utf-8")
         return "; ".join(said)
-    rc = _add_node(a, "Declaration", run, verb="")
+    rc = _add_node(a, "Declaration", run, verb="", refused=None if a.adult else "Age not removed")   # review of the r35 merge (note): say what was refused
     if rc == 0 and a.adult:
         print("NOTE   « adult, no specific age » is your declaration: 1.2 readers see age 18; the 1.2.3 tools show « adult (age not stated) ». "
               "It never overrides a lower age (a variant, an image's apparent age): the lowest wins. The minor-signal check is best-effort; you remain responsible.")
