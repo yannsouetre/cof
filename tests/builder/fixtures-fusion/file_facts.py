@@ -5,7 +5,7 @@ f = sys.argv[1]; z = zipfile.ZipFile(f); m = json.loads(z.read("manifest.json"))
 lab = lambda c, v: ((E.get(c) or {}).get("variants") or {}).get(v, {}).get("label") or v
 out = {"all": {c: [lab(c, v) for v in (e.get("variants") or {})] for c, e in E.items()},
        "presets": {pid: {"label": p.get("label") or pid, "identity": p.get("identity"), "slots": {c: [lab(c, v) for v in l] for c, l in (p.get("slots") or {}).items() if isinstance(l, list)}} for pid, p in (m.get("presets") or {}).items()},
-       "content": (m.get("tags") or {}).get("content"), "derives": {f"{c}.{v}": x.get("derives_from") for c, e in E.items() for v, x in (e.get("variants") or {}).items() if x.get("derives_from")},
+       "content": (m.get("tags") or {}).get("content"), "idcontent": {iid: ((i or {}).get("tags") or {}).get("content") for iid, i in (m.get("identities") or {}).items()}, "derives": {f"{c}.{v}": x.get("derives_from") for c, e in E.items() for v, x in (e.get("variants") or {}).items() if x.get("derives_from")},
        "names": sorted(z.namelist()), "val": {}}
 for k, d in (("wt", sys.argv[2]), ("rel", sys.argv[3] if len(sys.argv) > 3 else "")):
     if not d: continue

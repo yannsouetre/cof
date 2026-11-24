@@ -46,8 +46,10 @@
        picture (« L'image de ce nœud de psyché … »), a variant as before; six languages.
    EX (review 6, verification): the 9 examples and 3 samples opened and rebuilt by Construire lose no element (R-A / R-B remove nothing
        from them).
+   XT (merge of lot 1 into lot 2, r35): a character's own flags (identities.<id>.tags.content, audit n° 7) follow R-A — a character with
+       no adult preset written declares neither nudity nor sexual there either.
    L6 (R-B, F-6): for every preset of the test characters, the lists shown in the Presets step are the lists written.
-   Usage: node tests/builder/fusion_fixes_test.js [repo-root] [work-dir] [sections: W2,X3,X3H,D4,P5,M7,F6,F4,RB,L6,RA,RC,C1,MX,NW,EX]. Exit code 1 on any failure. */
+   Usage: node tests/builder/fusion_fixes_test.js [repo-root] [work-dir] [sections: W2,X3,X3H,D4,P5,M7,F6,F4,RB,L6,RA,XT,RC,C1,MX,NW,EX]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os"), { spawnSync } = require("child_process");
 const { chromium } = require("playwright");
@@ -469,6 +471,23 @@ o.close()`, src, noage]);
       await p.context().close(); }
     const p = await newPage("?nowelcome", "en"); const tr = await p.evaluate(() => ["en", "de", "es", "zh", "ja"].map(l => { setLang(l); return [l, t(MINOR_ONLY_NAMED_1), t(MINOR_ONLY_NAMED)]; }));
     check(tr.every(([, a, b]) => a && b && !/souvenir/.test(a + b) && /\{c\}/.test(a) && /\{n\}/.test(b)), "RA: the named line in five other languages " + JSON.stringify(tr)); await p.context().close();
+  }
+
+  /* merge of lot 1 into lot 2 (r35), cross-effect: a character's own flags (identities.<id>.tags.content, audit n° 7 of lot 2) follow lot 1's
+     rule — Bea, with no adult preset written, declares neither nudity nor sexual; Iris (adult) keeps « nudity » from her own variants' memories */
+  if (want("XT")) {
+    for (const act of ["build", "part"]) {
+      const { p, x } = await r6setup("twochar", `{const I=S.identities[Object.keys(S.identities).find(k=>S.identities[k].name==="Bea Lund")];I.content=["sexual","violence"];}`);
+      const r = await r6write(p, act, act === "part" ? [x.k] : null);
+      const ic = r.F ? r.F.idcontent || {} : {}, bea = Object.keys(ic).find(k => k === x.id), iris = Object.keys(ic).find(k => k !== x.id);
+      const beaOk = bea && Array.isArray(ic[bea]) && !ic[bea].some(c => c === "nudity" || c === "sexual") && ic[bea].includes("violence");
+      if (act === "part") check(r.F && (!bea || !ic[bea] || beaOk) && !(r.F.content || []).some(c => c === "nudity" || c === "sexual") && r6valid(r.F), `XT twochar, « Exporter le .cof » of Bea alone: no nudity nor sexual in the file's or Bea's own flags ` + JSON.stringify([r.F && r.F.content, ic]));
+      else check(r.F && beaOk && (r.F.content || []).includes("nudity") && r6valid(r.F), `XT twochar, ${act}: Bea (no adult preset written) declares neither nudity nor sexual in identities.<id>.tags.content (« violence » kept); the file's flags keep Iris's « nudity »; both command lines validate ` + JSON.stringify([r.F && r.F.content, ic]));
+      await p.context().close(); }
+    { const { p, x } = await r6setup("twochar", `{const I=S.identities[Object.keys(S.identities).find(k=>S.identities[k].name==="Bea Lund")];I.content=["sexual","violence"];const v=Object.keys(S.memories).find(k=>S.memories[k].label==="Nuit");S.memories[v].node.explicit=undefined;}`);
+      const r = await r6write(p, "build"); const ic = r.F ? r.F.idcontent || {} : {};
+      check(r.F && !(r.F.content || []).includes("sexual") && (r.F.content || []).includes("nudity") && !(ic[x.id] || []).includes("sexual") && r6valid(r.F), `XT twochar without Iris's explicit memory: Bea's own « sexual » (her content is not written) is not declared by the file either (review 7 m-1, per character) ` + JSON.stringify([r.F && r.F.content, ic]));
+      await p.context().close(); }
   }
 
   if (want("RC")) {
