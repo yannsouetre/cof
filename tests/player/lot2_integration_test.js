@@ -168,6 +168,9 @@ for pid in ("unk", "en-12", m["default_preset"]):
           const a = document.getElementById("intAOn"), h = document.getElementById("intAHit");
           out[pid] = { checked: a.checked, disabled: a.disabled, line: h && !h.hidden ? h.textContent : null };
           document.getElementById("dlgLived").classList.remove("on"); }
+        /* review of the r35 merge (m-2): a message longer than 20 000 characters with the words after that point */
+        P.msgs.length = 0; P.msgs.push({ role: "user", content: "The orchard needs pruning. ".repeat(900) + "That evening Sam and I made love in the studio." }, { role: "assistant", content: "I see." });
+        P.pid = "unk"; P.gate = W.gateFor("unk"); out.far = !!W.livedConvHit();
         P.msgs.length = 0; P.msgs.push({ role: "user", content: "Tell me about the window." }, { role: "assistant", content: "It faces the river." });
         P.pid = "unk"; P.gate = W.gateFor("unk"); P.livedBusy = false; { const b = document.getElementById("btnLived"); b.disabled = false; b.click(); } await new Promise(r => setTimeout(r, 400));
         out.plain = { checked: document.getElementById("intAOn").checked, disabled: document.getElementById("intAOn").disabled };
@@ -179,7 +182,7 @@ for pid in ("unk", "en-12", m["default_preset"]):
     assert.ok(!r["en-12"].checked && r["en-12"].disabled && /This preset is “Minor”: it is not kept as a memory\.$/.test(r["en-12"].line || ""), JSON.stringify(r["en-12"]));
     const ad = r[Object.keys(r).find(k => !["unk", "en-12", "plain", "tails"].includes(k))];
     assert.ok(ad.checked && !ad.disabled && ad.line === null, "adult preset unchanged " + JSON.stringify(ad));
-    assert.ok(r.plain.checked && !r.plain.disabled && r.tails.every(Boolean), JSON.stringify([r.plain, r.tails]));
+    assert.ok(r.plain.checked && !r.plain.disabled && r.tails.every(Boolean) && r.far === true, JSON.stringify([r.plain, r.tails, r.far]));
     ok("h2: « The conversation itself, as a memory » — in the unknown-age and the minor's presets a conversation the broad pass flags is not kept (box unticked and disabled, one line with « Reprendre »'s lead); an ordinary conversation, and the adult preset, unchanged; six languages");
     await page.ctx.close();
   }

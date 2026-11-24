@@ -6989,7 +6989,7 @@ function livedYoung(pid) { const g = gateFor(pid || P.pid); return !!(g.minor ||
    of a minor or of unknown age (or a scene with one), a conversation whose text the broad pass flags (resHits, as « Reprendre » and the
    proposals) is not written: lot 1 never lists such a conversation in a « Mineur » or no-age preset, nor writes it for a character with no
    adult preset. The box is unticked and disabled, one line says why (the lead of « Reprendre », its own tail). */
-function livedConvHit() { const pids = convPids(); if (!pids.some(p => livedYoung(p))) return null; if (!P.msgs.some(x => x && (x.role === "user" || x.role === "assistant") && resHits(String(x.content || "").slice(0, RES_MAX_TEXT)))) return null;
+function livedConvHit() { const pids = convPids(); if (!pids.some(p => livedYoung(p))) return null; if (!P.msgs.some(x => x && (x.role === "user" || x.role === "assistant") && resHits(String(x.content || "")))) return null;   /* review of the r35 merge (m-2): the whole text, whatever its length — the whole transcript would be written */
   const gs = pids.map(p => gateFor(p)); return t("resLeadIntimate") + " " + (pids.length > 1 ? t("intTailGroup") : gs[0].minor ? t("intTailMinor") : t("intTailUnknown")); }
 function livedHit(x) { return !!x && livedYoung(x.pid || P.pid) && resHits([x.gist, x.gistPrimary, x.type === "memory" ? x.label : ""].join("\n")); }   // the broad pass (resHits), as « Reprendre »
 async function proposeLived(pidArg) {
