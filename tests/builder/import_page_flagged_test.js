@@ -5,6 +5,8 @@
    preset (review 6 R-A): while « Ce preset est… » is not « Adulte » (« Mineur », or no age), such a conversation is not written at all,
    and one line under the control says so, in the builder's words, before anything is written; « Adulte » writes it, flagged.
    The texts are innocent (a kitten at the vet): the keyword pass reads « sex » in them (= cli/tests/test_flagged_conversations.py).
+   C1 (review of the r35 merge): typed 30 / 15 / none × with / without the avatar × flagged / ordinary — the screen's « Adulte | Mineur »
+   equals the file's reading, a typed age is written with or without the avatar, both command lines validate.
    Also (review 5, passed from lot 1): the tab title follows the page's language.
    Usage: node tests/builder/import_page_flagged_test.js [repo-root] [work-dir]. Exit code 1 on any failure. */
 "use strict";
@@ -74,6 +76,28 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   const ja = await line(p);
   check(ja && !/souvenir/.test(ja) && /1/.test(ja), "the line in another language (the builder's translation, copied by gen.py): " + ja);
   await p.context().close();
+
+  /* review of the r35 merge (C1): what the screen says is what the file says — a typed age is written whether or not the avatar is
+     imported. Every combination: typed 30 / 15 / none × with / without the avatar × a flagged conversation / an ordinary one. The file
+     validates with both command lines; the page's « Adulte | Mineur » equals the file's reading (cof info: an age of 18 or more =
+     adult); the flagged conversation is written only when that reading is adult. */
+  const CARD = path.join(ROOT, "tests", "fixtures", "platform-import", "caitools-card.png");
+  const INFO = f => JSON.parse(py(["-m", "cof_cli.cli", "info", f]).stdout || "{}");
+  for (const typed of ["30", "15", ""]) for (const noav of [false, true]) for (const flagged of [true, false]) {
+    const tag = `typed ${typed || "none"}, ${noav ? "without" : "with"} the avatar, ${flagged ? "flagged" : "ordinary"} conversation`;
+    const q = await newPage("fr");
+    await q.setInputFiles("#file", [CARD, flagged ? A : B]); await q.waitForFunction(() => window.cofImport.ST.ready, null, { timeout: 15000 }); await q.waitForTimeout(300);
+    if (typed) { await q.fill("#age", typed); await q.dispatchEvent("#age", "input"); }
+    if (noav) { await q.check("#noav"); await q.dispatchEvent("#noav", "change"); }
+    await q.waitForTimeout(200);
+    const cls = await q.evaluate(() => { const b = document.querySelector('#ageSeg [aria-checked="true"]'); return b ? b.dataset.agecls : null; });
+    let f = null; try { f = await download(q, `c1-${typed || "none"}-${noav ? "noav" : "av"}-${flagged ? "f" : "o"}.cof`); } catch (e) { f = null; }
+    const F = f ? facts(f) : null, I = f ? INFO(f) : {}, age = I.age ? Object.values(I.age)[0] : undefined;
+    const fileAdult = typeof age === "number" && age >= 18, flagWritten = F ? Object.values(F.moments).some(x => x.tags.includes("mentions:sexual")) : null;
+    check(f && valid(f, path.join(ROOT, "cli")) === "OK" && (!REL || valid(f, REL) === "OK") && (cls === "adult") === fileAdult && flagWritten === (flagged && fileAdult) && (!typed || age === Number(typed)),
+      `C1 ${tag}: the screen says « ${cls} », the file reads ${age === null || age === undefined ? "no age" : age}; the flagged conversation ${flagged ? (flagWritten ? "written" : "not written") : "—"}; both command lines validate`);
+    await q.context().close();
+  }
   check(!errors.length, "no page error " + JSON.stringify(errors));
   await browser.close(); server.close();
   console.log(ok ? "\nimport page, flagged conversations: all passed" : "\nimport page, flagged conversations: FAILED"); process.exit(ok ? 0 : 1);
