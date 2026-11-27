@@ -258,7 +258,7 @@ with zipfile.ZipFile(dst, "w") as z:
             rel = os.path.relpath(os.path.join(d, f), src).replace(os.sep, "/")
             if rel != "mimetype": z.write(os.path.join(d, f), rel, compress_type=zipfile.ZIP_DEFLATED)
 `;
-    const REL = path.join(ROOT, "..", "cof-psyche", "cli");
+    const REL = process.env.COF_REL_CLI || path.join(ROOT, "..", "cof-psyche", "cli");
     const validate = (f, cwd) => { const r = py(["-m", "cof_cli.cli", "validate", f], cwd); return { rc: r.status, real: ((r.stdout + r.stderr).match(/^.*(real|consent|réel).*$/gim) || []).map(x => x.trim()).filter(x => !/\bbytes\b|sha256|\d+ ms/.test(x)).sort().join(" | ") }; };
     for (const name of ["f02-real-person-memory-image-no-who", "f02b-control-real-person-memory-image-who-self-shown"]) {
       const f = path.join(WORK, name + ".cof"); const z = py(["-c", ZIPF, path.join(ROOT, "tests", "fixtures", "hardrules", name), f], WORK); if (z.status !== 0) throw new Error(z.stdout + z.stderr);
@@ -292,7 +292,8 @@ with zipfile.ZipFile(dst, "w") as z:
       await p.evaluate(() => { window.__prev = S.loadedManifest; }); await p.setInputFiles("#fileOpen", f);
       await p.waitForFunction(() => S.loadedManifest !== window.__prev && !document.getElementById("busy").classList.contains("on"), null, { timeout: 120000 }); await p.waitForTimeout(400);
       const L = await p.evaluate(() => runChecks().filter(i => i.code === "consent-not-kept").map(i => i.sev + "|" + i.msg));
-      check(L.length === 1 && /^major\|Seconde Personne : le consentement écrit sur ce personnage n'est pas repris à la reconstruction/.test(L[0]), "C1: a second character's own consent, which the single form cannot hold, is said under « À relire » " + JSON.stringify(L));
+      /* final check (F-1; this test asserted the old behaviour): since 07d666b every character's consent is written back — no line says it is lost */
+      check(L.length === 0, "C1: a second character's own consent is kept at the rebuild — no « … n'est pas repris à la reconstruction » line " + JSON.stringify(L));
       await close(p); }
   }
 
@@ -339,7 +340,7 @@ with zipfile.ZipFile(dst, "w") as z:
     const out = path.join(WORK, "y3-rebuilt.cof");
     const b64 = await p.evaluate(async () => { const b = window.__dl.filter(x => x.type === "application/vnd.cof.character+zip").pop(); const u = new Uint8Array(await b.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); });
     fs.writeFileSync(out, Buffer.from(b64, "base64"));
-    const v1 = py(["-m", "cof_cli.cli", "validate", out]); const REL = path.join(ROOT, "..", "cof-psyche", "cli"); const v0 = fs.existsSync(path.join(REL, "cof_cli")) ? py(["-m", "cof_cli.cli", "validate", out], REL) : { status: 0 };
+    const v1 = py(["-m", "cof_cli.cli", "validate", out]); const REL = process.env.COF_REL_CLI || path.join(ROOT, "..", "cof-psyche", "cli"); const v0 = fs.existsSync(path.join(REL, "cof_cli")) ? py(["-m", "cof_cli.cli", "validate", out], REL) : { status: 0 };
     check(v1.status === 0 && v0.status === 0, `Y3: the built file is valid for both judges (1.2.3 rc ${v1.status}, released 1.2.2 rc ${v0.status})`);
     await openF(p, out); const h2 = has(await lines(p)); await p.waitForTimeout(300);
     check(!h2.dup && !h2.absent && !h2.merged, "Y3: the built file reopened: none of those lines " + JSON.stringify(h2));
