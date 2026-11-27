@@ -282,6 +282,9 @@ const TODAY = (() => { const d = new Date(); return d.getFullYear() + "-" + Stri
     const M = await build("c3-minor");
     const mi = (M.m.presets.default.coherence || {}).issues || [];
     check(M.m.presets.default.age_override && !mi.some(i => i.author_answer || /age-legality|nudity/.test(String(i.check))) && !JSON.stringify(M.m.presets.default.coherence || {}).includes("confirmed"), "C3: typed 15 — the written record carries neither the confirmation nor the age alert " + JSON.stringify(M.m.presets.default.coherence));
+    /* final check (lot 2 residue): every finding left out — no record keeps a score from findings the file does not hold (it was
+       « score: 20, issues: [] »): the record is not written, and the window no longer says the file carries an AI check's result */
+    check(!M.m.presets.default.coherence && !/Avec le résultat du contrôle par IA/.test(M.contains), "C3: typed 15 — no coherence record (no score without its findings), and the window does not announce one " + JSON.stringify([M.m.presets.default.coherence, M.contains.slice(-120)]));
     const tr = await p.evaluate(() => ["en", "de", "es", "zh", "ja"].map(l => [I18N[l]["Avec le résultat du contrôle par IA ({n} preset(s))."], I18N[l]["La confirmation « adulte » donnée plus tôt ne s'applique plus : elle n'est pas écrite dans le fichier."]]));
     check(tr.every(([a, b]) => a && b), "C3: the two lines in five other languages");
     await p.context().close();
