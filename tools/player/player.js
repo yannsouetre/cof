@@ -3514,6 +3514,23 @@ function paintHandle() {
   h.setAttribute("aria-label", lbl); h.title = lbl;
 }
 
+/* lot 3 (A1, coordinator's correction of the owner's rule): in the player the title gives way to the character. The left zone (name,
+   summary with its licence mark, the lists, « Intégrer en souvenir ») takes the room it needs first; « COF Player » sits centred in the page
+   when there is room, otherwise slides right, up to the right zone, before anything on the left is cut; only when no room is left does the
+   left text shrink (the summary first, as in lot 1). The builder and the explorer keep their title centred. Not on a phone (the zones flow). */
+function layoutBar() {
+  const h = document.querySelector("header.cb"); if (!h) return;
+  if (getComputedStyle(h).display !== "grid") { h.style.removeProperty("grid-template-columns"); return; }
+  const l = h.querySelector(".cb-l"), c = h.querySelector(".cb-c"), r = h.querySelector(".cb-r");
+  h.classList.add("cb-measure"); const L = l.getBoundingClientRect().width, R = r.getBoundingClientRect().width, T = c.getBoundingClientRect().width; h.classList.remove("cb-measure");
+  const cs = getComputedStyle(h), W = h.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), g = parseFloat(cs.columnGap) || 0;
+  const half = (W - T) / 2 - g, room = W - T - Math.ceil(R) - 2 * g;   // centred: each side gets half; the most the left can take: all but the title and the right zone
+  const lc = Math.max(0, Math.min(Math.max(half, Math.ceil(L)), room));
+  h.style.gridTemplateColumns = `${Math.floor(lc)}px auto minmax(0,1fr)`;
+}
+{ let q = 0; const later = () => { if (!q) q = requestAnimationFrame(() => { q = 0; layoutBar(); }); };
+  const mo = new MutationObserver(later); for (const z of document.querySelectorAll("header.cb .cb-l, header.cb .cb-r")) mo.observe(z, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden", "class", "style", "src"] });
+  window.addEventListener("resize", later); if (document.fonts && document.fonts.ready) document.fonts.ready.then(later); later(); }
 $("#btnTheme").onclick = () => { root.dataset.theme = isDark() ? "light" : "dark"; try { localStorage.setItem("cof-theme", root.dataset.theme); } catch (e) { } paintTheme(); };
 $("#selLang").onchange = e => { LANG = langOf(e.target.value); try { localStorage.setItem("cof-lang", LANG); } catch (x) { } applyLang(); };
 $("#btnOpen").onclick = () => $("#fileOpen").click();

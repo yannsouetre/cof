@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Player — the header on one row at 1400 px in the six languages (lot 1, integration), in the common bar of the three tools since lot 3
    (A1, owner 28 Nov.): three zones — the character on the left (portrait, name and its ⓘ, the summary with its licence / origin mark, the
-   two lists, « Intégrer en souvenir »), « COF Player » centred, on the right the model line, « Ouvrir un .cof » and the icons Accueil ·
+   two lists, « Intégrer en souvenir »), « COF Player » in the middle — centred when there is room, otherwise giving way to the character (correction 2) —, on the right the model line, « Ouvrir un .cof » and the icons Accueil ·
    Clair/sombre · Langue · Paramétrage in that order, the emoji alone (their name in the tooltip and as the accessible name). At 1400 px, with
    Clara Mercier and the Demo provider, and with a long provider line (OpenRouter and a long model name, capped at 180 px, its full text in
    its tooltip): one row, at most 56 px high, no horizontal scroll, the text buttons keep their word, the icons their names. At 390 px
@@ -57,6 +57,22 @@ const SETTINGS = { fr: "Paramétrage", en: "Settings", de: "Einstellungen", es: 
     check(t.oneRow && t.mstate.w <= 182 && t.mstate.title.includes(t.mstate.text) && /claude-sonnet-4\.5-20250929/.test(t.mstate.title), `1400 px, ${l}: a long provider line (« ${t.mstate.text.slice(0, 40)}… ») is capped at ${t.mstate.w} px, its full text in the tooltip, the header still on one row`);
     await ctx.close();
   }
+  // lot 3 (A1, correction 2): the title gives way to the character — centred when there is room, else just right of the left zone, never
+  // overlapping; the character's line shortened only when no free room is left. With Clara (one character) and the two-character sample.
+  const place = p => p.evaluate(() => { const h = document.querySelector("header.cb"), W = document.documentElement.clientWidth, vis = e => !e.hidden && e.offsetParent !== null && getComputedStyle(e).display !== "none";
+    const c = h.querySelector(".cb-c").getBoundingClientRect(), lEnd = Math.max(...[...h.querySelectorAll(".cb-l > *")].filter(vis).map(e => e.getBoundingClientRect().right)), rStart = Math.min(...[...h.querySelectorAll(".cb-r > *")].filter(vis).map(e => e.getBoundingClientRect().left));
+    const cut = e => !!e && e.offsetParent !== null && e.scrollWidth > e.clientWidth + 1, items = [...h.querySelectorAll(".cb-l > *, .cb-c, .cb-r > *, .cb-icons > *")].filter(vis).map(e => e.getBoundingClientRect());
+    return { centre: Math.round((c.left + c.right) / 2 - W / 2), after: Math.round(c.left - lEnd), before: Math.round(rStart - c.right), sumCut: cut(document.querySelector("#charSub .cs-sum")) || cut(document.querySelector("#charSub")), nameCut: cut(document.getElementById("charName")),
+      sum: Math.round(document.getElementById("charSub").getBoundingClientRect().width), lists: [...h.querySelectorAll(".cb-l .pre")].filter(vis).length, h: Math.round(h.getBoundingClientRect().height), oneRow: Math.max(...items.map(x => x.top)) < Math.min(...items.map(x => x.bottom)) }; });
+  const rule = x => x.after >= 8 && x.before >= 8 && (Math.abs(x.centre) <= 2 || x.after <= 16) && (!(x.sumCut || x.nameCut) || x.before <= 16) && x.oneRow && x.h <= 56;
+  for (const l of ["fr", "en", "de", "es", "ja", "zh"]) for (const f of ["clara-mercier.cof", "clara-martien.cof"]) {
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, colorScheme: "dark", locale: "en-US" }); await ctx.route(/^https?:\/\/(?!localhost)/, rt => rt.abort());
+    const p = await ctx.newPage(); p.on("pageerror", e => errors.push(e.message)); p.on("dialog", d => d.accept().catch(() => {}));
+    await p.goto(BASE + "player/?lang=" + l); await p.waitForTimeout(400); await p.setInputFiles("#fileOpen", path.join(ROOT, "viewer", "samples", f));
+    await p.waitForFunction(() => window.__player && window.__player.P.cof, null, { timeout: 60000 }); await p.waitForTimeout(400); if (await p.$("#dlgSetup.on")) { await p.click("#btnSuDemo"); await p.waitForTimeout(600); }
+    const x = await place(p);
+    check(rule(x) && !x.nameCut, `1400 px, ${l}, ${f} (${x.lists} list${x.lists > 1 ? "s" : ""}): one row, ${x.h} px; the title ${Math.abs(x.centre) <= 2 ? "centred" : "moved " + x.centre + " px right, " + x.after + " px after the character"}, ${x.before} px before the right zone; the name whole; the summary ${x.sumCut ? "shortened (no free room left)" : "whole"}, ${x.sum} px ` + JSON.stringify(x));
+    await ctx.close(); }
   // the phone keeps its header: icons only, the words as accessible names (visually hidden), no horizontal scroll
   for (const l of ["fr", "de"]) {
     const { ctx, p } = await open(l, 390, 844); const s = await layout(p);

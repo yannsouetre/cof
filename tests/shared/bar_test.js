@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /* The top bar common to the builder, the player and the explorer (lot 3, A1 — the owner's rule of 28 Nov.). Opens the three pages at
    1400 × 900 (dark theme), empty and with the example character, and checks:
-   - three zones: the tool's title centred in the bar (same font, size and weight in the three tools);
+   - three zones: the tool's title in the middle (same font, size and weight in the three tools) — centred in the builder and the explorer;
+     in the player it gives way to the character: centred when there is room, otherwise just right of the left zone, never overlapping
+     a zone, and never while the character's line is cut with free room beside the title;
    - the right icons in the order [Guide] · Accueil · Clair/sombre · Langue · Paramétrage, in fixed slots: the same icon at the same
      distance from the right edge in the three tools (the explorer has no Guide and no Paramétrage, the player no Guide);
    - one set of icons: the same emoji in the same slot in the three tools (Guide 📖, Accueil 🏠, ☀️ in dark / 🌙 in light — what a click
@@ -51,6 +53,8 @@ const CLARA = path.join(ROOT, "viewer", "samples", "clara-mercier.cof");
     const c = h.querySelector(".cb-c"), cr = c.getBoundingClientRect(), t = c.querySelector("h1"), ts = getComputedStyle(t);
     return { icons, order: Object.entries(icons).sort((a, b) => a[1].left - b[1].left).map(x => x[0]), oneRow: Math.max(...rs.map(x => x.top)) < Math.min(...rs.map(x => x.bottom)),
       h: Math.round(h.getBoundingClientRect().height), sw: document.documentElement.scrollWidth, cw: W, centre: Math.round((cr.left + cr.right) / 2 - W / 2),
+      tL: cr.left, tR: cr.right, lEnd: Math.max(...[...h.querySelectorAll(".cb-l > *")].filter(vis).map(e => e.getBoundingClientRect().right)), rStart: Math.min(...[...h.querySelectorAll(".cb-r > *")].filter(vis).map(e => e.getBoundingClientRect().left)),
+      cut: [...h.querySelectorAll("#charSub .cs-sum, #charSub .cs-rest, #charName, #charSub")].some(e => e.offsetParent !== null && e.scrollWidth > e.clientWidth + 1),
       title: t.textContent.trim(), font: [ts.fontFamily.split(",")[0], ts.fontSize, ts.fontWeight].join(" ") };
   }, ORDER);
 
@@ -60,7 +64,9 @@ const CLARA = path.join(ROOT, "viewer", "samples", "clara-mercier.cof");
     const b = await bar(p); (seen[tool] = seen[tool] || {})[st] = b;
     const want = WANT[tool].filter(k => k !== "home" || loaded || tool === "builder");   // « Accueil » waits for a file in the player and the explorer (its slot stays)
     check(b.order.join(",") === want.join(","), `${tool}, ${st}: the right icons in the common order (${b.order.join(" · ")})`);
-    check(b.title === TITLE[tool] && Math.abs(b.centre) <= 2, `${tool}, ${st}: « ${b.title} » centred in the bar (${b.centre} px off the middle)`);
+    if (tool !== "player") check(b.title === TITLE[tool] && Math.abs(b.centre) <= 2, `${tool}, ${st}: « ${b.title} » centred in the bar (${b.centre} px off the middle)`);
+    else check(b.title === TITLE[tool] && b.tL >= b.lEnd + 8 && b.tR <= b.rStart - 8 && (Math.abs(b.centre) <= 2 || b.tL - b.lEnd <= 16) && (!b.cut || b.rStart - b.tR <= 16),
+      `player, ${st}: « ${b.title} » centred when there is room, else just right of the character (${b.centre} px off the middle; ${Math.round(b.tL - b.lEnd)} px after the left zone, ${Math.round(b.rStart - b.tR)} px before the right one; character's line ${b.cut ? "shortened — no free room left" : "whole"})`);
     const GLYPH = { guide: "📖", home: "🏠", theme: "☀️", set: "⚙" };   // dark theme: the sun, what a click gives
     check(Object.entries(b.icons).every(([k, x]) => x.tag === "SELECT" || (x.glyph === GLYPH[k] && x.text === GLYPH[k])), `${tool}, ${st}: icons only — the emoji alone (${Object.entries(b.icons).filter(([k]) => k !== "lang").map(([k, x]) => k + " " + x.glyph).join(", ")}), no word`);
     check(b.icons.lang && b.icons.lang.text === "FR" && b.icons.lang.opts.length === 6 && b.icons.lang.opts.every(([v, t, n]) => t === v.toUpperCase() && n && n !== t), `${tool}, ${st}: the language a pill « FR », a native list of six codes, the full name in each option's title ` + JSON.stringify(b.icons.lang && b.icons.lang.opts));
