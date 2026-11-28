@@ -275,13 +275,13 @@ const readM = f => JSON.parse(spawnSync(process.env.PYTHON || "python3", ["-c", 
       await p.evaluate(() => { go("build"); document.getElementById("btnBuild").click(); });
       const d = await waitDlg(p);
       const r = await p.evaluate(() => { const b = document.querySelector("#dlg.on .dbody"); const strip = x => x.replace(/[\u2068\u2069]/g, "");
-        const lines = [...b.querySelectorAll(".bsum li")].map(li => strip(li.textContent));
-        const order = [...b.querySelectorAll("[data-wdefault], .bsum li, [data-wbackstage]:not([hidden]), [data-wcontains]")].map(e => e.matches("[data-wdefault]") ? "boxes" : e.matches(".bsum li") ? (/Mineur/.test(e.textContent) ? "presets" : "other") : e.matches("[data-wbackstage]") ? "backstage" : "contains").filter(x => x !== "other");
+        const lines = [...b.querySelectorAll(".bsum li, [data-wyoung] .tx")].map(li => strip(li.textContent));   /* lot 2: the presets' line sits in frame 1 « Non écrit » */
+        const order = [...b.querySelectorAll("[data-wdefault], .bsum li, [data-wyoung], [data-wbackstage]:not([hidden]), [data-wcontains]")].map(e => e.matches("[data-wdefault]") ? "boxes" : e.matches(".bsum li, [data-wyoung]") ? (/Mineur/.test(e.textContent) ? "presets" : "other") : e.matches("[data-wbackstage]") ? "backstage" : "contains").filter(x => x !== "other");
         return { lines, order, text: strip(b.innerText) }; });
       const mine = r.lines.filter(l => /\(« Mineur »\)/.test(l));
       W[`${nMinor}-${nMem}`] = r.text;
       check(mine.length === 1 && mine[0] === want_, `P5 ${nMinor} « Mineur » preset(s), ${nMem} memory(ies): one line, number agreed — ${mine.join(" | ")}`);
-      check(JSON.stringify(r.order) === JSON.stringify(["boxes", "presets", "contains"]) || JSON.stringify(r.order) === JSON.stringify(["boxes", "presets", "backstage", "contains"]), "P5: the order — boxes' sentence, presets' line, (en coulisses), « Le fichier contiendra » " + JSON.stringify(r.order));
+      check(JSON.stringify(r.order) === JSON.stringify(["presets", "boxes", "contains"]) || JSON.stringify(r.order) === JSON.stringify(["presets", "boxes", "backstage", "contains"]), "P5: the order (lot 2: frame 1 « Non écrit » first) — presets' line, boxes' sentence, (en coulisses), « Le fichier contiendra » " + JSON.stringify(r.order));
       await p.evaluate(() => document.querySelector("#dlg.on .dx")?.click());
       await p.context().close();
     }
@@ -496,8 +496,8 @@ o.close()`, src, noage]);
     for (const act of ["build", "player", "part"]) {
       const { p, x } = await r6setup("twochar"); const r = await r6write(p, act, act === "part" ? [x.k] : null);
       const all = r.F ? [].concat(...Object.values(r.F.all)) : [], win = r.wins.find(w => /Le fichier contiendra/.test(w.text)) || {};
-      if (act === "part") check(r.F && !all.some(l => B.test(l)) && r6valid(r.F) && /🔒 Aucun preset écrit n'est « Adulte » : 4 souvenirs/.test(win.row || ""), `RA twochar, « Exporter le .cof » of B alone: none of B's such content, the row « ${win.row} », both command lines validate ` + JSON.stringify(r.F && r.F.all));
-      else check(r.F && ["Nuit", "Bain", "Peau"].every(l => all.includes(l)) && !all.some(l => B.test(l)) && (r.F.content || []).includes("nudity") && r6valid(r.F) && /🔒 Bea Lund : aucun preset écrit n'est « Adulte » — 4 souvenirs, images ou conversations nus, intimes ou explicites ne sont pas écrits\./.test(win.row || "") && win.boxes.includes("intimate") && /Déclinaisons intimes ou nues, souvenirs explicites — 0 déclinaison, 2 souvenirs/.test(win.text), `RA twochar, ${act} (A's box counts A's content only): A's content written as before (Nuit, Bain, Peau; tags nudity), none of B's; the row names B « ${win.row} »; A's box still there ${JSON.stringify(win.boxes)}; both command lines validate ` + JSON.stringify(r.F && [r.F.all, r.F.content]));
+      if (act === "part") check(r.F && !all.some(l => B.test(l)) && r6valid(r.F) && /Aucun preset écrit n'est « Adulte » : 4 souvenirs/.test(win.row || ""), `RA twochar, « Exporter le .cof » of B alone: none of B's such content, the row « ${win.row} », both command lines validate ` + JSON.stringify(r.F && r.F.all));
+      else check(r.F && ["Nuit", "Bain", "Peau"].every(l => all.includes(l)) && !all.some(l => B.test(l)) && (r.F.content || []).includes("nudity") && r6valid(r.F) && /Bea Lund : aucun preset écrit n'est « Adulte » — 4 souvenirs, images ou conversations nus, intimes ou explicites ne sont pas écrits\./.test(win.row || "") && win.boxes.includes("intimate") && /Déclinaisons intimes ou nues, souvenirs explicites : 0 déclinaison, 2 souvenirs/.test(win.text), `RA twochar, ${act} (A's box counts A's content only): A's content written as before (Nuit, Bain, Peau; tags nudity), none of B's; the row names B « ${win.row} »; A's box still there ${JSON.stringify(win.boxes)}; both command lines validate ` + JSON.stringify(r.F && [r.F.all, r.F.content]));
       await p.context().close(); }
     const p = await newPage("?nowelcome", "en"); const tr = await p.evaluate(() => ["en", "de", "es", "zh", "ja"].map(l => { setLang(l); return [l, t(MINOR_ONLY_NAMED_1), t(MINOR_ONLY_NAMED)]; }));
     check(tr.every(([, a, b]) => a && b && !/souvenir/.test(a + b) && /\{c\}/.test(a) && /\{n\}/.test(b)), "RA: the named line in five other languages " + JSON.stringify(tr)); await p.context().close();
