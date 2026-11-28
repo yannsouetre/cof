@@ -3487,7 +3487,7 @@ function applyLang() {
      this visit only (it is not stored), so without it the builder and the explorer would fall back to the browser's language */
   for (const [k, href] of [["builderLink", "../builder/"], ["explorerLink", "../viewer/"]]) { const a = document.querySelector(`footer a[data-t="${k}"]`); if (a) a.setAttribute("href", href + "?lang=" + LANG); }
   $("#selLang").innerHTML = Object.keys(I18N).map(k => `<option value="${k}"${k === LANG ? " selected" : ""} title="${LANG_NAMES[k]}">${k.toUpperCase()}</option>`).join("");   // lot 3 (A1): the code in a pill, the full name in the option's title
-  $("#selLang").title = t("langUi") + " : " + LANG_NAMES[LANG];
+  $("#selLang").title = t("langUi") + " (" + LANG_NAMES[LANG] + ")";
   paintTheme(); setFoldLabel(); paintMode();
   if (P.cof) { fillSelectors(); renderHeader(); renderNotices(); }
   renderInputHint(); renderMsgs(); renderPanel(); updateButtons(); refreshExplicitToggle();

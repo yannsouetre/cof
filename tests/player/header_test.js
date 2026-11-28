@@ -49,7 +49,7 @@ const SETTINGS = { fr: "Paramétrage", en: "Settings", de: "Einstellungen", es: 
     check(s.words.length >= 2 && s.words.every(w => w.t && w.shown), `1400 px, ${l}: the text buttons keep their word (${s.words.map(w => w.t).join(" · ")})`);
     const ic = s.icons;
     check(ic.map(x => x.id).join(",") === "btnHome,btnTheme,selLang,btnSettings" && ic[0].title === HOME[l] && ic[0].aria === HOME[l] && ic[3].title === SETTINGS[l] && ic[3].aria === SETTINGS[l]
-      && ic.filter(x => x.id !== "selLang").every(x => x.title && x.title === x.aria && x.text === "") && ic[2].text.split(",").sort().join(",") === "DE=Deutsch,EN=English,ES=Español,FR=Français,JA=日本語,ZH=中文" && !!ic[2].aria && ic[2].title.endsWith(LN[l]),
+      && ic.filter(x => x.id !== "selLang").every(x => x.title && x.title === x.aria && x.text === "") && ic[2].text.split(",").sort().join(",") === "DE=Deutsch,EN=English,ES=Español,FR=Français,JA=日本語,ZH=中文" && !!ic[2].aria && ic[2].title.endsWith("(" + LN[l] + ")"),
       `1400 px, ${l}: the icons Accueil · Clair/sombre · Langue · Paramétrage in that order, icons only, each named in its tooltip and accessible name; the language a code (« ${l.toUpperCase()} »), the full name in each option's title ` + JSON.stringify(ic.map(x => [x.id, x.title, x.text.slice(0, 40)])));
     // a long provider line: capped, the full text in the tooltip, still one row
     await p.evaluate(() => { COFAI.settings.save({ provider: "openrouter", model: "anthropic/claude-sonnet-4.5-20250929", key: "sk-or-test-0000000000000000" }); renderInputHint(); });
