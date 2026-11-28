@@ -173,6 +173,8 @@ def merge_dirs(sources: list[Path], dst: Path, notes: list[str] | None = None) -
     join_said: dict[str, str] = {}                        # output identity → what its join with a cited record brought (re-check « final 3 », F-1)
     origins: list[set] = []                               # per source: its id and the files it was extracted from (`cof:<id>` in provenance)
     mem_src: dict[str, int] = {}                          # output memory → the source it came from
+    real_alts: dict[tuple, list] = {}                     # lot 2: a real person's other full homonyms, kept apart (another consent)
+    real_split: list[tuple[str, str]] = []                # lot 2: (first homonym, the one kept apart) — said in a note
     for n, src in enumerate(sources):
         m = json.loads((src / "manifest.json").read_text("utf-8"))
         cof_versions.append(m.get("cof"))
@@ -188,9 +190,17 @@ def merge_dirs(sources: list[Path], dst: Path, notes: list[str] | None = None) -
             cited = _is_cited_record(m, iid, src_ids)
             if cited:                                    # F-1: a minimal record (`cof extract --preset`, the builder's one-preset export) is
                 key = ("\0cited",) + key                # never taken for a full character here; it is joined to its full character below
-            if key in ids_by_key:
-                id_map[iid] = ids_by_key[key]
-                in_sources[ids_by_key[key]] = in_sources.get(ids_by_key[key], 1) + 1    # M9: unified by name — said
+            hit, split = ids_by_key.get(key), False
+            if hit is not None and not cited and key[2] is False:
+                # lot 2 (1.2.3.2, hard rule 2): two FULL real persons of one name are one person only when their consent records are
+                # the same (proof paths aside: a colliding path is renamed); otherwise both stay, each with its own consent and proof
+                mine = ident.get("consent") or ((m.get("rights") or {}).get("consent") if iid == src_default else None)
+                hit = next((x for x in [ids_by_key[key]] + real_alts.get(key, [])
+                            if _consent_sig(out["identities"][x].get("consent")) == _consent_sig(mine)), None)
+                split = hit is None
+            if hit is not None:
+                id_map[iid] = hit
+                in_sources[hit] = in_sources.get(hit, 1) + 1    # M9: unified by name — said
             else:
                 new_iid = _free_id(iid, prefix, out["identities"])
                 ident = json.loads(json.dumps(ident))
@@ -200,7 +210,11 @@ def merge_dirs(sources: list[Path], dst: Path, notes: list[str] | None = None) -
                 if iid == src_default and not ident.get("consent") and (m.get("rights") or {}).get("consent"):
                     ident["consent"] = m["rights"]["consent"]
                 _copy_proofs(src, dst, ident.get("consent"), prefix)   # final check (F-4, hard rule 2): the proof files its consent names travel with it
-                out["identities"][new_iid] = ident; ids_by_key[key] = new_iid; id_map[iid] = new_iid
+                out["identities"][new_iid] = ident; id_map[iid] = new_iid
+                if split:                                # lot 2: kept apart from the homonym(s) whose consent differs, and said
+                    real_alts.setdefault(key, []).append(new_iid); real_split.append((ids_by_key[key], new_iid))
+                else:
+                    ids_by_key[key] = new_iid
                 fresh.append(new_iid)
                 if cited:
                     cited_out.append(new_iid)
@@ -358,6 +372,10 @@ def merge_dirs(sources: list[Path], dst: Path, notes: list[str] | None = None) -
             nm_ = sum(1 for vid in mems if variant_owner(out, "memories", vid) == iid)
             notes.append(f"{(out['identities'][iid].get('name') or iid)!r} is in {k} sources: merged as one character ({np_} preset{'s' if np_ != 1 else ''}, "
                          f"{nm_} memor{'ies' if nm_ != 1 else 'y'})" + join_said.get(iid, ""))
+    for a_, b_ in real_split:                             # lot 2 (hard rule 2): never one person with someone else's consent
+        nm_ = out["identities"].get(a_, {}).get("name") or a_
+        notes.append(f"two real persons named {nm_!r} with two different consent records: kept as two characters ({a_}, {b_}); "
+                     "to make them one, give both the same consent record, then merge again")
     out["id"] = ulid_like()
     di = out["identities"][out["default_identity"]]
     for k in ("name", "nickname", "summary", "fictional", "public_figure", "morphology"):
@@ -372,6 +390,14 @@ def merge_dirs(sources: list[Path], dst: Path, notes: list[str] | None = None) -
     _relocate_files(dst, out)
     (dst / "manifest.json").write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", "utf-8")
     return out
+
+
+def _consent_sig(c) -> str:
+    """A consent record compared as a record: the proof files' paths aside (a colliding path is renamed by _copy_proofs)."""
+    if not isinstance(c, dict):
+        return json.dumps(c)
+    return json.dumps({k: ([{kk: vv for kk, vv in p.items() if kk != "path"} if isinstance(p, dict) else p for p in v] if k == "proof" else v)
+                       for k, v in c.items()}, sort_keys=True)
 
 
 def _is_cited_record(m: dict, iid: str, src_ids: dict) -> bool:
