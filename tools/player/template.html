@@ -41,7 +41,7 @@ label.l{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
 .bar-top{padding:6px clamp(12px,3vw,20px)}
 /* lot 3 (A1, owner 28 Nov.): the top bar common to the builder, the player and the explorer — three zones (what is open · the tool's
    title, centred · the buttons); the right icons in fixed slots [Guide] · Accueil · Clair/sombre · Langue · Paramétrage, so a missing icon
-   moves nothing (the player has no Guide; « Accueil » waits for a file); the same drawings in the three tools (tests/shared/bar_test.js) */
+   moves nothing (the player has no Guide; « Accueil » waits for a file); the same emoji in the same slot in the three tools (tests/shared/bar_test.js) */
 .cb{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:14px;min-height:53px}
 .cb-l{display:flex;align-items:center;gap:8px;min-width:0}
 .cb-c{display:flex;align-items:center;gap:8px;justify-self:center;min-width:0}
@@ -50,7 +50,7 @@ label.l{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
 .cb-r{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
 .cb-icons{display:grid;grid-template-columns:32px 32px 32px 54px 32px;column-gap:6px;align-items:center;flex:none}
 .cb-ib{display:inline-grid;place-items:center;width:32px;height:30px;padding:0;border-radius:8px;line-height:0;cursor:pointer}
-.cb-ib svg{width:18px;height:18px}
+.cb-ib .ic{font-size:15px;line-height:1}
 .cb-guide{grid-area:1/1}.cb-home{grid-area:1/2}.cb-theme{grid-area:1/3}.cb-lang{grid-area:1/4}.cb-set{grid-area:1/5}
 .cb-lang{width:54px;height:30px;padding:0 4px 0 10px;border-radius:999px;font:600 12px var(--mono);letter-spacing:.04em;cursor:pointer}
 .bar-top .cb-ib{background:transparent;color:#eef3f1;border:1px solid #3a4a47}.bar-top .cb-ib:hover{border-color:var(--teal)}.bar-top .cb-ib[disabled]{color:#a9b8b3;border-color:#2c3a37;cursor:not-allowed}
@@ -303,10 +303,10 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
     <button class="mstate" type="button" id="modelState"></button>
     <button class="btn" type="button" id="btnOpen"><span class="ic" aria-hidden="true">📂</span> <span class="lbl" data-t="open">Open a .cof</span></button>
     <div class="cb-icons">
-    <button class="cb-ib cb-home" type="button" id="btnHome" hidden data-tt="homeName" data-ta="homeName"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11.3 12 4l8.5 7.3"/><path d="M5.8 9.6V20h4.4v-5.6h3.6V20h4.4V9.6"/></svg></button>
+    <button class="cb-ib cb-home" type="button" id="btnHome" hidden data-tt="homeName" data-ta="homeName"><span class="ic" aria-hidden="true">🏠</span></button>
     <button class="cb-ib cb-theme" type="button" id="btnTheme"></button>
     <select id="selLang" class="cb-lang" aria-label="Interface language" data-ta="langUi"></select>
-    <button class="cb-ib cb-set" type="button" id="btnSettings" data-tt="settings" data-ta="settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.6 10 21 10.4 21 13.6 18.6 14 18.1 15.2 19.5 17.2 17.2 19.5 15.2 18.1 14 18.6 13.6 21 10.4 21 10 18.6 8.8 18.1 6.8 19.5 4.5 17.2 5.9 15.2 5.4 14 3 13.6 3 10.4 5.4 10 5.9 8.8 4.5 6.8 6.8 4.5 8.8 5.9 10 5.4 10.4 3 13.6 3 14 5.4 15.2 5.9 17.2 4.5 19.5 6.8 18.1 8.8z"/><circle cx="12" cy="12" r="2.8"/></svg></button>
+    <button class="cb-ib cb-set" type="button" id="btnSettings" data-tt="settings" data-ta="settings"><span class="ic" aria-hidden="true">⚙</span></button>
     </div>
   </div>
   <div class="notespop" id="notesPop" role="region" aria-labelledby="notesTitle" hidden><b id="notesTitle">About this character</b><div id="notices"></div></div>

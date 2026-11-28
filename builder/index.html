@@ -26,7 +26,7 @@
 header{border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
 /* lot 3 (A1, owner 28 Nov.): the top bar common to the builder, the player and the explorer — three zones (what is open · the tool's
    title, centred · the buttons); the right icons in fixed slots [Guide] · Accueil · Clair/sombre · Langue · Paramétrage, so a missing icon
-   moves nothing; the same drawings in the three tools (tests/shared/bar_test.js). The home page and the guided mode (#welcome .wtop) too */
+   moves nothing; the same emoji in the same slot in the three tools (tests/shared/bar_test.js). The home page and the guided mode (#welcome .wtop) too */
 .cb{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:14px;padding:6px 20px;min-height:53px}
 .cb-l{display:flex;align-items:center;gap:8px;min-width:0}
 .cb-c{display:flex;align-items:center;gap:8px;justify-self:center;min-width:0}
@@ -36,7 +36,7 @@ header{border-bottom:1px solid var(--line);background:var(--panel);position:stic
 .cb-icons{display:grid;grid-template-columns:32px 32px 32px 54px 32px;column-gap:6px;align-items:center;flex:none}
 .cb-ib{display:inline-grid;place-items:center;width:32px;height:30px;padding:0;border-radius:8px;line-height:0;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 .cb-ib:hover{border-color:var(--accent)}
-.cb-ib svg{width:18px;height:18px}
+.cb-ib .ic{font-size:15px;line-height:1}
 .cb-guide{grid-area:1/1}.cb-home{grid-area:1/2}.cb-theme{grid-area:1/3}.cb-lang{grid-area:1/4}.cb-set{grid-area:1/5}
 .cb-lang{width:54px;height:30px;padding:0 4px 0 10px;border-radius:999px;font:600 12px var(--mono);letter-spacing:.04em;cursor:pointer}
 .cb-l>*{flex:0 1 auto;min-width:0}.cb-l .badge{overflow:hidden;text-overflow:ellipsis}.cb-l #hdrName{flex-shrink:4}.cb-l .charbar{display:inline-flex}.cb-l .charbar select{min-width:0;max-width:180px}
@@ -327,11 +327,11 @@ main>div,.row>div,.easy-main>div,.easy-icons>div{min-width:0}fieldset{min-width:
   <div class="cb-r">
   <button class="btn small" id="btnMode" type="button">Passer au mode avancé</button>
   <div class="cb-icons">
-  <button class="cb-ib cb-guide" id="btnGuide" type="button" style="display:none" title="Guide du mode avancé" aria-label="Guide du mode avancé"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.6C9.6 4.9 6.5 4.5 3 5.3v13.4c3.5-.8 6.6-.4 9 1.3 2.4-1.7 5.5-2.1 9-1.3V5.3c-3.5-.8-6.6-.4-9 1.3z"/><path d="M12 6.6V20"/></svg></button>
-  <button class="cb-ib cb-home" id="btnWelcome" type="button" title="Accueil" aria-label="Accueil"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11.3 12 4l8.5 7.3"/><path d="M5.8 9.6V20h4.4v-5.6h3.6V20h4.4V9.6"/></svg></button>
-  <button class="cb-ib cb-theme" id="btnTheme" type="button" title="Passer en sombre" aria-label="Passer en sombre"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4 8.2 8.2 0 1 0 20 14.6z"/></svg></button>
+  <button class="cb-ib cb-guide" id="btnGuide" type="button" style="display:none" title="Guide du mode avancé" aria-label="Guide du mode avancé"><span class="ic" aria-hidden="true">📖</span></button>
+  <button class="cb-ib cb-home" id="btnWelcome" type="button" title="Accueil" aria-label="Accueil"><span class="ic" aria-hidden="true">🏠</span></button>
+  <button class="cb-ib cb-theme" id="btnTheme" type="button" title="Passer en sombre" aria-label="Passer en sombre"><span class="ic" aria-hidden="true">🌙</span></button>
   <select id="langSel" class="cb-lang" title="Langue de l'interface" aria-label="Langue de l'interface"></select>
-  <button class="cb-ib cb-set" id="btnAiSet" type="button" title="Paramétrage : fournisseur, modèle, clé d'API" aria-label="Paramétrage : fournisseur, modèle, clé d'API"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.6 10 21 10.4 21 13.6 18.6 14 18.1 15.2 19.5 17.2 17.2 19.5 15.2 18.1 14 18.6 13.6 21 10.4 21 10 18.6 8.8 18.1 6.8 19.5 4.5 17.2 5.9 15.2 5.4 14 3 13.6 3 10.4 5.4 10 5.9 8.8 4.5 6.8 6.8 4.5 8.8 5.9 10 5.4 10.4 3 13.6 3 14 5.4 15.2 5.9 17.2 4.5 19.5 6.8 18.1 8.8z"/><circle cx="12" cy="12" r="2.8"/></svg></button>
+  <button class="cb-ib cb-set" id="btnAiSet" type="button" title="Paramétrage : fournisseur, modèle, clé d'API" aria-label="Paramétrage : fournisseur, modèle, clé d'API"><span class="ic" aria-hidden="true">⚙</span></button>
   </div>
   </div>
   <input type="file" id="fileOpen" accept=".cof,.zip" hidden>
@@ -4269,9 +4269,9 @@ function applyI18n(){document.documentElement.lang=LANG;const roots=["header","#
     for(const n of nodes){if(n.parentElement.closest("#elPanel,#presetList,#identityList,#issueList,#kpiBox,#manifestView,script,style"))continue;const m=n.data.match(/^(\s*)([\s\S]*?)(\s*)$/);if(!m[2])continue;if(!_i18nSrc.has(n))_i18nSrc.set(n,m[2]);const src=_i18nSrc.get(n);const tr=t(src);if(tr!==src||n.data!==m[1]+src+m[3])n.data=m[1]+tr+m[3]}
     for(const el of root.querySelectorAll("[title],[placeholder]"))for(const a of ["title","placeholder"]){if(!el.hasAttribute(a))continue;const key="i18n"+a;if(!el.dataset[key])el.dataset[key]=el.getAttribute(a);el.setAttribute(a,t(el.dataset[key]))}}
   if(typeof renderTabs==="function"){renderTabs();renderPanel();renderIdentities();if($("#step-presets").classList.contains("active"))renderPresets();if($("#step-rights").classList.contains("active")&&typeof renderPerms==="function")renderPerms();if(typeof S!=="undefined"&&S._checked&&typeof runChecks==="function")runChecks();if(typeof renderEasy==="function")renderEasy()}}
-/* lot 3 (A1, owner 28 Nov.): the common bar — its drawings (the same in the player and the explorer, tests/shared/bar_test.js), the
+/* lot 3 (A1, owner 28 Nov.): the common bar — its emoji (the same glyph in the same slot as the player and the explorer, owner 22 and 28 Nov.; tests/shared/bar_test.js), the
    version line now at the foot of « ⚙ Paramétrage », and the names of its icons: the tooltip is also the accessible name */
-const CB_SUN='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4 7 7M17 17l1.6 1.6M5.4 18.6 7 17M17 7l1.6-1.6"/></svg>',CB_MOON='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4 8.2 8.2 0 1 0 20 14.6z"/></svg>';
+const CB_SUN='<span class="ic" aria-hidden="true">☀️</span>',CB_MOON='<span class="ic" aria-hidden="true">🌙</span>';
 const VER_LINE="· format 1.2 · outils 1.2.3.1 · builder 0.15.0",VER_TIP="Format du fichier : COF 1.2 (inchangé). Outils : COF 1.2.3.1. Builder : 0.15.0.";
 function barNames(){for(const b of document.querySelectorAll("header .cb-ib"))if(b.title)b.setAttribute("aria-label",b.title);const s=document.getElementById("langSel");if(s){s.setAttribute("aria-label",t("Langue de l'interface"));s.title=t("Langue de l'interface")+" ("+LANG_NAMES[LANG]+")"}}
 function setLang(l){LANG=l;try{localStorage.setItem("cof-lang",l)}catch(e){}if(window.paintTheme)paintTheme();applyI18n();$("#langSel").value=l}   /* merge of the rights audit (2.f): the theme button follows every change of language (« ☀️ Light » stayed on a French page changed by code, and on the welcome screen, which copies its word) */
@@ -8012,7 +8012,7 @@ function welcomeGo(id){const i=WSTEPS.findIndex(x=>x.id===id);if(i<0)return fals
 function welcomeIsOn(){return !!document.getElementById("welcome")?.classList.contains("on")}
 const WLOGO=`<svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><circle cx="32" cy="17.5" r="13" fill="currentColor"/><path d="M5.5 60a26.5 26 0 0 1 53 0Z" fill="currentColor"/><circle cx="32" cy="47" r="7" fill="var(--panel)"/></svg>`;
 /* lot 3 (A1, owner 28 Nov.): the home page and the guided mode follow the common bar — nothing on the left (no item yet), « COF Builder »
-   centred, the icons in the header's slots (no Guide, no Accueil here: their places stay empty), the same drawings and names as the header's */
+   centred, the icons in the header's slots (no Guide, no Accueil here: their places stay empty), the same emoji and names as the header's */
 function welcomeTopHtml(){const th=$("#btnTheme"),n=th.getAttribute("aria-label")||"";return `<div class="wtop cb"><div class="cb-l"></div><div class="cb-c">${WLOGO}<p class="cb-h wbrand">COF Builder</p></div><div class="cb-r"><div class="cb-icons">
   <button class="cb-ib cb-theme" type="button" data-wtheme title="${esc(n)}" aria-label="${esc(n)}">${th.innerHTML}</button>
   <select data-wlang class="cb-lang" title="${esc(t("Langue de l'interface")+" ("+LANG_NAMES[LANG]+")")}" aria-label="${esc(t("Langue de l'interface"))}">${Object.entries(LANG_NAMES).map(([k,v])=>`<option value="${k}" title="${esc(v)}" ${k===LANG?"selected":""}>${k.toUpperCase()}</option>`).join("")}</select>

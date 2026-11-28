@@ -2,7 +2,7 @@
 /* Player — the header on one row at 1400 px in the six languages (lot 1, integration), in the common bar of the three tools since lot 3
    (A1, owner 28 Nov.): three zones — the character on the left (portrait, name and its ⓘ, the summary with its licence / origin mark, the
    two lists, « Intégrer en souvenir »), « COF Player » centred, on the right the model line, « Ouvrir un .cof » and the icons Accueil ·
-   Clair/sombre · Langue · Paramétrage in that order, icons only (their name in the tooltip and as the accessible name). At 1400 px, with
+   Clair/sombre · Langue · Paramétrage in that order, the emoji alone (their name in the tooltip and as the accessible name). At 1400 px, with
    Clara Mercier and the Demo provider, and with a long provider line (OpenRouter and a long model name, capped at 180 px, its full text in
    its tooltip): one row, at most 56 px high, no horizontal scroll, the text buttons keep their word, the icons their names. At 390 px
    (phone) icons only, the words kept as accessible names, no horizontal scroll. The licence / origin mark is never cut: the summary shrinks first; on a phone the mark has its own line under the
@@ -49,8 +49,8 @@ const SETTINGS = { fr: "Paramétrage", en: "Settings", de: "Einstellungen", es: 
     check(s.words.length >= 2 && s.words.every(w => w.t && w.shown), `1400 px, ${l}: the text buttons keep their word (${s.words.map(w => w.t).join(" · ")})`);
     const ic = s.icons;
     check(ic.map(x => x.id).join(",") === "btnHome,btnTheme,selLang,btnSettings" && ic[0].title === HOME[l] && ic[0].aria === HOME[l] && ic[3].title === SETTINGS[l] && ic[3].aria === SETTINGS[l]
-      && ic.filter(x => x.id !== "selLang").every(x => x.title && x.title === x.aria && x.text === "") && ic[2].text.split(",").sort().join(",") === "DE=Deutsch,EN=English,ES=Español,FR=Français,JA=日本語,ZH=中文" && !!ic[2].aria && ic[2].title.endsWith("(" + LN[l] + ")"),
-      `1400 px, ${l}: the icons Accueil · Clair/sombre · Langue · Paramétrage in that order, icons only, each named in its tooltip and accessible name; the language a code (« ${l.toUpperCase()} »), the full name in each option's title ` + JSON.stringify(ic.map(x => [x.id, x.title, x.text.slice(0, 40)])));
+      && ic.filter(x => x.id !== "selLang").every(x => x.title && x.title === x.aria) && ic.filter(x => x.id !== "selLang").map(x => x.text).join(" ") === "🏠 ☀️ ⚙" && ic[2].text.split(",").sort().join(",") === "DE=Deutsch,EN=English,ES=Español,FR=Français,JA=日本語,ZH=中文" && !!ic[2].aria && ic[2].title.endsWith("(" + LN[l] + ")"),
+      `1400 px, ${l}: the icons Accueil · Clair/sombre · Langue · Paramétrage in that order, the emoji alone (🏠 ☀️ ⚙), each named in its tooltip and accessible name; the language a code (« ${l.toUpperCase()} »), the full name in each option's title ` + JSON.stringify(ic.map(x => [x.id, x.title, x.text.slice(0, 40)])));
     // a long provider line: capped, the full text in the tooltip, still one row
     await p.evaluate(() => { COFAI.settings.save({ provider: "openrouter", model: "anthropic/claude-sonnet-4.5-20250929", key: "sk-or-test-0000000000000000" }); renderInputHint(); });
     await p.waitForTimeout(200); const t = await layout(p);

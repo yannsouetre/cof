@@ -487,7 +487,7 @@ print(json.dumps({"slots": out, "explicit": ex, "content": m["tags"]["content"]}
     // lot 15 (R1): typing a key starts the designed automatic model-list read (GET …/models); answered here, never by the network
     await pg.evaluate(() => { window.__lists = []; COFAI._fetch = async (url, init) => { window.__lists.push((init.method || "GET") + " " + url); return new Response(JSON.stringify({ data: [{ id: "gpt-test-model" }] }), { status: 200 }); }; });
     await pg.click("#btnSuMore"); await pg.waitForSelector("#dlgSettings.on");
-    assert.strictEqual(await pg.evaluate(() => { const b = document.getElementById("btnSettings"); return b.textContent.trim() === "" && b.title === b.getAttribute("aria-label") ? b.title : "≠"; }), "Paramétrage", "the header button is named « Paramétrage », like the builder (since lot 3, A1: an icon, its name in its tooltip and accessible name)");
+    assert.strictEqual(await pg.evaluate(() => { const b = document.getElementById("btnSettings"); return b.textContent.trim() === "⚙" && b.title === b.getAttribute("aria-label") ? b.title : "≠"; }), "Paramétrage", "the header button is « ⚙ » named « Paramétrage », like the builder (lot 1: the header keeps its emoji, owner 22 Nov. 16:44; since lot 3, A1: the emoji alone, its name in its tooltip and accessible name)");
     assert.strictEqual((await pg.textContent("#setT")).trim(), "Paramétrage");
     assert.strictEqual(await pg.textContent("#provChips [data-p=openai]"), "OpenAI ChatGPT");
     assert.strictEqual(await pg.textContent("#provChips [data-p=custom]"), "Autre service en ligne (compatible OpenAI)");

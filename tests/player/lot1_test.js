@@ -207,7 +207,7 @@ const newMems = (file) => { const r = spawnSync("python3", ["-c", NEWMEM, CLARA,
   {
     /* lot 1 (owner's review of 22 Nov.): the buttons under the input, Send and Fold carry drawn icons (a symbol of the page's sprite —
        tests/player/icons_test.js checks the drawings); the header keeps its emoji (owner, 22 Nov. 16:44: « put them back ») */
-    /* lot 3 (A1, owner 28 Nov.): Settings is an icon of the common bar — no word, its name in its tooltip and accessible name (checked below) */
+    /* lot 3 (A1, owner 28 Nov.): Settings is an icon of the common bar — its emoji alone, its name in its tooltip and accessible name (checked below) */
     const BTN = { btnOpen: ["📂", "Open a .cof"], btnLived: ["🕰️", "Integrate as a memory"], btnIllustrate: ["#ico-illustrate", "Illustrate"], btnExport: ["#ico-export", "Export the conversation"],
       btnResume: ["#ico-resume", "Resume a conversation"], btnRestart: ["#ico-restart", "Start over"], btnSend: ["", "Send"], btnFold: ["#ico-fold", "Fold"] };
     for (const [w, h] of [[1400, 900], [1024, 768], [390, 844]]) {
@@ -220,7 +220,7 @@ const newMems = (file) => { const r = spawnSync("python3", ["-c", NEWMEM, CLARA,
         if (id === "btnFold" && w <= 900) continue;   // the phone's open panel: below the conversation
         assert.strictEqual(await page.getByRole("button", { name: word, exact: true }).count(), 1, `${w}px: the accessible name « ${word} » (icon not read)`);
       }
-      assert.ok(await page.evaluate(() => { const b = document.getElementById("btnSettings"); return !!b.querySelector(":scope > svg") && b.textContent.trim() === "" && b.title === "Settings"; }) && await page.getByRole("button", { name: "Settings", exact: true }).count() === 1, `${w}px: Settings, an icon named « Settings »`);
+      assert.ok(await page.evaluate(() => { const b = document.getElementById("btnSettings"); const i = b.querySelector(".ic[aria-hidden=true]"); return !!i && i.textContent === "⚙" && b.textContent.trim() === "⚙" && b.title === "Settings"; }) && await page.getByRole("button", { name: "Settings", exact: true }).count() === 1, `${w}px: Settings, the emoji « ⚙ » named « Settings »`);
       const lay = await page.evaluate(() => { const row = el => { const ks = [...el.children].filter(c => c.getClientRects().length && getComputedStyle(c).position !== "absolute" && c.id !== "modeSeg" && !c.classList.contains("modewrap"));   /* owner 23 Nov. (P1): the choice and its « ? » in one wrapper */   /* E35 (lot 1): the mode choice may take its own line where the row is short */ const cy = ks.map(k => { const r = k.getBoundingClientRect(); return (r.top + r.bottom) / 2; }).sort((a, b) => a - b); return cy.length ? 1 + cy.filter((y, i) => i && y - cy[i - 1] > 12).length : 0; };   // rows by vertical centre
         const tools = document.querySelector("header .cb-r"), acts = document.querySelector(".acts");   /* lot 3 (A1): the bar's right zone (on a phone its items flow with the rest of the header) */
         return { tools: row(tools), acts: row(acts), toolsOver: tools.scrollWidth > tools.clientWidth + 1, page: document.documentElement.scrollWidth <= innerWidth,
@@ -238,9 +238,9 @@ const newMems = (file) => { const r = spawnSync("python3", ["-c", NEWMEM, CLARA,
     const page = await newPage();
     assert.ok(await page.$eval("#btnHome", b => b.hidden), "no « Home » on the empty page");
     await open(page);
-    /* lot 3 (A1, owner 28 Nov.): « Accueil » is the first icon of the common bar — a line drawing, its name in its tooltip and accessible name */
-    const hb = await page.evaluate(() => { const b = document.querySelector("#btnHome"); return { shown: !b.hidden, svg: !!b.querySelector(":scope > svg"), name: b.getAttribute("aria-label"), tip: b.title, first: b === document.querySelector(".cb-icons").firstElementChild }; });
-    assert.deepStrictEqual(hb, { shown: true, svg: true, name: "Home: close the character and its conversation", tip: "Home: close the character and its conversation", first: true });
+    /* lot 3 (A1, owner 28 Nov.): « Accueil » is the first icon of the common bar — its emoji alone, its name in its tooltip and accessible name */
+    const hb = await page.evaluate(() => { const b = document.querySelector("#btnHome"); return { shown: !b.hidden, ic: b.querySelector(".ic").textContent, name: b.getAttribute("aria-label"), tip: b.title, first: b === document.querySelector(".cb-icons").firstElementChild }; });
+    assert.deepStrictEqual(hb, { shown: true, ic: "🏠", name: "Home: close the character and its conversation", tip: "Home: close the character and its conversation", first: true });
     const empty = () => page.evaluate(() => ({ cof: !!window.__player.P.cof, land: !!document.querySelector("#land"), name: document.querySelector("#charName").textContent, home: document.querySelector("#btnHome").hidden,
       input: document.querySelector("#inputBar").hidden, handle: document.querySelector("#sideHandle").hidden, title: document.title, sess: Object.keys(sessionStorage).filter(k => k.startsWith("cof-player:")).length,
       confirm: document.querySelector("#dlgConfirm").classList.contains("on") }));

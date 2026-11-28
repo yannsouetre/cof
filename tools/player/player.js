@@ -3498,7 +3498,7 @@ function paintTheme() {                             // lot 3 (A1, owner 28 Nov.)
   const d = isDark(), b = $("#btnTheme"), n = t(d ? "toLight" : "toDark");
   b.innerHTML = d ? CB_SUN : CB_MOON; b.dataset.ico = d ? "sun" : "moon"; b.title = n; b.setAttribute("aria-label", n);
 }
-const CB_SUN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4 7 7M17 17l1.6 1.6M5.4 18.6 7 17M17 7l1.6-1.6"/></svg>', CB_MOON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4 8.2 8.2 0 1 0 20 14.6z"/></svg>';   // the same drawings in the builder and the explorer (tests/shared/bar_test.js)
+const CB_SUN = '<span class="ic" aria-hidden="true">☀️</span>', CB_MOON = '<span class="ic" aria-hidden="true">🌙</span>';   // the same emoji in the builder and the explorer (tests/shared/bar_test.js)
 try { const th = localStorage.getItem("cof-theme"); if (th === "dark" || th === "light") root.dataset.theme = th; } catch (e) { }
 function setFold(f, chosen) {                         // chosen: the visitor's own click (remembered on a computer, never on a phone)
   $("#main").classList.toggle("folded", f); $("#btnFold").setAttribute("aria-expanded", String(!f)); $("#sideHandle").setAttribute("aria-expanded", String(!f)); setFoldLabel();

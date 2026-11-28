@@ -4,7 +4,8 @@
    - three zones: the tool's title centred in the bar (same font, size and weight in the three tools);
    - the right icons in the order [Guide] · Accueil · Clair/sombre · Langue · Paramétrage, in fixed slots: the same icon at the same
      distance from the right edge in the three tools (the explorer has no Guide and no Paramétrage, the player no Guide);
-   - one set of drawings: the same SVG for the same icon in the three tools (line icons, no emoji, no word);
+   - one set of icons: the same emoji in the same slot in the three tools (Guide 📖, Accueil 🏠, ☀️ in dark / 🌙 in light — what a click
+     gives —, Paramétrage ⚙; the owner's emoji of 22 Nov. and his mock-ups of 28 Nov.), the emoji alone, no word;
    - icons only, each named in its tooltip and as its accessible name, in the six languages (translated: not the French one);
    - the language a pill with the code (« FR » …), a native <select>, the full name in each option's title;
    - one row, at most 56 px high, no horizontal scroll, in the six languages;
@@ -41,17 +42,16 @@ const CLARA = path.join(ROOT, "viewer", "samples", "clara-mercier.cof");
   };
   const bar = p => p.evaluate(ORDER => {
     const h = document.querySelector("header.cb"), W = document.documentElement.clientWidth, vis = e => !e.hidden && e.offsetParent !== null && getComputedStyle(e).display !== "none" && e.getBoundingClientRect().width > 0;
-    const norm = g => g ? g.outerHTML.replace(/\s+xmlns="[^"]*"/, "").replace(/\s+/g, " ") : null;
     const icons = {};
     for (const k of ORDER) { const e = h.querySelector(".cb-" + k); if (!e || !vis(e)) continue; const r = e.getBoundingClientRect();
       icons[k] = { id: e.id, left: r.left, right: Math.round(W - r.right), w: Math.round(r.width), title: e.title, aria: e.getAttribute("aria-label") || "", tag: e.tagName,
-        text: e.tagName === "SELECT" ? e.selectedOptions[0]?.textContent : e.textContent.trim(), svg: norm(e.querySelector(":scope > svg")), ico: e.dataset.ico || "",
+        text: e.tagName === "SELECT" ? e.selectedOptions[0]?.textContent : e.textContent.trim(), glyph: (e.querySelector(":scope > .ic[aria-hidden=true]") || {}).textContent || null, ico: e.dataset.ico || "",
         opts: e.tagName === "SELECT" ? [...e.options].map(o => [o.value, o.textContent, o.title]) : null }; }
     const cells = [...h.querySelectorAll(".cb-l > *, .cb-c, .cb-r > *:not(.cb-icons), .cb-icons > *")].filter(vis), rs = cells.map(e => e.getBoundingClientRect());
     const c = h.querySelector(".cb-c"), cr = c.getBoundingClientRect(), t = c.querySelector("h1"), ts = getComputedStyle(t);
     return { icons, order: Object.entries(icons).sort((a, b) => a[1].left - b[1].left).map(x => x[0]), oneRow: Math.max(...rs.map(x => x.top)) < Math.min(...rs.map(x => x.bottom)),
       h: Math.round(h.getBoundingClientRect().height), sw: document.documentElement.scrollWidth, cw: W, centre: Math.round((cr.left + cr.right) / 2 - W / 2),
-      title: t.textContent.trim(), font: [ts.fontFamily.split(",")[0], ts.fontSize, ts.fontWeight].join(" "), emoji: /[\u{1F300}-\u{1FAFF}☀-➿]/u.test(Object.values(icons).map(x => x.tag === "SELECT" ? "" : x.text).join("")) };
+      title: t.textContent.trim(), font: [ts.fontFamily.split(",")[0], ts.fontSize, ts.fontWeight].join(" ") };
   }, ORDER);
 
   const seen = {};   // tool → state → bar at 1400, fr
@@ -61,7 +61,8 @@ const CLARA = path.join(ROOT, "viewer", "samples", "clara-mercier.cof");
     const want = WANT[tool].filter(k => k !== "home" || loaded || tool === "builder");   // « Accueil » waits for a file in the player and the explorer (its slot stays)
     check(b.order.join(",") === want.join(","), `${tool}, ${st}: the right icons in the common order (${b.order.join(" · ")})`);
     check(b.title === TITLE[tool] && Math.abs(b.centre) <= 2, `${tool}, ${st}: « ${b.title} » centred in the bar (${b.centre} px off the middle)`);
-    check(Object.values(b.icons).every(x => x.tag === "SELECT" || (x.svg && x.text === "")) && !b.emoji, `${tool}, ${st}: icons only — a drawing, no word, no emoji`);
+    const GLYPH = { guide: "📖", home: "🏠", theme: "☀️", set: "⚙" };   // dark theme: the sun, what a click gives
+    check(Object.entries(b.icons).every(([k, x]) => x.tag === "SELECT" || (x.glyph === GLYPH[k] && x.text === GLYPH[k])), `${tool}, ${st}: icons only — the emoji alone (${Object.entries(b.icons).filter(([k]) => k !== "lang").map(([k, x]) => k + " " + x.glyph).join(", ")}), no word`);
     check(b.icons.lang && b.icons.lang.text === "FR" && b.icons.lang.opts.length === 6 && b.icons.lang.opts.every(([v, t, n]) => t === v.toUpperCase() && n && n !== t), `${tool}, ${st}: the language a pill « FR », a native list of six codes, the full name in each option's title ` + JSON.stringify(b.icons.lang && b.icons.lang.opts));
     // six languages: one row, ≤ 56 px, no horizontal scroll, every icon named (tooltip = accessible name), translated
     const names = {};
@@ -86,14 +87,21 @@ const CLARA = path.join(ROOT, "viewer", "samples", "clara-mercier.cof");
     }
     await ctx.close();
   }
-  // the same icon at the same distance from the right edge, and the same drawing, in the three tools
+  // the same icon at the same distance from the right edge, and the same emoji, in the three tools
   for (const k of ORDER) {
-    const got = []; for (const tool of ["builder", "player", "explorer"]) for (const st of ["empty", "with the example"]) { const x = seen[tool][st].icons[k]; if (x) got.push([tool, st, x.right, x.w, k === "theme" ? x.ico + ":" + x.svg : x.svg]); }
-    const rights = [...new Set(got.map(g => g[2]))], ws = [...new Set(got.map(g => g[3]))], svgs = [...new Set(got.filter(g => g[4]).map(g => g[4]))];
+    const got = []; for (const tool of ["builder", "player", "explorer"]) for (const st of ["empty", "with the example"]) { const x = seen[tool][st].icons[k]; if (x) got.push([tool, st, x.right, x.w, x.glyph]); }
+    const rights = [...new Set(got.map(g => g[2]))], ws = [...new Set(got.map(g => g[3]))], glyphs = [...new Set(got.filter(g => g[4]).map(g => g[4]))];
     check(got.length >= 2 || k === "guide", `${k}: present in ${got.length} bars`);
     check(rights.length === 1 && ws.length === 1, `${k}: the same place in every bar — ${rights[0]} px from the right edge, ${ws[0]} px wide (${got.map(g => g[0] + "/" + g[1] + " " + g[2]).join(", ")})`);
-    if (k !== "lang") check(svgs.length === 1, `${k}: the same drawing in ${[...new Set(got.map(g => g[0]))].join(", ")}`);
+    if (k !== "lang") check(glyphs.length === 1, `${k}: the same emoji « ${glyphs.join(" / ")} » in ${[...new Set(got.map(g => g[0]))].join(", ")}`);
   }
+  // the light theme: the moon (what a click gives), the same in the three tools
+  for (const tool of ["builder", "player", "explorer"]) {
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, colorScheme: "light", locale: "fr-FR" }); await ctx.route(/^https?:\/\/(?!localhost)/, r => r.abort());
+    const p = await ctx.newPage(); p.on("pageerror", e => errors.push(tool + ": " + e.message));
+    await p.goto(BASE + { builder: "/builder/?nowelcome&lang=fr", player: "/player/?lang=fr", explorer: "/viewer/?lang=fr" }[tool]); await p.waitForTimeout(600);
+    const g = await p.evaluate(() => { const b = document.querySelector("header.cb .cb-theme"); return [b.textContent.trim(), b.title, b.getAttribute("aria-label")]; });
+    check(g[0] === "🌙" && g[1] === "Passer en sombre" && g[2] === g[1], `${tool}, light theme: « 🌙 » named « Passer en sombre » ` + JSON.stringify(g)); await ctx.close(); }
   { const f = ["builder", "player", "explorer"].map(t => seen[t].empty.font); check(new Set(f).size === 1, `the three titles in the same font, size and weight (${f[0]})`); }
   check(errors.length === 0, "no page error" + (errors.length ? " — " + errors.slice(0, 3).join(" | ") : ""));
   await browser.close(); server.close(); console.log(ok ? `ALL OK (${n} checks)` : "SOME CHECKS FAILED"); process.exit(ok ? 0 : 1);
