@@ -1,4 +1,4 @@
-# COF 1.2.3.1 — release notes (29 November 2026)
+# COF 1.2.3.1 — release notes (28 November 2026)
 
 **An update of 1.2.3: fixes and a calmer player.** Tools only, no change to the format — a 1.2.3.1 tool reads and writes the files a 1.2.3 tool does (one exception: `cof validate` now refuses a real person's consent whose proof file is missing — see « The command line and the validator »), and `cof: "1.2"` stays what a file declares.
 
@@ -48,6 +48,7 @@ Thank you to the people who tried 1.2.3 in its first days and told us what went 
 ## Known issues
 
 - With two characters in one file, the player's header still takes two lines on a computer (each character's selector needs the room).
+- `cof merge`, as in 1.2.3: when two sources each hold a full real person of the same name with two different consent records, the merge keeps the first source's consent and says only « merged as one character ». Check the consent of the merged character before you use the result. A correction is planned for 1.2.3.2.
 - Everything listed under « Known limits » in the [1.2.3 notes](release-notes-1.2.3.md) still applies.
 
 ## How to get it

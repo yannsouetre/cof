@@ -82,7 +82,7 @@
   - **Builder — the window says what the file's 30 manual tags leave out (review of the r35 merge, m-5).** With several characters the file's `tags.manual` stops at 30; the window now adds « 30 tags au plus : 4 laissés de côté (t26, t27, t28, t29). » (the audit's own string, six languages). Test: `tests/builder/r35_tags_limit_test.js`.
 - **Version 1.2.3.2, tools only.** `cof-cli` 1.2.3.2 (`cof --version`, the package, and the `computed_by` / `exported_by` stamps it writes); the browser tools' build tag « outils 1.2.3.2 · page r35 » (the builder's header and its tooltip in six languages, `COFAI.version`, `COFSELECT.version`, the player's « exported_by: cof-player 1.2.3.2 », « explorer 1.2.3.2 »); `CITATION.cff` (2026-12-06), the README status lines, the home pages, `docs/IMPLEMENTING.md`, the roadmap. The format stays 1.2. New `docs/release-notes-1.2.3.2.md`.
 
-## 1.2.3.1 — 2026-11-29 (an update of 1.2.3: the first users' fixes, a calmer player)
+## 1.2.3.1 — 2026-11-28 (an update of 1.2.3: the first users' fixes, a calmer player)
 
 **Fixes reported by the first users, and a calmer player.** An update of 1.2.3, tooling only, no change to the format: a 1.2.3.1 tool reads and writes the files a 1.2.3 tool does, except that `cof validate` now refuses a real person's consent whose proof file is missing (see below).
 
