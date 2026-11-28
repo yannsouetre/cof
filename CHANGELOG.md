@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Explorer — the common top bar (lot 3, A1; owner, 28 Nov.).** Three zones: the two « Exemple : … » on the left, « COF Explorer » centred, the buttons on the right — « Ouvrir dans le player », « 📂 Ouvrir un .cof » (the player's button and words, in the explorer's green), then the icons in their fixed slots: a new **Accueil** (closes the file shown and brings back the empty start; nothing to ask, nothing can be lost), Clair ou sombre, the language as a pill (« FR »); no Guide, no Paramétrage, their slots stay empty so every icon sits at the same distance from the right edge as in the builder and the player. Icons only: their names in their tooltips and accessible names, six languages. 53 px high. The version left the title: in its tooltip and in an « about » line at the foot of the start state, with the line « Lecture seule… » that the bar no longer had room for. The Character.AI version keeps its link in the left zone.
+
 ## 1.2.3.1 — 2026-11-28 (an update of 1.2.3: the first users' fixes, a calmer player)
 
 **Fixes reported by the first users, and a calmer player.** An update of 1.2.3, tooling only, no change to the format: a 1.2.3.1 tool reads and writes the files a 1.2.3 tool does, except that `cof validate` now refuses a real person's consent whose proof file is missing (see below).

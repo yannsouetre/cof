@@ -103,11 +103,12 @@ def patches(src: str) -> str:
         out = re.sub(pattern, lambda m: m.expand(repl), out) if regex else out.replace(pattern, repl)
 
     sub("<title>COF Explorer</title>\n" + BASE_OG, "<title>COF Explorer · Character.AI</title>" + OG + "\n")   # the base explorer's own share card (1.2.2) is replaced, not doubled
-    sub(r'(<span id="ver">explorer [0-9.]+</span>)', r'\1 · <button id="caiHelp" type="button">Character.AI version</button>', regex=True)
     sub('fetch("samples/"+name)', 'fetch("../samples/"+name)')
     sub('window.open("../player/#from-explorer","_blank")', 'window.open("../../player/#from-explorer","_blank")')   # H1 (r30): this page is one folder deeper — ../player/ was viewer/player/, a 404
     # an example of what an import gives: Wren, a character imported from a (made-up) Character.AI export, with four looks
-    sub('<button id="btnClara" data-i="sample1">Example: Clara</button>', '<button id="btnWren">Example: Wren</button>\n  <button id="btnClara" data-i="sample1">Example: Clara</button>')
+    # lot 3 (A1): the version left the bar's title (tooltip, and the start state's « about » line); the « Character.AI version » link goes to
+    # the bar's left zone, with the examples
+    sub('<button id="btnClara" data-i="sample1">Example: Clara</button>', '<button id="caiHelp" type="button">Character.AI version</button>\n  <button id="btnWren">Example: Wren</button>\n  <button id="btnClara" data-i="sample1">Example: Clara</button>')
     # a file opens on its memories graph (on the look when it has none)
     sub("const Z0=Z;Z=await zipRead(buf);await openZ(Z0);",
         'const Z0=Z;Z=await zipRead(buf);await openZ(Z0,{tab:"memories",memView:"graph"});'
