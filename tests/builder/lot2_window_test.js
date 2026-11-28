@@ -159,6 +159,11 @@ print(json.dumps({"mem":mem,"app":{k:v.get("label") for k,v in V("appearance").i
   await p.evaluate(v => { S.memories[v].label = "Changé"; }, ids.pers[0]);
   check(await openWin(p), "6. the window opens after a change of content"); w = await W(p);
   check(w.restored.length === 0 && w.panels === 0 && !line(w, "personal").box.ind, "6. content changed: the choices are forgotten");
+  await click(p, ".dx"); await p.waitForTimeout(200); await p.evaluate(() => { setPurge(false, true); });
+  await openWin(p); await click(p, '[data-wline="dangerous"] [data-wq="why"]'); await click(p, ".dx"); await p.waitForTimeout(200);
+  await p.evaluate(() => { setPurge(false, false); });   /* the Build step's purges changed: the window's choices are forgotten (psyche_test t5) */
+  check(await openWin(p), "6. the window opens after a change of the Build step's purges"); w = await W(p);
+  check(w.restored.length === 0 && line(w, "dangerous").box.on, "6. a Build-step option changed: the window starts from it, nothing restored");
   await click(p, ".dx" ); await p.waitForTimeout(200);
   check(await p.evaluate(() => !document.querySelector("#dlg .dbox").classList.contains("wplanbox")), "7. the window's width class leaves with it (other windows unchanged)");
   await p.context().close();

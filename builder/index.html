@@ -5788,7 +5788,7 @@ async function confirmWrite(kind){S._preWrite=null;S._itemOff=null;   /* review 
   const box=$("#dlg .dbody");
   /* lot 2 (1.2.3.2): the two frames' state — per line, the items unticked; the open panel; restored after « Y aller » while the content is unchanged */
   const st={open:null,un:{}},win=!!P._wp&&!P.blocks.length;let sig=null;
-  if(win){P._st=st;for(const x of P.items)if(x.adj&&!x.block&&!x.kept)st.un[x.id]=new Set((x.list||[]).map(([c,v])=>c+":"+v));sig=planSig(kind);
+  if(win){P._st=st;for(const x of P.items)if(x.adj&&!x.block&&!x.kept)st.un[x.id]=new Set((x.list||[]).map(([c,v])=>c+":"+v));sig=planSig(kind)+"|"+P.items.map(x=>x.id+":"+(x.kept?1:0)).join(",");   /* the Build step's purge options too: changed there, the window's own choices are forgotten */
     if(_planWin&&_planWin.sig===sig){for(const [k,u] of Object.entries(_planWin.un||{}))if(P.items.some(x=>x.id===k&&x.adj&&!x.block))st.un[k]=new Set(u);st.open=_planWin.open?{..._planWin.open}:null;box.insertAdjacentHTML("afterbegin",`<p class="hint" data-wrestored>${esc(t(PLAN_RESTORED))}</p>`)}
     box.closest(".dbox")?.classList.add("wplanbox");planLineState(P,box,st);P._io=planItemOffOf(P,box,st)}
   const save=()=>{if(win)_planWin={sig,un:Object.fromEntries(Object.entries(st.un).map(([k,u])=>[k,[...u]])),open:st.open?{...st.open}:null}};
