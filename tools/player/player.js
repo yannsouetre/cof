@@ -1059,6 +1059,13 @@ Object.assign(I18N.de, { home: "Start", homeTip: "Zurück zur leeren Seite: die 
 Object.assign(I18N.es, { home: "Inicio", homeTip: "Volver a la página vacía: cerrar el personaje y su conversación", cfHome: "Esta conversación no se ha exportado ni integrado como recuerdo: volver al inicio la borra de esta pestaña, junto con el personaje.", cfHomeYes: "Borrar y volver al inicio" });
 Object.assign(I18N.zh, { home: "首页", homeTip: "回到空白页面：关闭角色及其对话", cfHome: "这段对话既未导出，也未纳入记忆：回到首页会把它连同角色一起从此标签页中删除。", cfHomeYes: "删除并回到首页" });
 Object.assign(I18N.ja, { home: "ホーム", homeTip: "空のページに戻る：キャラクターとその会話を閉じます", cfHome: "この会話は書き出しも記憶への取り込みもされていません：ホームに戻ると、キャラクターごとこのタブから消えます。", cfHomeYes: "消してホームに戻る" });
+/* lot 3 (A1, owner 28 Nov.): the names of the common bar's icons — on hover (title) and as the accessible name — in six languages */
+Object.assign(I18N.en, { homeName: "Home: close the character and its conversation", toLight: "Switch to light", toDark: "Switch to dark", langUi: "Interface language" });
+Object.assign(I18N.fr, { homeName: "Accueil : fermer le personnage et sa conversation", toLight: "Passer en clair", toDark: "Passer en sombre", langUi: "Langue de l'interface" });
+Object.assign(I18N.de, { homeName: "Start: die Figur und ihr Gespräch schließen", toLight: "Zu Hell wechseln", toDark: "Zu Dunkel wechseln", langUi: "Sprache der Oberfläche" });
+Object.assign(I18N.es, { homeName: "Inicio: cerrar el personaje y su conversación", toLight: "Cambiar a claro", toDark: "Cambiar a oscuro", langUi: "Idioma de la interfaz" });
+Object.assign(I18N.zh, { homeName: "首页：关闭角色及其对话", toLight: "切换到浅色", toDark: "切换到深色", langUi: "界面语言" });
+Object.assign(I18N.ja, { homeName: "ホーム：キャラクターとその会話を閉じる", toLight: "ライトに切り替え", toDark: "ダークに切り替え", langUi: "表示言語" });
 /* lot 1 of 1.2.4 (owner, 21 Nov.): E30 — the notes about a character (information and rules) said once, discreetly, at the start of the
    conversation, and readable again behind a small mark next to its name (no more frame in the input bar) */
 Object.assign(I18N.en, { notesMark: "About {name}: {n} note(s)", notesTitle: "About this character" });
@@ -3479,17 +3486,19 @@ function applyLang() {
   /* J14 (lot 1, integration): the footer's Builder and Explorer links carry the page's language — a ?lang=xx of the home page holds for
      this visit only (it is not stored), so without it the builder and the explorer would fall back to the browser's language */
   for (const [k, href] of [["builderLink", "../builder/"], ["explorerLink", "../viewer/"]]) { const a = document.querySelector(`footer a[data-t="${k}"]`); if (a) a.setAttribute("href", href + "?lang=" + LANG); }
-  $("#selLang").innerHTML = Object.keys(I18N).map(k => `<option value="${k}"${k === LANG ? " selected" : ""}>${LANG_NAMES[k]}</option>`).join("");
+  $("#selLang").innerHTML = Object.keys(I18N).map(k => `<option value="${k}"${k === LANG ? " selected" : ""} title="${LANG_NAMES[k]}">${k.toUpperCase()}</option>`).join("");   // lot 3 (A1): the code in a pill, the full name in the option's title
+  $("#selLang").title = t("langUi") + " : " + LANG_NAMES[LANG];
   paintTheme(); setFoldLabel(); paintMode();
   if (P.cof) { fillSelectors(); renderHeader(); renderNotices(); }
   renderInputHint(); renderMsgs(); renderPanel(); updateButtons(); refreshExplicitToggle();
 }
 const root = document.documentElement;
 const isDark = () => root.dataset.theme === "dark" || (!root.dataset.theme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-function paintTheme() {                             // E34: « 🌙 Dark » as icon + word (lot 1, owner 22 Nov. 16:44: the header keeps its emoji) (the word alone is hidden on a phone, it stays the accessible name)
-  const s = isDark() ? t("light") : t("dark"), i = s.indexOf(" ");
-  $("#btnTheme").innerHTML = i > 0 ? `<span class="ic" aria-hidden="true">${esc(s.slice(0, i))}</span> <span class="lbl">${esc(s.slice(i + 1))}</span>` : esc(s);
+function paintTheme() {                             // lot 3 (A1, owner 28 Nov.): the common bar's icon — the sun in dark (switch to light), the moon in light; its name on hover and as the accessible name
+  const d = isDark(), b = $("#btnTheme"), n = t(d ? "toLight" : "toDark");
+  b.innerHTML = d ? CB_SUN : CB_MOON; b.dataset.ico = d ? "sun" : "moon"; b.title = n; b.setAttribute("aria-label", n);
 }
+const CB_SUN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4 7 7M17 17l1.6 1.6M5.4 18.6 7 17M17 7l1.6-1.6"/></svg>', CB_MOON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4 8.2 8.2 0 1 0 20 14.6z"/></svg>';   // the same drawings in the builder and the explorer (tests/shared/bar_test.js)
 try { const th = localStorage.getItem("cof-theme"); if (th === "dark" || th === "light") root.dataset.theme = th; } catch (e) { }
 function setFold(f, chosen) {                         // chosen: the visitor's own click (remembered on a computer, never on a phone)
   $("#main").classList.toggle("folded", f); $("#btnFold").setAttribute("aria-expanded", String(!f)); $("#sideHandle").setAttribute("aria-expanded", String(!f)); setFoldLabel();
