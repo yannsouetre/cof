@@ -1935,7 +1935,7 @@ def _psyche_rules(manifest: dict, src: Path, rep: "Report") -> None:
         if node.get("aware") == "no" and node.get("disclosure") == "secret":
             rep.warnings.append(f"{where}: `aware: no` on a secret node — one does not hide what one does not know (a secret is known and kept; an unconscious node is acted on, never stated)")
         a = node.get("about")
-        if a is not None and kind != "stance":
+        if a is not None and kind != "stance" and kind in KINDS["psyche"]:   # lot 2 (3a): an unknown kind (a later minor) keeps its `about`
             rep.errors.append(f"{where}: the `about` field is for a stance only (this node is a {kind}) — use a link of type `about`")
         elif isinstance(a, dict):
             if "identity" in a and a["identity"] not in ids:
