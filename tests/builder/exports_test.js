@@ -163,7 +163,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   }
   await p.context().close();
   p = await open({ lang: "en" });
-  check(await p.evaluate(() => document.getElementById("bExportL").textContent === "Export:" && document.getElementById("btnExportPng").textContent === "Export the character card (PNG)" && document.getElementById("btnAiSet").textContent === "⚙ Settings"), "opened in English from the start (not switched): the new lines and the header's ⚙ are translated at the first pass");
+  check(await p.evaluate(() => document.getElementById("bExportL").textContent === "Export:" && document.getElementById("btnExportPng").textContent === "Export the character card (PNG)" && document.getElementById("btnAiSet").title === "Settings: provider, model, API key"), "opened in English from the start (not switched): the new lines and the header's ⚙ are translated at the first pass");
   await p.context().close();
   p = await open({ vp: { width: 390, height: 844 }, scheme: "dark" });
   const sc = await p.evaluate(() => ({ page: document.documentElement.scrollWidth, w: innerWidth, lines: ["bExport", "bImport"].map(id => document.getElementById(id).scrollWidth <= document.getElementById(id).clientWidth + 1) }));

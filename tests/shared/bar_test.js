@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+/* The top bar common to the builder, the player and the explorer (lot 3, A1 — the owner's rule of 28 Nov.). Opens the three pages at
+   1400 × 900 (dark theme), empty and with the example character, and checks:
+   - three zones: the tool's title centred in the bar (same font, size and weight in the three tools);
+   - the right icons in the order [Guide] · Accueil · Clair/sombre · Langue · Paramétrage, in fixed slots: the same icon at the same
+     distance from the right edge in the three tools (the explorer has no Guide and no Paramétrage, the player no Guide);
+   - one set of drawings: the same SVG for the same icon in the three tools (line icons, no emoji, no word);
+   - icons only, each named in its tooltip and as its accessible name, in the six languages (translated: not the French one);
+   - the language a pill with the code (« FR » …), a native <select>, the full name in each option's title;
+   - one row, at most 56 px high, no horizontal scroll, in the six languages;
+   - the version where the owner put it: the builder's at the foot of « ⚙ Paramétrage », the explorer's in its title's tooltip and the
+     start state's « about » line; the explorer's « Accueil » closes the file shown.
+   Usage: node tests/shared/bar_test.js [repo-root]. Exit code 1 on any failure. */
+"use strict";
+const fs = require("fs"), path = require("path"), http = require("http");
+const { chromium } = require("playwright");
+const ROOT = path.resolve(process.argv[2] || path.join(__dirname, "..", ".."));
+let ok = true, n = 0;
+const check = (cond, msg) => { console.log((cond ? "ok   " : "FAIL ") + msg); ok = ok && !!cond; n++; };
+const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg" };
+const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (!f.startsWith(ROOT)) { s.writeHead(403); return s.end(); } try { if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); s.writeHead(200, { "content-type": mime[path.extname(f)] || "application/octet-stream" }); s.end(fs.readFileSync(f)); } catch (e) { s.writeHead(404); s.end(); } });
+const LANGS = ["fr", "en", "de", "es", "ja", "zh"];
+const ORDER = ["guide", "home", "theme", "lang", "set"];
+const WANT = { builder: ["guide", "home", "theme", "lang", "set"], player: ["home", "theme", "lang", "set"], explorer: ["home", "theme", "lang"] };
+const TITLE = { builder: "COF Builder", player: "COF Player", explorer: "COF Explorer" };
+const LANGSEL = { builder: "#langSel", player: "#selLang", explorer: "#selLang" };
+const CLARA = path.join(ROOT, "viewer", "samples", "clara-mercier.cof");
+
+(async () => {
+  await new Promise(r => server.listen(0, r)); const BASE = `http://localhost:${server.address().port}`;
+  const browser = await chromium.launch(); const errors = [];
+  const open = async (tool, loaded) => {
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, colorScheme: "dark", locale: "fr-FR" }); await ctx.route(/^https?:\/\/(?!localhost)/, r => r.abort());
+    const p = await ctx.newPage(); p.on("pageerror", e => errors.push(tool + ": " + e.message)); p.on("dialog", d => d.accept().catch(() => {}));
+    const u = { builder: "/builder/?nowelcome&lang=fr", player: "/player/?lang=fr", explorer: "/viewer/?lang=fr" }[tool];
+    await p.goto(BASE + u); await p.waitForTimeout(700);
+    if (tool === "builder") { await p.evaluate(() => setMode("advanced")); if (loaded) { await p.setInputFiles("#fileOpen", CLARA); await p.waitForFunction(() => S.loadedManifest, null, { timeout: 60000 }); await p.waitForTimeout(500); } }
+    if (tool === "player" && loaded) { await p.click("#landExample"); await p.waitForSelector("#dlgSetup.on", { timeout: 15000 }); await p.click("#btnSuDemo"); await p.waitForTimeout(900); }
+    if (tool === "explorer" && loaded) { await p.click("#btnClara"); await p.waitForFunction(() => document.getElementById("drop").hidden, null, { timeout: 30000 }); await p.waitForTimeout(500); }
+    return { ctx, p };
+  };
+  const bar = p => p.evaluate(ORDER => {
+    const h = document.querySelector("header.cb"), W = document.documentElement.clientWidth, vis = e => !e.hidden && e.offsetParent !== null && getComputedStyle(e).display !== "none" && e.getBoundingClientRect().width > 0;
+    const norm = g => g ? g.outerHTML.replace(/\s+xmlns="[^"]*"/, "").replace(/\s+/g, " ") : null;
+    const icons = {};
+    for (const k of ORDER) { const e = h.querySelector(".cb-" + k); if (!e || !vis(e)) continue; const r = e.getBoundingClientRect();
+      icons[k] = { id: e.id, left: r.left, right: Math.round(W - r.right), w: Math.round(r.width), title: e.title, aria: e.getAttribute("aria-label") || "", tag: e.tagName,
+        text: e.tagName === "SELECT" ? e.selectedOptions[0]?.textContent : e.textContent.trim(), svg: norm(e.querySelector(":scope > svg")), ico: e.dataset.ico || "",
+        opts: e.tagName === "SELECT" ? [...e.options].map(o => [o.value, o.textContent, o.title]) : null }; }
+    const cells = [...h.querySelectorAll(".cb-l > *, .cb-c, .cb-r > *:not(.cb-icons), .cb-icons > *")].filter(vis), rs = cells.map(e => e.getBoundingClientRect());
+    const c = h.querySelector(".cb-c"), cr = c.getBoundingClientRect(), t = c.querySelector("h1"), ts = getComputedStyle(t);
+    return { icons, order: Object.entries(icons).sort((a, b) => a[1].left - b[1].left).map(x => x[0]), oneRow: Math.max(...rs.map(x => x.top)) < Math.min(...rs.map(x => x.bottom)),
+      h: Math.round(h.getBoundingClientRect().height), sw: document.documentElement.scrollWidth, cw: W, centre: Math.round((cr.left + cr.right) / 2 - W / 2),
+      title: t.textContent.trim(), font: [ts.fontFamily.split(",")[0], ts.fontSize, ts.fontWeight].join(" "), emoji: /[\u{1F300}-\u{1FAFF}☀-➿]/u.test(Object.values(icons).map(x => x.tag === "SELECT" ? "" : x.text).join("")) };
+  }, ORDER);
+
+  const seen = {};   // tool → state → bar at 1400, fr
+  for (const tool of ["builder", "player", "explorer"]) for (const loaded of [false, true]) {
+    const { ctx, p } = await open(tool, loaded); const st = loaded ? "with the example" : "empty";
+    const b = await bar(p); (seen[tool] = seen[tool] || {})[st] = b;
+    const want = WANT[tool].filter(k => k !== "home" || loaded || tool === "builder");   // « Accueil » waits for a file in the player and the explorer (its slot stays)
+    check(b.order.join(",") === want.join(","), `${tool}, ${st}: the right icons in the common order (${b.order.join(" · ")})`);
+    check(b.title === TITLE[tool] && Math.abs(b.centre) <= 2, `${tool}, ${st}: « ${b.title} » centred in the bar (${b.centre} px off the middle)`);
+    check(Object.values(b.icons).every(x => x.tag === "SELECT" || (x.svg && x.text === "")) && !b.emoji, `${tool}, ${st}: icons only — a drawing, no word, no emoji`);
+    check(b.icons.lang && b.icons.lang.text === "FR" && b.icons.lang.opts.length === 6 && b.icons.lang.opts.every(([v, t, n]) => t === v.toUpperCase() && n && n !== t), `${tool}, ${st}: the language a pill « FR », a native list of six codes, the full name in each option's title ` + JSON.stringify(b.icons.lang && b.icons.lang.opts));
+    // six languages: one row, ≤ 56 px, no horizontal scroll, every icon named (tooltip = accessible name), translated
+    const names = {};
+    for (const l of LANGS) {
+      if (l !== "fr") { await p.selectOption(LANGSEL[tool], l); await p.waitForTimeout(250); }
+      const x = await bar(p); names[l] = Object.fromEntries(Object.entries(x.icons).map(([k, v]) => [k, v.tag === "SELECT" ? v.aria : v.title]));
+      check(x.oneRow && x.h <= 56 && x.sw <= x.cw, `${tool}, ${st}, ${l}: one row, ${x.h} px high (≤ 56), no horizontal scroll`);
+      check(Object.values(x.icons).every(v => v.aria && (v.tag === "SELECT" ? !!v.title : v.title === v.aria)) && x.icons.lang.text === l.toUpperCase(), `${tool}, ${st}, ${l}: every icon named on hover and as its accessible name (${Object.values(names[l]).join(" · ")})`);
+    }
+    check(LANGS.filter(l => l !== "fr").every(l => Object.keys(names.fr).every(k => names[l][k] && names[l][k] !== names.fr[k])), `${tool}, ${st}: the icons' names are translated in the five other languages`);
+    if (tool === "builder" && !loaded) {   // the version at the foot of « ⚙ Paramétrage »
+      await p.selectOption("#langSel", "fr"); await p.waitForTimeout(200); await p.click("#btnAiSet"); await p.waitForSelector("#dlg.on #aiVer");
+      const v = await p.evaluate(() => { const a = document.getElementById("aiVer"), body = a.closest(".dbody") || a.parentElement; return { text: a.textContent, tip: a.title, last: [...body.children].filter(e => e.offsetParent !== null).pop() === a }; });
+      check(/^COF Builder · format 1\.2 · outils \d+\.\d+\.\d+(\.\d+)? · builder \d/.test(v.text) && /^Format du fichier : COF 1\.2/.test(v.tip) && v.last, `builder: the version at the foot of « ⚙ Paramétrage » — « ${v.text} »`);
+    }
+    if (tool === "explorer") {
+      const v = await p.evaluate(() => ({ tip: document.getElementById("appTitle").title, about: document.getElementById("about").textContent, h1: document.querySelector("header h1").textContent }));
+      check(/explorer \d+\.\d+\.\d+/.test(v.tip) && /explorer \d+\.\d+\.\d+/.test(v.about) && !/\d/.test(v.h1), `explorer, ${st}: the version in the title's tooltip (« ${v.tip} ») and the start state's « about » line, not in the title`);
+      if (loaded) { await p.click("#btnHome"); await p.waitForTimeout(300);
+        const e = await p.evaluate(() => ({ drop: !document.getElementById("drop").hidden, app: document.getElementById("app").hidden, home: document.getElementById("btnHome").hidden }));
+        check(e.drop && e.app && e.home, "explorer: « Accueil » closes the file shown — the empty start state again, the icon hidden (its slot kept) " + JSON.stringify(e)); }
+    }
+    await ctx.close();
+  }
+  // the same icon at the same distance from the right edge, and the same drawing, in the three tools
+  for (const k of ORDER) {
+    const got = []; for (const tool of ["builder", "player", "explorer"]) for (const st of ["empty", "with the example"]) { const x = seen[tool][st].icons[k]; if (x) got.push([tool, st, x.right, x.w, k === "theme" ? x.ico + ":" + x.svg : x.svg]); }
+    const rights = [...new Set(got.map(g => g[2]))], ws = [...new Set(got.map(g => g[3]))], svgs = [...new Set(got.filter(g => g[4]).map(g => g[4]))];
+    check(got.length >= 2 || k === "guide", `${k}: present in ${got.length} bars`);
+    check(rights.length === 1 && ws.length === 1, `${k}: the same place in every bar — ${rights[0]} px from the right edge, ${ws[0]} px wide (${got.map(g => g[0] + "/" + g[1] + " " + g[2]).join(", ")})`);
+    if (k !== "lang") check(svgs.length === 1, `${k}: the same drawing in ${[...new Set(got.map(g => g[0]))].join(", ")}`);
+  }
+  { const f = ["builder", "player", "explorer"].map(t => seen[t].empty.font); check(new Set(f).size === 1, `the three titles in the same font, size and weight (${f[0]})`); }
+  check(errors.length === 0, "no page error" + (errors.length ? " — " + errors.slice(0, 3).join(" | ") : ""));
+  await browser.close(); server.close(); console.log(ok ? `ALL OK (${n} checks)` : "SOME CHECKS FAILED"); process.exit(ok ? 0 : 1);
+})().catch(e => { console.error(e); process.exit(1); });

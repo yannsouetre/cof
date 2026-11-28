@@ -887,6 +887,10 @@ LANGS = ["en","de","es","zh","ja"]
 # ---- welcome SCREEN, ⚙ Paramétrage, write confirmations (COF 1.2.3, Yann's review of 13 Nov.) — written into builder/index.html as one
 # Object.assign block between the markers /* <i18n:welcome2> */ … /* </i18n:welcome2> */ by `python3 builder/i18n_src.py` (--check: fails when stale)
 W2 = {
+# ---- lot 3 (A1, owner 28 Nov.): the names of the common bar's icons (tooltip and accessible name) — the same as the player's and the explorer's
+"Passer en clair": ("Switch to light","Zu Hell wechseln","Cambiar a claro","切换到浅色","ライトに切り替え"),
+"Passer en sombre": ("Switch to dark","Zu Dunkel wechseln","Cambiar a oscuro","切换到深色","ダークに切り替え"),
+"Paramétrage : fournisseur, modèle, clé d'API": ("Settings: provider, model, API key","Einstellungen: Anbieter, Modell, API-Schlüssel","Ajustes: proveedor, modelo, clave de API","设置：提供方、模型、API 密钥","設定：プロバイダー、モデル、API キー"),
 "⚙ Paramétrage": ("⚙ Settings","⚙ Einstellungen","⚙ Ajustes","⚙ 设置","⚙ 設定"),
 # ---- PNG / SOUL.md confirmations: the command names in a folded « Détails techniques » line (Yann, 13 Nov. 18:11)
 "laissés de côté": ("left out","weggelassen","dejados de lado","不包含","含めません"),

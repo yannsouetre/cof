@@ -65,6 +65,13 @@ const UPMODE = { fr: "Passer au mode avancé", en: "Switch to advanced mode", de
   check(await on(p) && await step(p) === "start", "shown at the opening of the builder, step 1");
   check(await p.evaluate(() => { const w = document.getElementById("welcome"), cs = getComputedStyle(w); const r = w.getBoundingClientRect(); return r.width === innerWidth && r.height === innerHeight && !/rgba\(.*, 0\.\d+\)|transparent/.test(cs.backgroundColor) && cs.backdropFilter === "none" && document.querySelector("header").inert && document.querySelector("main").inert && document.getElementById("easy").inert; }), "a full screen: opaque background, no blur, the builder's header, form and footer inert behind it");
   check(await p.evaluate(() => { const t = document.querySelector("#welcome .wtop"); return !!t && !!t.querySelector("[data-wlang]") && !!t.querySelector("[data-wtheme]") && !!t.querySelector("[data-aiopen]") && !t.querySelector("[data-wmode]") && !document.querySelector("#welcome [data-wmode]") && !/Guide|complétude|📦/.test(t.textContent); }), "its own top bar: language, light / dark, ⚙ Paramétrage only (no mode toggle, no guide, score or size)");
+  /* lot 3 (A1, owner 28 Nov.): the home page's bar follows the common rule — « COF Builder » centred, the icons only, Clair/sombre · Langue ·
+     Paramétrage in the header's slots (each at the same distance from the right edge as the header's), named in tooltip and accessible name */
+  { const wb = await p.evaluate(() => { const t = document.querySelector("#welcome .wtop"), W = document.documentElement.clientWidth, ti = t.querySelector(".cb-c").getBoundingClientRect();
+      const ic = [...t.querySelectorAll(".cb-icons > *")].map(e => ({ k: e.matches("[data-wtheme]") ? "theme" : e.matches("[data-wlang]") ? "lang" : e.matches("[data-aiopen]") ? "set" : "?", right: Math.round(W - e.getBoundingClientRect().right), named: !!e.title && !!e.getAttribute("aria-label"), text: e.tagName === "SELECT" ? e.selectedOptions[0].textContent : e.textContent.trim() }));
+      return { ic, h: Math.round(t.getBoundingClientRect().height), centre: Math.round((ti.left + ti.right) / 2 - W / 2), title: t.querySelector(".cb-c").textContent.trim() }; });
+    check(wb.ic.map(x => x.k).join(",") === "theme,lang,set" && wb.ic.map(x => x.right).join(",") === "118,58,20" && wb.ic.every(x => x.named) && wb.ic[0].text === "" && wb.ic[2].text === "" && wb.ic[1].text === "FR" && wb.h <= 56 && Math.abs(wb.centre) <= 2 && wb.title === "COF Builder",
+      "lot 3 (A1): the home page's bar — « COF Builder » centred, icons only (theme · FR · ⚙ at 118 / 58 / 20 px from the right edge, as in the header), named, " + wb.h + " px " + JSON.stringify(wb)); }
   check(await p.evaluate(() => document.activeElement?.dataset?.wtype === "character"), "focus on « Un personnage »");
   check(await p.evaluate(() => { const w = document.getElementById("welcome"); return w.getAttribute("role") === "dialog" && w.getAttribute("aria-modal") === "true" && !!document.getElementById(w.getAttribute("aria-labelledby")); }), "role=dialog, aria-modal, labelled by its title");
   const geo = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const c = r("[data-wtype=character]"), a = r("[data-wtype=world]"), d = r("#welcome .wdrop"); return { c: Math.round(c.height), a: Math.round(a.height), span: Math.round(a.bottom - c.top), drop: Math.round(d.height), top: Math.round(d.top - c.top) }; });
@@ -112,13 +119,16 @@ const UPMODE = { fr: "Passer au mode avancé", en: "Switch to advanced mode", de
   { const t4 = await emptyTop(p); check(t4.io === 0 && !t4.bad.length, "Mode avancé after the welcome screen: #importOrigin hidden has zero height, no empty bordered box at the top " + JSON.stringify(t4)); }
   /* header: order and stability */
   const order = await p.evaluate(() => [...document.querySelector("header").querySelectorAll("button,select")].filter(e => e.offsetParent !== null).map(e => e.id));
-  check(order.join(",") === "btnGuide,btnOpenEmpty,btnWelcome,langSel,btnTheme,btnAiSet", "header (lot 13 F3, F6): Guide (left of the group), « Ouvrir un .cof » first of the right-hand group while the character is untouched, 🏠, language, light / dark, ⚙ Paramétrage (" + order.join(",") + ")");
-  check(await p.evaluate(() => { const b = document.getElementById("btnOpenEmpty"); return b.textContent === "Ouvrir un .cof" && b.className === "btn small" && b.tagName === "BUTTON"; }), "lot 13 F6: « Ouvrir un .cof », small plain button (not primary)");
+  check(order.join(",") === "btnGuide,btnWelcome,btnTheme,langSel,btnAiSet", "header (lot 3, A1 — the common bar): the icons Guide · Accueil · Clair/sombre · Langue · Paramétrage, in that order (" + order.join(",") + ")");
+  /* lot 3 (A1, owner 28 Nov.): the header's « Ouvrir un .cof » (lot 13 F6) is gone — the home page's « 2 · Ouvrir un .cof » does the same, and 🏠 on an untouched builder opens it at once (above) */
+  check(await p.evaluate(() => !document.getElementById("btnOpenEmpty") && !!document.querySelector("#welcome [data-wopen], #fileOpen")), "lot 3 (A1): no « Ouvrir un .cof » in the header any more; the home page keeps its own");
   /* 🏠 with work in progress */
   await p.fill("#identityList input[type=text]", "Lou"); await p.dispatchEvent("#identityList input[type=text]", "input");
-  await p.waitForTimeout(50); check(await p.evaluate(() => getComputedStyle(document.getElementById("btnOpenEmpty")).display === "none"), "lot 13 F6: a name typed → « Ouvrir un .cof » gone (🏠 is the way from there)");
+  await p.waitForTimeout(50); check(await p.evaluate(() => welcomeDirty()), "lot 13 F6: a name typed → the work counts (🏠 asks first)");
   /* lot 14 H9: emptied again (the name field, then the first name that makes the name) → the button comes back, live, both ways */
-  { const vis = () => p.evaluate(() => getComputedStyle(document.getElementById("btnOpenEmpty")).display !== "none");
+  /* lot 3 (A1): these checks followed the header's « Ouvrir un .cof », shown while the character was untouched; the button is gone, they now
+     follow what it read — welcomeDirty(), which also decides whether 🏠 asks first */
+  { const vis = () => p.evaluate(() => !welcomeDirty());
     await p.fill("#identityList [data-i=given_name]", ""); await p.fill("#identityList [data-i=name]", ""); await p.waitForTimeout(80); const a1 = await vis();   /* lot 14b B3: the « Lou » typed earlier went into the first name, which now counts too */
     await p.fill("#identityList [data-i=given_name]", "Lou"); await p.waitForTimeout(80); const a2 = await vis(); await p.fill("#identityList [data-i=given_name]", ""); await p.waitForTimeout(80); const a3 = await vis();
     check(a1 && !a2 && a3 && await p.evaluate(() => !welcomeDirty() && !S.identities[S.defaultIdentity].name), "H9: everything empty again → « Ouvrir un .cof » is back (name field " + a1 + "; first name typed " + !a2 + "; erased " + a3 + ")");
@@ -184,23 +194,25 @@ const UPMODE = { fr: "Passer au mode avancé", en: "Switch to advanced mode", de
     await q.setViewportSize({ width: 1440, height: 900 });
     /* each live tile opens what it should; the last one started is remembered */
     await q.click("[data-whow=easy]"); await q.click("[data-wstart]"); await q.waitForTimeout(200);
-    check(!(await on(q)) && await q.evaluate(() => MODE === "easy" && localStorage.getItem("cof-welcome-how") === "easy" && getComputedStyle(document.getElementById("btnMode")).display !== "none" && document.getElementById("btnMode").textContent === "Passer au mode avancé" && getComputedStyle(document.getElementById("btnOpenEmpty")).display === "none"), "Simple → the simple form; the header offers « Passer au mode avancé » (F3), no « Ouvrir un .cof » (F6)");
+    check(!(await on(q)) && await q.evaluate(() => MODE === "easy" && localStorage.getItem("cof-welcome-how") === "easy" && getComputedStyle(document.getElementById("btnMode")).display !== "none" && document.getElementById("btnMode").textContent === "Passer au mode avancé" && !document.getElementById("btnOpenEmpty")), "Simple → the simple form; the header offers « Passer au mode avancé » (F3), no « Ouvrir un .cof » (F6, gone since lot 3)");
     await q.reload(); await q.waitForTimeout(400); await toCreate(q); T = await tiles(q);
     check(T[0].pressed === "true" && T.filter(x => x.pressed === "true").length === 1, "F2: after a reload the last choice (Simple) is preselected");
     await q.click("[data-whow=advanced]"); await q.click("[data-wstart]"); await q.waitForTimeout(200);
-    check(!(await on(q)) && await q.evaluate(() => MODE === "advanced" && getComputedStyle(document.getElementById("btnMode")).display === "none" && getComputedStyle(document.getElementById("btnOpenEmpty")).display !== "none"), "Avancé → the advanced form; no « Mode simple » button (F3); « Ouvrir un .cof » shown (F6)");
+    check(!(await on(q)) && await q.evaluate(() => MODE === "advanced" && getComputedStyle(document.getElementById("btnMode")).display === "none" && !document.getElementById("btnOpenEmpty")), "Avancé → the advanced form; no « Mode simple » button (F3); no « Ouvrir un .cof » in the header (lot 3: the home page has it)");
     { const g = await q.evaluate(() => { go("presets"); const b = document.querySelector("#step-presets > .inline").getBoundingClientRect(), c = document.querySelector("#presetList .variant").getBoundingClientRect(); go("identity"); return Math.round(c.top - b.bottom); });
       check(g >= 12, "F5: step « Presets », an empty character: " + g + " px between the buttons and the first preset"); }
-    const [fc] = await Promise.all([q.waitForEvent("filechooser"), q.click("#btnOpenEmpty")]);
-    check(await fc.element().evaluate(x => x.id) === "fileOpen", "F6: « Ouvrir un .cof » opens the welcome's own file chooser (#fileOpen)");
+    /* lot 3 (A1): opening a file from an untouched builder — 🏠 (the home page at once, nothing asked), then its « Choisir un fichier… » */
+    await q.click("#btnWelcome"); await q.waitForSelector("#welcome.on [data-wopen]");
+    const [fc] = await Promise.all([q.waitForEvent("filechooser"), q.click("#welcome [data-wopen]")]);
+    check(await fc.element().evaluate(x => x.id) === "fileOpen", "🏠 then « Choisir un fichier… » opens the builder's own file chooser (#fileOpen)");
     await fc.setFiles(clara); await q.waitForFunction(() => S.loadedManifest, null, { timeout: 60000 }); await q.waitForTimeout(300);
-    check(await q.evaluate(() => /Clara/.test(S.loadedManifest.name || S.identities[S.defaultIdentity].name) && getComputedStyle(document.getElementById("btnOpenEmpty")).display === "none"), "F6: the file opened through the same path; then the button is gone");
+    check(await q.evaluate(() => /Clara/.test(S.loadedManifest.name || S.identities[S.defaultIdentity].name)), "the file opened through the same path");
     await q.evaluate(() => localStorage.setItem("cof-welcome-how", "online")); await q.reload(); await q.waitForTimeout(400); await toCreate(q).catch(() => {}); T = await tiles(q);
     check(T[1].pressed === "true", "F2: a stored value naming the greyed tile falls back to Guidé");
     await q.evaluate(() => localStorage.setItem("cof-welcome-how", "manual")); await q.reload(); await q.waitForTimeout(400); await toCreate(q).catch(() => {}); T = await tiles(q);
     check(T[1].pressed === "true", "F2: an unknown stored value (« manual », before lot 13) falls back to Guidé");
     await q.click("[data-whow=guided]"); await q.click("[data-wstart]"); await q.waitForTimeout(300);
-    check(await q.evaluate(() => WSTEPS[_wcStep].id === "guide" && welcomeIsOn() && getComputedStyle(document.getElementById("btnOpenEmpty")).display === "none" && localStorage.getItem("cof-welcome-how") === "guided"), "Guidé → the guided mode; no « Ouvrir un .cof » (F6)");
+    check(await q.evaluate(() => WSTEPS[_wcStep].id === "guide" && welcomeIsOn() && !document.getElementById("btnOpenEmpty") && localStorage.getItem("cof-welcome-how") === "guided"), "Guidé → the guided mode; no « Ouvrir un .cof » (F6)");
     await q.context().close();
     q = await open(); await toCreate(q); await q.click("[data-whow=random]"); await q.click("[data-wstart]"); await q.waitForTimeout(200);
     check(await q.evaluate(() => WSTEPS[_wcStep].id === "assist" && !!document.querySelector("#welcome [data-arnd=seed]")), "Aléatoire → the random screen");
