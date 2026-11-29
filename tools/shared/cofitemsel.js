@@ -18,7 +18,8 @@
      </div>
    COFITEMSEL.attach(rootEl, { render(listEl) — fill the open list (helpers below) ; onOpen() ; onClose() })
      → { open(), close(focusPill), isOpen(), refresh() }
-   Keyboard: the pill is a real button with aria-expanded; ↓ / ↑ (and Home / End) move between the list's rows, Enter or Space acts,
+   Keyboard: the pill is a real button with aria-expanded and aria-haspopup; ↓ / ↑ (and Home / End) move between the list's rows — a <select>
+   among them included, whose value they never change (it changes only from its opened popup) —, Enter or Space acts,
    Escape closes and gives the focus back to the pill; a click outside closes. Tab leaves the list (it closes). */
 (function (root) {
   "use strict";
@@ -48,11 +49,11 @@
 .ilist .it-go:focus-visible{outline:2px solid var(--is-accent,#4cc2a8);outline-offset:3px;border-radius:6px}
 .ilist .it-go[aria-disabled=true]{cursor:default}
 .ilist .it .t{flex:1;min-width:0}
-.ilist .it .t>span{display:block;overflow-wrap:anywhere}
+.ilist .it .t>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .ilist .it small{display:block;color:var(--is-muted2,#93a39e);font-size:12px;font-weight:400}
 .ilist .it .mk{flex:none;width:18px;text-align:center;color:var(--is-accent,#4cc2a8);font-weight:600}
 .ilist .it input[type=checkbox]{flex:none;width:16px;height:16px;margin:0 1px;accent-color:var(--is-accent,#4cc2a8)}
-.ilist .it select{flex:0 1 auto;width:auto;min-width:0;max-width:160px;height:auto;padding:2px 6px;font:12.5px var(--body,system-ui);border:1px solid var(--is-line,#2a3533);border-radius:6px;background:var(--is-bg,#0d1312);color:inherit}
+.ilist .it select{flex:none;width:auto;max-width:200px;height:auto;padding:2px 6px;font:12.5px var(--body,system-ui);border:1px solid var(--is-line,#2a3533);border-radius:6px;background:var(--is-bg,#0d1312);color:inherit}
 .ilist .hint{font-size:12.5px;color:var(--is-muted2,#93a39e);margin:4px 8px}
 .ilist .ibox{margin:2px 4px 4px;padding:6px 8px;border-radius:8px;font-size:12.5px;color:var(--is-muted2,#93a39e)}
 @media (max-width:600px){.ibtn{height:36px;gap:7px;padding:2px 10px 2px 3px}.isel .av{width:28px;height:28px}}
@@ -84,7 +85,7 @@
     const doc = rootEl.ownerDocument; injectCss(doc);
     const pill = rootEl.querySelector(":scope > .ibtn"), list = rootEl.querySelector(":scope > .ilist");
     if (!pill || !list) throw new Error("cofitemsel: .ibtn and .ilist expected");
-    pill.setAttribute("aria-expanded", "false"); if (list.id) pill.setAttribute("aria-controls", list.id);
+    pill.setAttribute("aria-expanded", "false"); pill.setAttribute("aria-haspopup", "true"); if (list.id) pill.setAttribute("aria-controls", list.id);
     const rows = () => [...list.querySelectorAll(".it-go:not([aria-disabled=true]), .it input:not([disabled]), .it select:not([disabled]), .it-act:not([disabled])")].filter(e => e.getClientRects().length);
     const isOpen = () => !list.hidden;
     function refresh() { if (isOpen() && typeof opts.render === "function") { const f = doc.activeElement && list.contains(doc.activeElement) ? focusKey(doc.activeElement) : null; list.textContent = ""; opts.render(list, api); if (f) { const e = list.querySelector(f); if (e) e.focus(); } } }
@@ -105,7 +106,14 @@
     pill.addEventListener("keydown", e => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); open(true); } });
     list.addEventListener("keydown", e => {
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); return; }
-      if (e.target.matches("select") && (e.key === "ArrowDown" || e.key === "ArrowUp")) return;   // a <select> keeps its own arrows
+      /* r40-barre3 (second look, B2): a closed <select> changes its value on the arrows, Home / End, Page keys and a typed letter (Chromium
+         on Linux and Windows) — each one a silent change of choice. Those keys never reach its native handling here: ↓ / ↑ / Home / End move
+         between the rows like everywhere in the list, the others do nothing; the select changes only by a deliberate choice, its popup opened
+         by a click, Space, Alt+↓ or Enter (opened here), then an option chosen. An open popup takes its keys before the page does. */
+      if (e.target.matches("select") && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        if (e.key === "Enter") { e.preventDefault(); try { e.target.showPicker(); } catch (x) { } return; }
+        if (SELECT_KEYS.has(e.key) || (e.key.length === 1 && e.key !== " ")) { e.preventDefault(); if (!ROW_KEYS.has(e.key)) return; }
+      }
       const r = rows(), i = r.indexOf(doc.activeElement);
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!r.length) return; const n = i < 0 ? 0 : (i + (e.key === "ArrowDown" ? 1 : r.length - 1)) % r.length; r[n].focus(); }
       else if (e.key === "Home" || e.key === "End") { e.preventDefault(); if (r.length) r[e.key === "Home" ? 0 : r.length - 1].focus(); }
@@ -116,6 +124,7 @@
     const api = { open, close, isOpen, refresh, pill, list };
     return api;
   }
+  const SELECT_KEYS = new Set(["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]), ROW_KEYS = new Set(["ArrowDown", "ArrowUp", "Home", "End"]);
   const CSS_ESC = s => (root.CSS && root.CSS.escape) ? root.CSS.escape(s) : String(s).replace(/["\\]/g, "\\$&");
 
   /* helpers to fill the open list — the host's render() calls them */
@@ -132,7 +141,7 @@
     if (x.reason) go.title = x.reason;
     if (x.avatar) go.appendChild(x.avatar);
     const t = doc.createElement("span"); t.className = "t";
-    const nm = doc.createElement("span"); nm.textContent = x.name; t.appendChild(nm);
+    const nm = doc.createElement("span"); nm.textContent = x.name; nm.title = x.name; t.appendChild(nm);   // two lines at most, with « … »; the whole name in the tooltip (M7)
     if (x.sub) { const s = doc.createElement("small"); s.textContent = x.sub; t.appendChild(s); }
     go.appendChild(t);
     go.addEventListener("click", e => { e.stopPropagation(); if (!x.disabled && x.onPick) x.onPick(); });
