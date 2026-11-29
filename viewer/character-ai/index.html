@@ -525,7 +525,7 @@ function rightsSummary(pm){
 }
 function closeFile(){
   for(const u of urls.values())URL.revokeObjectURL(u);urls.clear();for(const u of tiny.values())if(u)URL.revokeObjectURL(u);tiny.clear();
-  M=null;Z=null;curPreset=null;document.getElementById("app").hidden=true;document.getElementById("drop").hidden=false;
+  M=null;Z=null;curPreset=null;curFile=null;document.getElementById("app").hidden=true;document.getElementById("drop").hidden=false;   /* review of lot 3 (A1): the file closed is forgotten — « Ouvrir dans le player » goes with it */
   document.getElementById("file").value="";window.scrollTo(0,0);playerBtn();
 }
 /* lot 3 (A1, owner 28 Nov.): the bar's « Accueil » closes the file shown and brings back the empty start state — nothing to ask: the explorer changes nothing, nothing can be lost */
