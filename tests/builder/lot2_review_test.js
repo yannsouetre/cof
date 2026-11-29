@@ -155,6 +155,57 @@ print(json.dumps({"mem":mem,"app":{k:v.get("label") for k,v in V("appearance").i
     const m = await p.evaluate(() => { const bx = document.querySelector("#dlg.on .dbox"); return { sw: document.documentElement.scrollWidth, vw: innerWidth, bsw: bx.scrollWidth, bcw: bx.clientWidth, cut: [...bx.querySelectorAll(".tt,.tx,h4")].filter(e => e.scrollWidth > e.clientWidth + 1).length, h4: bx.querySelector(".wf h4").textContent }; });
     check(m.sw <= m.vw && m.bsw <= m.bcw + 1 && m.cut === 0 && !/[éè]/.test(m.h4), `${lg} at 1400 px: no overflow, the frames in ${lg} ` + JSON.stringify(m)); await p.context().close(); }
 
+  /* ---------- review r37 ---------- */
+  const MINOR_B = `const id=newIdentity({name:"Bea Lund"});S.curId=id;const k=add("Bea");presetAgeChoose(k,"minor");mem("moment","BeaEcole",10);const bp=vari("posture",{label:"Bea nue",nudity:true},3,27);P[k].slots={};P[k].defaults={posture:bp};S.curId=S.defaultIdentity;renderPresets();`;
+  const r37setup = async (js, extra, minorB) => { const p = await newPage(); const ids = await p.evaluate(`(async([b64])=>{${R6.H}${minorB ? js.replace("renderPresets();return {p1,p2}", MINOR_B + "return {p1,p2,bp,k}") : js}})(${JSON.stringify([PNG])})`); await p.evaluate(() => { S._backstageOk = new Set(backstage().map(([c, v]) => c + ":" + v)); }); if (extra) await p.evaluate(extra); return { p, ids }; };
+  const defOf = f => JSON.parse(execFileSync("python3", ["-I", "-c", "import zipfile,json,sys;m=json.loads(zipfile.ZipFile(sys.argv[1]).read('manifest.json'));print(json.dumps({'post':sorted(m['elements'].get('posture',{}).get('variants',{})),'def':{k:v.get('defaults') for k,v in m['presets'].items()}}))", f], { encoding: "utf8" }));
+  /* S-b: a library default never names a variant left out (per item, « tout public », the locked « Mineur » line) */
+  const POSE = `$("#b_imgfmt").value="keep";$("#b_maxside").value="0";go("presets");P.default.label="Base";await presetAgeChoose("default","adult");mem("moment","Atelier",25);
+    const p1=vari("posture",{label:"Pose nue",nudity:true},1,27);const p2=vari("posture",{label:"Pose assise"},2,27);P.default.slots=P.default.slots||{};P.default.slots.posture=[p1,p2];P.default.defaults={posture:p1};renderPresets();return {p1,p2}`;
+  for (const mode of ["none", "item", "allaud", "minor"]) { const { p, ids } = await r37setup(POSE, mode === "allaud" ? () => setPurge(true, false) : null, mode === "minor");
+    if (!(await openWin(p))) { check(false, "S-b " + mode + ": the window opens " + JSON.stringify(await p.evaluate(() => runChecks().filter(i => i.sev === "error").map(i => i.msg.slice(0, 120))))); await p.context().close(); continue; }
+    if (mode === "item") { await click(p, '[data-wline="intimate"] [data-wq="list"]'); await p.evaluate(k => document.querySelector(`#dlg.on [data-wrb="${k}"]`).click(), "posture:" + ids.p1); }
+    const f = await builtCof(p, `sb-${mode}.cof`); const D = defOf(f); const v1 = validate(f);
+    if (mode === "none") check(D.def.default && D.def.default.posture === ids.p1, "S-b nothing unticked: the default stays " + JSON.stringify(D));
+    else if (mode === "minor") check(!D.post.includes(ids.bp) && !Object.values(D.def).some(d => d && d.posture === ids.bp) && D.def.default && D.def.default.posture === ids.p1 && v1.ok, "S-b the locked « Mineur » line: the minor's nude posture left out, its preset's default with it; the adult's stays " + JSON.stringify(D));
+    else check(!D.post.includes(ids.p1) && !(D.def.default && D.def.default.posture === ids.p1) && v1.ok, `S-b ${mode}: the nude posture left out, and no default names it ` + JSON.stringify(D));
+    await p.context().close(); }
+  /* m-a: an explicit memory that keeps its entry and a nude node stay: no « sans ce lien » for links to them */
+  { const { p, ids } = await r37setup(`$("#b_imgfmt").value="keep";$("#b_maxside").value="0";go("presets");P.default.label="Base";await presetAgeChoose("default","adult");const x=mem("moment","Nuit",26,{explicit:"intimate"},0,true);const a=mem("moment","Apres",28);S.memories[a].node.links=[{type:"after",to:"memories/"+x}];const q=psy("Peau",{},4,true);const c=psy("Avis");S.psyche[c].node.links=[{type:"about",to:"psyche/"+q}];renderPresets();return {x,q,a,c}`);
+    await openWin(p); await click(p, '[data-wline="intimate"] [data-wq="list"]');
+    for (const k of ["memories:" + ids.x, "psyche:" + ids.q]) await p.evaluate(k => document.querySelector(`#dlg.on [data-wrb="${k}"]`).click(), k);
+    const loss = await p.evaluate(() => (e => e && !e.hidden ? e.textContent : null)(document.querySelector('#dlg.on [data-witem="intimate"] [data-wloss]')));
+    const f = await builtCof(p, "ma.cof"); const n = nodeOf(f, "memories", ids.a);
+    check(loss === null && n && (n.links || []).length === 1, "m-a: the reduced items stay, their links stay, and the window says nothing about lost links " + JSON.stringify([loss, n && n.links])); await p.context().close(); }
+  /* m-b: links the locked « Mineur » line drops are said, in frame « Non écrit » */
+  { const js = R6.twochar.js.replace('S.curId=S.defaultIdentity;', 'S.curId=S.defaultIdentity;const at=Object.keys(S.memories).find(v=>S.memories[v].label==="Atelier");S.memories[at].node.links=[{type:"about",to:"memories/"+x}];const ca=Object.keys(S.psyche).find(v=>S.psyche[v].label==="Calme");S.psyche[ca].node.links=[{type:"about",to:"psyche/"+q}];');
+    const { p } = await r37setup(js.slice(R6.H.length)); await openWin(p);
+    const r = await p.evaluate(() => { const h = document.querySelector('#dlg.on [data-witem="minoronly"]'); const l = h && h.querySelector("[data-wloss]"); return { f: h && h.closest("[data-wframe]")?.dataset.wframe, t: l && !l.hidden ? l.textContent : null }; });
+    check(r.f === "1" && r.t === "2 souvenirs ou nœuds de psyché qui citent un élément retiré restent dans le fichier, sans ce lien.", "m-b: the locked « Mineur » line says the links it drops " + JSON.stringify(r));
+    const f = await builtCof(p, "mb.cof"); check(validate(f).ok, "m-b: the file is valid"); await p.context().close(); }
+  /* m-c: the whole line's note says what happens to the nude nodes */
+  { const p = await newPage(); await setup(p);
+    /* 7b: reopened after « Annuler » with nothing changed: no « repris » line */
+    await openWin(p); await p.evaluate(() => document.querySelector('#dlg.on .dbtns button[data-v="false"]').click()); await p.waitForTimeout(200);
+    await openWin(p); let w0 = await W(p); check(w0.restored.length === 0, "7b: nothing different from the defaults restored, nothing said");
+    await p.evaluate(() => document.querySelector('#dlg.on [data-wkeep="intimate"]').click());
+    const note = await p.evaluate(() => document.querySelector('#dlg.on [data-witem="intimate"] [data-wstate]').textContent);
+    check(/1 nœud de psyché nu perd ses images ; ses mots restent\.$/.test(note), "m-c: the whole line's note — « " + note + " »");
+    /* 7a: the sentence says how the boxes stand once the author changed one */
+    const dl = await p.evaluate(() => document.querySelector("#dlg.on [data-wdefault]").textContent);
+    check(/^Case cochée = gardé dans le fichier\. Avec vos choix — gardé : .*« Nœuds de psyché inappropriés ou dangereux ».*Laissé de côté : .*« Déclinaisons intimes ou nues, souvenirs explicites »/.test(dl) && !/Par défaut/.test(dl), "7a: the sentence follows the boxes — « " + dl + " »");
+    await click(p, ".dx"); await p.waitForTimeout(200);
+    /* 7b: reopened after « Annuler » with nothing changed from the defaults: no « repris » line */
+    await openWin(p); let w = await W(p); check(w.restored.length === 1, "7b: a choice other than the defaults comes back, said once"); await p.evaluate(() => document.querySelector('#dlg.on [data-wkeep="intimate"]').click()); await click(p, ".dx"); await p.waitForTimeout(200);
+    /* 7a: after a write the line's box and the per-item choices are both kept */
+    await openWin(p); await p.evaluate(() => document.querySelector('#dlg.on [data-wkeep="personal"]').click()); await click(p, '[data-wline="personal"] [data-wq="list"]');
+    const pk = await p.evaluate(() => document.querySelector("#dlg.on [data-wrb]").dataset.wrb); await p.evaluate(k => document.querySelector(`#dlg.on [data-wrb="${k}"]`).click(), pk);
+    await builtCof(p, "7a.cof"); await p.waitForTimeout(300); await openWin(p); w = await W(p);
+    check(line(w, "personal").box && line(w, "personal").box.ind && w.restored.length === 1, "7a: after « Confirmer et construire », the line's box and the per-item choice come back, said once " + JSON.stringify([line(w, "personal").box, w.restored]));
+    const dl2 = await p.evaluate(() => document.querySelector("#dlg.on [data-wdefault]").textContent);
+    check(!/tout est gardé/.test(dl2), "7a: the sentence is not « tout est gardé » with a line in part — « " + dl2 + " »");
+    await p.context().close(); }
+
   check(errors.length === 0, "no page errors " + errors.slice(0, 3).join(" | "));
   await browser.close(); srv.close();
   console.log(ok ? "ALL OK" : "SOME FAILED"); process.exit(ok ? 0 : 1);
