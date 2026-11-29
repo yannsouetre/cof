@@ -14,7 +14,10 @@
    - the language a pill with the code (« FR » …), a native <select>, the full name in each option's title;
    - one row, at most 56 px high, no horizontal scroll, in the six languages;
    - the version where the owner put it: the builder's at the foot of « ⚙ Paramétrage », the explorer's in its title's tooltip and the
-     start state's « about » line; the explorer's « Accueil » closes the file shown.
+     start state's « about » line; the explorer's « Accueil » closes the file shown;
+   - the three title icons look the same size (owner, 29 Nov.: « le logo du milieu du player me paraît un chouilla plus petit »): the same
+     box, and the glyph's painted height (a pixel scan of the icon drawn at ×8) equal within 1 px, its middle at the box's middle ± 1 px;
+     the player's favicon keeps its own drawing (viewBox 0 0 24 24).
    Usage: node tests/shared/bar_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -74,10 +77,20 @@ with zipfile.ZipFile(out, "w") as o:
       title: t.textContent.trim(), font: [ts.fontFamily.split(",")[0], ts.fontSize, ts.fontWeight].join(" ") };
   }, ORDER);
 
+  // the painted box of the title icon: the SVG drawn at ×8 on a canvas (currentColor → white), rows and columns with alpha > 50 %
+  const ICON = async () => { const svg = document.querySelector("header.cb .cb-c svg"), r = svg.getBoundingClientRect(), k = 8;
+    let src = new XMLSerializer().serializeToString(svg).replace(/currentColor/g, "#fff").replace(/var\(--[a-z-]+\)/g, "#000")
+      .replace(/<svg([^>]*)\swidth="[^"]*"/, "<svg$1").replace(/<svg([^>]*)\sheight="[^"]*"/, "<svg$1").replace("<svg", `<svg width="${r.width * k}" height="${r.height * k}"`);
+    if (!/xmlns=/.test(src)) src = src.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
+    const img = new Image(); await new Promise((y, n) => { img.onload = y; img.onerror = n; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(src); });
+    const c = document.createElement("canvas"); c.width = r.width * k; c.height = r.height * k; const g = c.getContext("2d"); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+    let t = 1e9, b = -1; for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 127) { t = Math.min(t, y); b = Math.max(b, y); }
+    return { box: Math.round(r.width) + "×" + Math.round(r.height), h: (b - t + 1) / k, mid: Math.round(((t + b + 1) / 2 / k - r.height / 2) * 100) / 100,
+      fav: ((document.querySelector("link[rel=icon]") || {}).href || "") }; };
   const seen = {};   // tool → state → bar at 1400, fr
   for (const tool of ["builder", "player", "explorer"]) for (const loaded of [false, true]) {
     const { ctx, p } = await open(tool, loaded); const st = loaded ? "with the example" : "empty";
-    const b = await bar(p); (seen[tool] = seen[tool] || {})[st] = b;
+    const b = await bar(p); b.icon = await p.evaluate(ICON); (seen[tool] = seen[tool] || {})[st] = b;
     const want = WANT[tool].filter(k => k !== "home" || loaded || tool === "builder");   // « Accueil » waits for a file in the player and the explorer (its slot stays)
     check(b.order.join(",") === want.join(","), `${tool}, ${st}: the right icons in the common order (${b.order.join(" · ")})`);
     check(b.title === TITLE[tool] && Math.abs(b.centreX) <= 1 && b.tL >= b.lEnd + 8 && b.tR <= b.rStart - 8, `${tool}, ${st}: « ${b.title} » at the centre of the bar (${b.centreX} px off; ${Math.round(b.tL - b.lEnd)} px after the left zone, ${Math.round(b.rStart - b.tR)} px before the right one)`);
@@ -149,6 +162,11 @@ with zipfile.ZipFile(out, "w") as o:
     await p.goto(BASE + { builder: "/builder/?nowelcome&lang=fr", player: "/player/?lang=fr", explorer: "/viewer/?lang=fr" }[tool]); await p.waitForTimeout(600);
     const g = await p.evaluate(() => { const b = document.querySelector("header.cb .cb-theme"); return [b.textContent.trim(), b.title, b.getAttribute("aria-label")]; });
     check(g[0] === "🌙" && g[1] === "Passer en sombre" && g[2] === g[1], `${tool}, light theme: « 🌙 » named « Passer en sombre » ` + JSON.stringify(g)); await ctx.close(); }
+  // owner, 29 Nov.: the three title icons the same size to the eye — same box, same painted height (± 1 px), centred in the box
+  { const ic = []; for (const t of ["builder", "player", "explorer"]) for (const st of ["empty", "with the example"]) ic.push([t, st, seen[t][st].icon]);
+    const hs = ic.map(x => x[2].h), boxes = new Set(ic.map(x => x[2].box));
+    check(boxes.size === 1 && Math.max(...hs) - Math.min(...hs) <= 1 && ic.every(x => Math.abs(x[2].mid) <= 1), `the three title icons look the same size: box ${[...boxes].join(" / ")}, painted heights ${ic.map(x => x[0] + "/" + x[1] + " " + x[2].h + " px").join(", ")}; off the box's middle ${ic.map(x => x[2].mid).join(", ")} px`);
+    check(decodeURIComponent(seen.player.empty.icon.fav).includes("viewBox='0 0 24 24'"), "the player's favicon keeps its own drawing (viewBox 0 0 24 24) — only the bar's icon is cropped"); }
   { const f = ["builder", "player", "explorer"].map(t => seen[t].empty.font); check(new Set(f).size === 1, `the three titles in the same font, size and weight (${f[0]})`); }
   check(errors.length === 0, "no page error" + (errors.length ? " — " + errors.slice(0, 3).join(" | ") : ""));
   fs.rmSync(WORK, { recursive: true, force: true });
