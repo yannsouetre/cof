@@ -2,7 +2,9 @@
 /* Player — drawn icons instead of emoji under the input (lot 1, the owner's review of 22 Nov.: « the icons are not clear »; emoji are drawn by
    the visitor's system — on Windows the arrows of « Export » and « Resume » could not be told apart and « Start over » was white on light
    blue). The owner, 22 Nov. 16:44: « the new icons at the bottom are very good; put back the ones at the top »: the header (Home, Open a
-   .cof, Settings, Integrate as a memory, the theme) keeps the emoji of E34; Send and the fold / handle chevrons keep the drawn ones;
+   .cof, Settings, Integrate as a memory, the theme) keeps the emoji of E34 — in the common bar of the three tools (lot 3, A1) Home, the
+   theme and Settings are the emoji alone, the same glyph as in the builder and the explorer (tests/shared/bar_test.js); Send and the fold /
+   handle chevrons keep the drawn ones;
    « Illustrate » is a little wider than its neighbours (4 px more padding each side, a few more on a phone).
    - every button icon is an inline SVG (`<use>` of a symbol of the page's own sprite, no file, no font), hidden from screen readers, with no
      emoji left in an icon;
@@ -52,7 +54,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}☀-➿←-⇿■-◿]/u;
   for (const [id, name] of Object.entries(WANT)) { const o = info.out[id];
     check(o.href === "#ico-" + name && o.symbol && o.text === "" && !EMOJI.test(o.text || ""), `${id}: the drawn icon « ${name} » (${o.href}), hidden from screen readers, no emoji`); }
   for (const [id, e] of Object.entries(HEAD)) check(info.head[id] && info.head[id][0] === e && !info.head[id][1], `${id}: the header keeps its emoji « ${e} » (no drawn icon)`);
-  check(info.theme === null && info.thIc && info.thIc[0] === "☀️" && !info.thIc[1] && info.files === 0, "the theme button keeps its emoji (dark theme: « ☀️ Light »); no picture file in a button " + JSON.stringify(info.thIc));
+  check(info.theme === null && info.thIc && info.thIc[0] === "☀️" && !info.thIc[1] && info.files === 0, "the theme button keeps its emoji (dark theme: « ☀️ », named « Switch to light »); no picture file in a button " + JSON.stringify(info.thIc));
   check(info.pads.ill[0] === info.pads.ex[0] + 4 && info.pads.ill[1] === info.pads.ex[1] + 4 && info.pads.ill[2] === info.pads.ex[2], "« Illustrate »: 4 px more padding each side than its neighbours, same height " + JSON.stringify(info.pads));
   const grey = info.style.filter(s => s.id !== "ico-illustrate");
   check(grey.length >= 5 && grey.every(s => s.chip && s.vb === "0 0 24 24" && s.strokes.every(c => c === "#353d3b") && s.fills.every(c => c === "#353d3b" || c === "#e3e8e6")), "one style: every symbol but « Illustrate » (send and stop gone, owner 23 Nov.) sits on the same grey chip, drawn in the same dark grey (" + grey.map(s => s.id.slice(4)).join(", ") + ")");
@@ -77,7 +79,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}☀-➿←-⇿■-◿]/u;
     let d = 0; for (let i = 0; i < a.length; i++) d += Math.abs(a[i] - b[i]); d = d / a.length;   // mean difference (a sub-pixel shift of the button moves the edges a little)
     check(d <= 8, `${id}: the same chip and symbol in the dark and the light theme (mean difference ${d.toFixed(1)} of 255 inside the chip)`);
   }
-  check(await L.p.evaluate(() => { const i = document.querySelector("#btnTheme .ic[aria-hidden=true]"); return i && i.textContent === "🌙" && !i.querySelector("svg"); }), "light theme: the theme button keeps its emoji (« 🌙 Dark »)");
+  check(await L.p.evaluate(() => { const i = document.querySelector("#btnTheme .ic[aria-hidden=true]"), b = document.getElementById("btnTheme"); return i && i.textContent === "🌙" && !i.querySelector("svg") && b.textContent.trim() === "🌙" && b.getAttribute("aria-label") === "Switch to dark" && b.title === "Switch to dark"; }), "light theme: the theme button keeps its emoji (« 🌙 », named « Switch to dark »)");
   check(await L.p.evaluate(() => !document.querySelector("#ico-home,#ico-open,#ico-settings,#ico-memory,#ico-light,#ico-dark")), "the unused header symbols are gone from the sprite");
   // Send ⇄ Stop
   await p.evaluate(() => { window.__player.P.busy = true; window.__player.P.abort = new AbortController(); window.__player.updateButtons && window.__player.updateButtons(); });

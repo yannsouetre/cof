@@ -237,7 +237,7 @@ const server = http.createServer((q, r) => {
     await open(page, CLARA); assert.ok(!/licensed/.test(await page.textContent("#charSub")), "an original character: no such words"); }
   { // lot 15 (S11): ?lang=xx as in the builder — this visit only, the stored choice untouched
     const lctx = await browser.newContext({ locale: "en-US" }); const lp = await lctx.newPage(); await lp.goto(URL_ + "?lang=fr"); await lp.waitForTimeout(400);
-    const r = await lp.evaluate(() => ({ lang: document.documentElement.lang, stored: localStorage.getItem("cof-lang"), btn: (document.querySelector("#btnSettings") || {}).textContent || "" }));
+    const r = await lp.evaluate(() => ({ lang: document.documentElement.lang, stored: localStorage.getItem("cof-lang"), btn: (document.querySelector("#btnSettings") || {}).title || "" }));   /* lot 3 (A1): Settings is an icon — its name is its tooltip */
     assert.ok(r.lang === "fr" && r.stored === null && /Paramétrage/.test(r.btn), "S11: " + JSON.stringify(r)); await lctx.close(); }
   ok("A4: a licensed character — « licensed character: Star Trek » in the player's header line and the explorer's rights line; nothing for an original one");
 
@@ -487,7 +487,7 @@ print(json.dumps({"slots": out, "explicit": ex, "content": m["tags"]["content"]}
     // lot 15 (R1): typing a key starts the designed automatic model-list read (GET …/models); answered here, never by the network
     await pg.evaluate(() => { window.__lists = []; COFAI._fetch = async (url, init) => { window.__lists.push((init.method || "GET") + " " + url); return new Response(JSON.stringify({ data: [{ id: "gpt-test-model" }] }), { status: 200 }); }; });
     await pg.click("#btnSuMore"); await pg.waitForSelector("#dlgSettings.on");
-    assert.strictEqual((await pg.textContent("#btnSettings")).trim(), "⚙ Paramétrage", "the header button says « Paramétrage », like the builder (lot 1: the header keeps its emoji, owner 22 Nov. 16:44)");
+    assert.strictEqual(await pg.evaluate(() => { const b = document.getElementById("btnSettings"); return b.textContent.trim() === "⚙" && b.title === b.getAttribute("aria-label") ? b.title : "≠"; }), "Paramétrage", "the header button is « ⚙ » named « Paramétrage », like the builder (lot 1: the header keeps its emoji, owner 22 Nov. 16:44; since lot 3, A1: the emoji alone, its name in its tooltip and accessible name)");
     assert.strictEqual((await pg.textContent("#setT")).trim(), "Paramétrage");
     assert.strictEqual(await pg.textContent("#provChips [data-p=openai]"), "OpenAI ChatGPT");
     assert.strictEqual(await pg.textContent("#provChips [data-p=custom]"), "Autre service en ligne (compatible OpenAI)");

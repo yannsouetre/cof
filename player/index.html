@@ -38,16 +38,46 @@ label.l{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
 .badge{padding:3px 9px;border-radius:999px;background:var(--chip);font-size:12.5px;white-space:nowrap}
 .night{background:var(--night);background-image:radial-gradient(1200px 400px at 75% -20%,rgba(76,194,168,.18),transparent 60%),radial-gradient(700px 300px at 5% 120%,rgba(169,138,232,.14),transparent 60%);border-bottom:1px solid #1d2826;color:#dfe7e4}
 .themebtn{background:none;border:1px solid rgba(255,255,255,.2);color:var(--mint);border-radius:8px;padding:5px 9px;font:500 12px var(--mono);cursor:pointer}
-.bar-top{padding:10px clamp(12px,3vw,24px);display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.bar-top{padding:6px clamp(12px,3vw,20px)}
+/* lot 3 (A1, owner 28 Nov.): the top bar common to the builder, the player and the explorer — three zones (what is open · the tool's
+   title, centred · the buttons); the right icons in fixed slots [Guide] · Accueil · Clair/sombre · Langue · Paramétrage, so a missing icon
+   moves nothing (the player has no Guide; « Accueil » waits for a file); the same emoji in the same slot in the three tools (tests/shared/bar_test.js) */
+.cb{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:14px;min-height:53px}
+.cb-l{display:flex;align-items:center;gap:8px;min-width:0}
+.cb-c{display:flex;align-items:center;gap:8px;justify-self:center;min-width:0}
+.cb-c h1{margin:0;font:700 19px var(--display);letter-spacing:-.01em;white-space:nowrap;color:#f0ede6}
+.cb-c .pmark{display:flex;color:var(--mint)}.cb-c .pmark svg{flex:none;width:30px;height:30px}
+.cb-r{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+.cb-icons{display:grid;grid-template-columns:32px 32px 32px 54px 32px;column-gap:6px;align-items:center;flex:none}
+.cb-ib{display:inline-grid;place-items:center;width:32px;height:30px;padding:0;border-radius:8px;line-height:0;cursor:pointer}
+.cb-ib .ic{font-size:15px;line-height:1}
+.cb-guide{grid-area:1/1}.cb-home{grid-area:1/2}.cb-theme{grid-area:1/3}.cb-lang{grid-area:1/4}.cb-set{grid-area:1/5}
+.cb-lang{width:54px;height:30px;padding:0 4px 0 10px;border-radius:999px;font:600 12px var(--mono);letter-spacing:.04em;cursor:pointer}
+.bar-top .cb-ib{background:transparent;color:#eef3f1;border:1px solid #3a4a47}.bar-top .cb-ib:hover{border-color:var(--teal)}.bar-top .cb-ib[disabled]{color:#a9b8b3;border-color:#2c3a37;cursor:not-allowed}
+.bar-top .cb-lang{background:#0d1312;color:#eef3f1;border:1px solid #3a4a47;font:600 12px var(--mono);padding:0 4px 0 10px;max-width:none}
+.bar-top .cb-l .btn,.bar-top .cb-r .btn,.bar-top .cb-r .mstate{height:30px;padding-top:0;padding-bottom:0;white-space:nowrap;flex:none}
+.cb-l .who{flex:0 1000 auto}.cb-l .pre{flex:0 1 auto;min-width:64px}.cb-l .pre label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+/* lot 3 (A1, review of the common bar): nothing in a bar covers, hides or clips anything else. When room lacks, the bar gives way in one order
+   (cbLayout()): the title slides off the middle, then loses its words (its icon stays), then goes; only then the left zone's elastic text
+   shortens (« … »), and last the zones wrap onto more rows, as the published bars did. The zones keep their grid cells (no overlap) */
+.cb>.cb-l{grid-area:1/1}.cb>.cb-c{grid-area:1/2}.cb>.cb-r{grid-area:1/3}
+.cb.cb-t2>.cb-c>:not(svg):not(.pmark){display:none}.cb.cb-t3>.cb-c{display:none}
+.cb.cb-wrap{display:flex;flex-wrap:wrap;align-items:center;row-gap:6px}.cb.cb-wrap>.cb-c{display:none}
+.cb.cb-wrap>.cb-l{flex:1 1 auto;flex-wrap:wrap;row-gap:6px}.cb.cb-wrap>.cb-r{flex:0 1 auto;margin-left:auto;flex-wrap:wrap;justify-content:flex-end;row-gap:6px}
+.cb.cb-measure>.cb-l,.cb.cb-measure>.cb-r{width:max-content;justify-self:start;flex-wrap:nowrap}.cb.cb-measure>.cb-l>*,.cb.cb-measure>.cb-r>*{flex-shrink:0}
+[data-cb-min]{min-width:min(100%,var(--cbmin,0px))}
+.bar-top.cb-wrap>.cb-l{display:contents}.bar-top.cb-wrap .who{flex:1 1 var(--cbmin,200px)}   /* the player's last resort: its items wrap one by one, as published (the character first, its name, mark and age whole) */
+.cb-m-cap #charSub .cs-sum,.cb-m-cap #charSub:not(:has(span)){max-width:120px}.cb-m-zero #charSub .cs-sum,.cb-m-zero #charSub:not(:has(span)){max-width:60px}   /* the player's elastic text: the summary (the tagline on the empty page) — 120 px kept before the title gives way, 60 px before the row wraps */
+.cb-l .pre select{max-width:170px;height:30px;padding-top:0;padding-bottom:0}
 .who{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 238px}
-.who .ph{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--mint);flex:none;background:#1b2a28;display:grid;place-items:center;font:700 18px var(--display);color:var(--mint);overflow:hidden}
+.who .ph{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--mint);flex:none;background:#1b2a28;display:grid;place-items:center;font:700 18px var(--display);color:var(--mint);overflow:hidden}
 .who .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .who .ph.kit{border-style:dashed;position:relative}.who .ph.kit::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
-.who .phwrap{display:flex;flex-direction:column;align-items:center;gap:1px;flex:none}.who .phtag{font:600 9px/1 var(--body);color:var(--mint);opacity:.85;white-space:nowrap;max-width:64px;overflow:hidden;text-overflow:ellipsis}
+.who .phwrap{display:flex;flex-direction:column;align-items:center;gap:1px;flex:none;position:relative}.who .phtag{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);background:var(--night);padding:0 3px;border-radius:4px;font:600 9px/1 var(--body);color:var(--mint);opacity:.85;white-space:nowrap;max-width:64px;overflow:hidden;text-overflow:ellipsis}
 .who b{display:block;font:700 18px/1.15 var(--display);color:#f0ede6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who small{display:block;color:#a9b8b3;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* merge of the rights audit into lot 1 (2.d): the licence mark is never cut — the summary shrinks first, with an ellipsis */
-.who small#charSub:has(span){display:flex;align-items:baseline;min-width:0;white-space:normal}#charSub .cs-mark{flex:0 1 auto;white-space:normal}#charSub .cs-orig{flex:0 0 auto;white-space:nowrap}#charSub .cs-sum{flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#charSub .cs-rest{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* the summary goes first, then the age; the mark wraps rather than being cut (its narrowest is its longest word) */
+.who small#charSub:has(span){display:flex;align-items:baseline;min-width:0;white-space:normal}#charSub .cs-mark{flex:0 0 auto;max-width:100%;white-space:normal}#charSub .cs-orig{flex:0 0 auto;white-space:nowrap}#charSub .cs-sum{flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#charSub .cs-rest{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* the summary goes first, then the age; the mark wraps rather than being cut (its narrowest is its longest word) */
 .bar-top select{font-family:var(--body);width:auto;max-width:100%;background:#0d1312;color:#eef3f1;border:1px solid #2f3d3a;padding:6px 8px;font-size:13.5px;min-width:0}
 .pre{display:flex;align-items:center;gap:6px;font-size:12px;color:#a9b8b3;font-family:var(--mono);letter-spacing:.04em;min-width:0;max-width:100%}
 .pre select{max-width:min(205px,60vw)}
@@ -223,11 +253,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
  .main{flex:1}
  /* lot 1 (integration): at 1400 px the header holds on one row in the six languages, every word kept — tighter gaps and paddings, the
     provider line capped (its full text is in its tooltip) and the character's line allowed to shrink first */
- header.bar-top{column-gap:10px}
- .bar-top .who{flex-basis:200px}
- .bar-top .tools{gap:4px}
- .bar-top .tools .btn{padding:6px 9px}
- .bar-top .themebtn{padding:5px 7px}
+ .bar-top .cb-l .btn,.bar-top .cb-r .btn{padding-left:10px;padding-right:10px}
  .bar-top .mstate{max-width:180px}
 }
 @media (max-width:900px){
@@ -237,27 +263,27 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
  .msgs{overflow:visible}
  #sideBody{display:block}.sscroll{overflow:visible}
  .g2{grid-template-columns:1fr}
- .tools{margin-left:0;width:100%}
- .tools .btn{flex:1 1 auto}
  .m{max-width:96%}
  .dbox{padding:16px 14px}
 }
 @media (max-width:600px){   /* UX-19: at 390 px the header is about a third of its former height */
- header.bar-top{padding:6px 10px;gap:6px 8px;row-gap:6px}
+ header.bar-top{--cb-flow:1;display:flex;flex-wrap:wrap;align-items:center;padding:6px 10px;gap:6px 8px;min-height:0}
+ .bar-top .cb-l,.bar-top .cb-r{display:contents}.bar-top .cb-c{display:none}   /* lot 3 (A1): on a phone the zones flow as before; the title gives way, as the mark did */
  .bar-top .who .ph,.bar-top .phwrap .ph{width:34px;height:34px;font-size:15px}
- .bar-top #charSub:not([data-ipmark]),.bar-top .pmark{display:none}
+ .bar-top #charSub:not([data-ipmark]){display:none}
  .bar-top #charSub[data-ipmark] .cs-sum,.bar-top #charSub[data-ipmark] .cs-rest{display:none}.bar-top #charSub[data-ipmark]{overflow:visible}   /* 2.d: on a phone the licence mark stays, on its own line under the name, wrapped, never cut */
- .bar-top .pre label{display:none}.bar-top .pre select{padding:3px 6px;font-size:13px}
- .bar-top .tools{gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}.bar-top .tools::-webkit-scrollbar{display:none}
- .bar-top .who{flex:0 1 auto;min-width:0}.bar-top #charName{font-size:16px}.bar-top #preWrap,.bar-top #idWrap{flex:1 1 40%;min-width:0}.bar-top .pre select{max-width:100%;width:100%}
- .bar-top .tools .btn,.bar-top .tools .mstate,.bar-top .themebtn,.bar-top #selLang{padding:3px 8px;font-size:12px;min-height:0;flex:0 0 auto;line-height:1.3}
+ .bar-top .pre select{padding:3px 6px;font-size:13px;height:auto}
+ .bar-top .who{flex:1 1 150px;min-width:0;order:0}.bar-top .who:has(#charSub[data-ipmark]){flex-basis:100%}.bar-top #charSub .cs-mark{flex:0 1 auto;max-width:none}   /* review: a licence mark takes the row, wrapped as published */
+ header.bar-top:has(#charSub[data-ipmark]) .cb-icons{order:4}.bar-top .cb-ib,.bar-top .cb-lang{height:26px}header.bar-top .cb-l .btn,header.bar-top .cb-r .btn{height:27px}   /* then the lists, then the buttons, as published; the icons as tall as the published buttons */.bar-top #charName{font-size:16px}.bar-top #preWrap,.bar-top #idWrap{flex:1 1 30%;min-width:0;order:2}.bar-top .pre select{max-width:100%;width:100%}
+ .bar-top .cb-icons{order:1;margin-left:auto;grid-template-columns:32px 32px 46px 32px;column-gap:4px}.bar-top .cb-home{grid-area:1/1}.bar-top .cb-theme{grid-area:1/2}.bar-top .cb-lang{grid-area:1/3;width:46px;padding:0 2px 0 6px}.bar-top .cb-set{grid-area:1/4}
+ .bar-top #btnLived,.bar-top #modelState,.bar-top #btnOpen{order:3}
+ .bar-top .cb-l .btn,.bar-top .cb-r .btn,.bar-top .cb-r .mstate{padding:3px 8px;font-size:12px;min-height:0;line-height:1.3;height:auto}
  /* E34: on a phone the header and the buttons under the input are icons only — the word stays the accessible name (visually hidden) */
- .bar-top .tools{flex-wrap:wrap;overflow-x:visible}   /* icons only: nothing is pushed out of sight any more */
- .bar-top .tools .btn .lbl,.bar-top .themebtn .lbl,.acts .btn .lbl{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
- .bar-top .tools .btn,.bar-top .themebtn{font-size:0;padding:3px 6px}.bar-top .tools .btn .ic,.bar-top .themebtn .ic,.acts .btn .ic{font-size:15px}.bar-top .ico,.acts .ico{width:20px;height:20px}.acts .btn{min-width:42px;padding:6px 10px}
- .bar-top .tools .btn .ic,.bar-top .themebtn .ic{line-height:1.3}   /* the header's emoji (owner, 22 Nov. 16:44): a line of their own height — the drawn icons' line-height:0 would flatten the button */
+ .bar-top .btn .lbl,.acts .btn .lbl{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+ .bar-top .cb-l .btn,.bar-top .cb-r .btn{font-size:0;padding:3px 6px}.bar-top .btn .ic,.acts .btn .ic{font-size:15px}.bar-top .ico,.acts .ico{width:20px;height:20px}.acts .btn{min-width:42px;padding:6px 10px}
+ .bar-top .btn .ic{line-height:1.3}   /* the header's emoji (owner, 22 Nov. 16:44): a line of their own height — the drawn icons' line-height:0 would flatten the button */
  .acts #btnIllustrate{padding-left:14px;padding-right:14px}   /* « Illustrate » a little wider (owner, 22 Nov.) */
- .bar-top .tools .mstate{max-width:92px}.bar-top #selLang{max-width:80px}   /* E25: with « 🏠 », the phone's header still one row */
+ .bar-top .mstate{max-width:120px}
 }
 </style>
 </head>
@@ -274,21 +300,26 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
 <symbol id="ico-unfold" viewBox="0 0 24 24"><use href="#ico-chip"/><g fill="none" stroke="#353d3b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m16.6 7.5-4.5 4.5 4.5 4.5"/><path d="m11.6 7.5-4.5 4.5 4.5 4.5"/></g></symbol>
 <symbol id="ico-illustrate" viewBox="0 0 24 24"><clipPath id="ico-ill-clip"><rect x="0.75" y="0.75" width="22.5" height="22.5" rx="6"/></clipPath><g clip-path="url(#ico-ill-clip)"><rect width="24" height="24" fill="#3aa6e6"/><circle cx="8" cy="7.8" r="2.7" fill="#ffc83a"/><path d="M-1 24 7.1 13.6c.4-.5 1-.5 1.4 0L16 24z" fill="#9bd66f"/><path d="M5.5 24 14 11c.4-.6 1.2-.6 1.6 0L25 24z" fill="#58b85a"/></g><rect x="0.75" y="0.75" width="22.5" height="22.5" rx="6" fill="none" stroke="#2a86c4" stroke-width="0.75"/></symbol>
 </defs></svg>
-<header class="night bar-top">
-  <div class="who">
+<header class="night bar-top cb">
+  <div class="cb-l">
+  <div class="who" data-cb-min>
     <div class="phwrap"><div class="ph" id="portrait" aria-hidden="true">C</div><span class="phtag" id="portraitTag" hidden></span></div>
-    <span class="pmark" title="COF Player"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="10" r="3.2"/><path d="M2.5 20.5c0-3.3 2.4-5.5 5.5-5.5s5.5 2.2 5.5 5.5"/><path d="M13.5 3.5h7a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5h-3.2l-2.6 2.3V11h-1.2a1.5 1.5 0 0 1-1.5-1.5V5a1.5 1.5 0 0 1 1.5-1.5z"/></svg></span><div style="min-width:0"><div class="nmrow"><b id="charName">COF Player</b><button class="notemark" type="button" id="noteMark" aria-expanded="false" aria-controls="notesPop" hidden><span id="noteMarkIc" aria-hidden="true">ⓘ</span></button></div><small id="charSub" data-t="tagline">Talk with a character file</small></div>
+    <div style="min-width:0"><div class="nmrow"><b id="charName">COF Player</b><button class="notemark" type="button" id="noteMark" aria-expanded="false" aria-controls="notesPop" hidden><span id="noteMarkIc" aria-hidden="true">ⓘ</span></button></div><small id="charSub" data-t="tagline">Talk with a character file</small></div>
   </div>
   <div class="pre" id="idWrap" hidden><label for="selIdentity" data-t="character">CHARACTER</label><select id="selIdentity"></select></div>
   <div class="pre" id="preWrap" hidden data-tt="presetHelp"><label for="selPreset" data-t="presetLbl">PRESET</label><select id="selPreset"></select></div>
-  <div class="tools">
-    <button class="btn" type="button" id="btnHome" hidden data-tt="homeTip"><span class="ic" aria-hidden="true">🏠</span> <span class="lbl" data-t="home">Home</span></button>
-    <button class="btn" type="button" id="btnOpen"><span class="ic" aria-hidden="true">📂</span> <span class="lbl" data-t="open">Open a .cof</span></button>
+  <button class="btn primary" type="button" id="btnLived" disabled><span class="ic" aria-hidden="true">🕰️</span> <span class="lbl" data-t="saveLived">Integrate as a memory</span></button>
+  </div>
+  <div class="cb-c"><span class="pmark" title="COF Player"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="10" r="3.2"/><path d="M2.5 20.5c0-3.3 2.4-5.5 5.5-5.5s5.5 2.2 5.5 5.5"/><path d="M13.5 3.5h7a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5h-3.2l-2.6 2.3V11h-1.2a1.5 1.5 0 0 1-1.5-1.5V5a1.5 1.5 0 0 1 1.5-1.5z"/></svg></span><h1>COF Player</h1></div>
+  <div class="cb-r">
     <button class="mstate" type="button" id="modelState"></button>
-    <button class="btn" type="button" id="btnSettings"><span class="ic" aria-hidden="true">⚙</span> <span class="lbl" data-t="settings">Settings</span></button>
-    <button class="btn primary" type="button" id="btnLived" disabled><span class="ic" aria-hidden="true">🕰️</span> <span class="lbl" data-t="saveLived">Integrate as a memory</span></button>
-    <button class="themebtn" id="btnTheme" type="button">Theme</button>
-    <select id="selLang" aria-label="Language" data-ta="langLbl" style="width:auto"></select>
+    <button class="btn" type="button" id="btnOpen"><span class="ic" aria-hidden="true">📂</span> <span class="lbl" data-t="open">Open a .cof</span></button>
+    <div class="cb-icons">
+    <button class="cb-ib cb-home" type="button" id="btnHome" hidden data-tt="homeName" data-ta="homeName"><span class="ic" aria-hidden="true">🏠</span></button>
+    <button class="cb-ib cb-theme" type="button" id="btnTheme"></button>
+    <select id="selLang" class="cb-lang" aria-label="Interface language" data-ta="langUi"></select>
+    <button class="cb-ib cb-set" type="button" id="btnSettings" data-tt="settings" data-ta="settings"><span class="ic" aria-hidden="true">⚙</span></button>
+    </div>
   </div>
   <div class="notespop" id="notesPop" role="region" aria-labelledby="notesTitle" hidden><b id="notesTitle">About this character</b><div id="notices"></div></div>
   <input type="file" id="fileOpen" accept=".cof,application/vnd.cof.character+zip,application/zip" hidden>
@@ -1327,7 +1358,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
     if (s.provider !== "mock" && !/^https?:\/\/[^\/]/i.test(s.base || "")) throw new CofAIError(CODES.CONFIG, "no address for this provider: open the settings and type the service's address", { provider: s.provider, reason: "no-base" });
     return { provider: s.provider, base: s.base, key: s.key, model: s.modelId, p: s.p };
   }
-  const COFAI = { version: "1.2.3.2", pageBuild: "r37", providerText, providers: PROVIDERS.map(p => Object.assign({}, p)), provider: byId, settings, complete, endpoint, test, image, errors, MAX_IMAGES, listModels, imageModelCheck, modelCheck, textModels, modelsAuto, modelsState, autoModels, modelProblem, replacementModel, log,
+  const COFAI = { version: "1.2.3.2", pageBuild: "r38-barre", providerText, providers: PROVIDERS.map(p => Object.assign({}, p)), provider: byId, settings, complete, endpoint, test, image, errors, MAX_IMAGES, listModels, imageModelCheck, modelCheck, textModels, modelsAuto, modelsState, autoModels, modelProblem, replacementModel, log,
     parseJsonLoose, customUrlProblem, isLoopback, mock: { respond: null }, _fetch: null, _adapters: ADAPTERS, _normalise: normalise, _scrub: scrub };
   /* H17 (lot 14): the delivered pages' build, one place for the builder and the player (the owner bumps « r » at each delivery; at the release it goes) */
   COFAI.buildTag = "outils " + COFAI.version + (COFAI.pageBuild ? " · page " + COFAI.pageBuild : "");
@@ -4817,6 +4848,13 @@ Object.assign(I18N.de, { home: "Start", homeTip: "Zurück zur leeren Seite: die 
 Object.assign(I18N.es, { home: "Inicio", homeTip: "Volver a la página vacía: cerrar el personaje y su conversación", cfHome: "Esta conversación no se ha exportado ni integrado como recuerdo: volver al inicio la borra de esta pestaña, junto con el personaje.", cfHomeYes: "Borrar y volver al inicio" });
 Object.assign(I18N.zh, { home: "首页", homeTip: "回到空白页面：关闭角色及其对话", cfHome: "这段对话既未导出，也未纳入记忆：回到首页会把它连同角色一起从此标签页中删除。", cfHomeYes: "删除并回到首页" });
 Object.assign(I18N.ja, { home: "ホーム", homeTip: "空のページに戻る：キャラクターとその会話を閉じます", cfHome: "この会話は書き出しも記憶への取り込みもされていません：ホームに戻ると、キャラクターごとこのタブから消えます。", cfHomeYes: "消してホームに戻る" });
+/* lot 3 (A1, owner 28 Nov.): the names of the common bar's icons — on hover (title) and as the accessible name — in six languages */
+Object.assign(I18N.en, { homeName: "Home: close the character and its conversation", toLight: "Switch to light", toDark: "Switch to dark", langUi: "Interface language" });
+Object.assign(I18N.fr, { homeName: "Accueil : fermer le personnage et sa conversation", toLight: "Passer en clair", toDark: "Passer en sombre", langUi: "Langue de l'interface" });
+Object.assign(I18N.de, { homeName: "Start: die Figur und ihr Gespräch schließen", toLight: "Zu Hell wechseln", toDark: "Zu Dunkel wechseln", langUi: "Sprache der Oberfläche" });
+Object.assign(I18N.es, { homeName: "Inicio: cerrar el personaje y su conversación", toLight: "Cambiar a claro", toDark: "Cambiar a oscuro", langUi: "Idioma de la interfaz" });
+Object.assign(I18N.zh, { homeName: "首页：关闭角色及其对话", toLight: "切换到浅色", toDark: "切换到深色", langUi: "界面语言" });
+Object.assign(I18N.ja, { homeName: "ホーム：キャラクターとその会話を閉じる", toLight: "ライトに切り替え", toDark: "ダークに切り替え", langUi: "表示言語" });
 /* lot 1 of 1.2.4 (owner, 21 Nov.): E30 — the notes about a character (information and rules) said once, discreetly, at the start of the
    conversation, and readable again behind a small mark next to its name (no more frame in the input bar) */
 Object.assign(I18N.en, { notesMark: "About {name}: {n} note(s)", notesTitle: "About this character" });
@@ -7550,17 +7588,19 @@ function applyLang() {
   for (const [k, href] of [["builderLink", "../builder/"], ["explorerLink", "../viewer/"]]) { const a = document.querySelector(`footer a[data-t="${k}"]`); if (a) a.setAttribute("href", href + "?lang=" + LANG); }
   /* P10 (lot 2): the way back to the project's home page, in the page's language (the six home pages; the project's name, untranslated) */
   { const h = $("#homeLink"); if (h) h.setAttribute("href", "../" + (LANG === "en" ? "index.html" : `index.${LANG}.html`)); }
-  $("#selLang").innerHTML = Object.keys(I18N).map(k => `<option value="${k}"${k === LANG ? " selected" : ""}>${LANG_NAMES[k]}</option>`).join("");
+  $("#selLang").innerHTML = Object.keys(I18N).map(k => `<option value="${k}"${k === LANG ? " selected" : ""} title="${LANG_NAMES[k]}">${k.toUpperCase()}</option>`).join("");   // lot 3 (A1): the code in a pill, the full name in the option's title
+  $("#selLang").title = t("langUi") + " (" + LANG_NAMES[LANG] + ")";
   paintTheme(); setFoldLabel(); paintMode();
   if (P.cof) { fillSelectors(); renderHeader(); renderNotices(); }
   renderInputHint(); renderMsgs(); renderPanel(); updateButtons(); refreshExplicitToggle();
 }
 const root = document.documentElement;
 const isDark = () => root.dataset.theme === "dark" || (!root.dataset.theme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-function paintTheme() {                             // E34: « 🌙 Dark » as icon + word (lot 1, owner 22 Nov. 16:44: the header keeps its emoji) (the word alone is hidden on a phone, it stays the accessible name)
-  const s = isDark() ? t("light") : t("dark"), i = s.indexOf(" ");
-  $("#btnTheme").innerHTML = i > 0 ? `<span class="ic" aria-hidden="true">${esc(s.slice(0, i))}</span> <span class="lbl">${esc(s.slice(i + 1))}</span>` : esc(s);
+function paintTheme() {                             // lot 3 (A1, owner 28 Nov.): the common bar's icon — the sun in dark (switch to light), the moon in light; its name on hover and as the accessible name
+  const d = isDark(), b = $("#btnTheme"), n = t(d ? "toLight" : "toDark");
+  b.innerHTML = d ? CB_SUN : CB_MOON; b.dataset.ico = d ? "sun" : "moon"; b.title = n; b.setAttribute("aria-label", n);
 }
+const CB_SUN = '<span class="ic" aria-hidden="true">☀️</span>', CB_MOON = '<span class="ic" aria-hidden="true">🌙</span>';   // the same emoji in the builder and the explorer (tests/shared/bar_test.js)
 try { const th = localStorage.getItem("cof-theme"); if (th === "dark" || th === "light") root.dataset.theme = th; } catch (e) { }
 function setFold(f, chosen) {                         // chosen: the visitor's own click (remembered on a computer, never on a phone)
   $("#main").classList.toggle("folded", f); $("#btnFold").setAttribute("aria-expanded", String(!f)); $("#sideHandle").setAttribute("aria-expanded", String(!f)); setFoldLabel();
@@ -7576,6 +7616,32 @@ function paintHandle() {
   h.setAttribute("aria-label", lbl); h.title = lbl;
 }
 
+/* lot 3 (A1, review of the common bar): the one order in which a bar gives way — the same function in the builder, the player and the
+   explorer (tests/shared/bar_test.js, bar_width_test.js). It reads each zone's natural width: Lnat (the left zone whole), Lt (its elastic text
+   — the player's summary — kept to 120 px), Lw (kept to 60 px), R (the right zone), the title with and without its words.
+   One row: the title centred when there is room, else beside the left zone, then its icon alone, then nothing; else the zones wrap. An
+   element marked [data-cb-min] never goes below its width without the elastic text (the player's name, mark and age stay whole) */
+function cbLayoutOne(h){
+  if(!h.getClientRects().length)return;
+  const l=h.querySelector(":scope>.cb-l"),c=h.querySelector(":scope>.cb-c"),r=h.querySelector(":scope>.cb-r");if(!l||!c||!r)return;
+  const mins=[...h.querySelectorAll("[data-cb-min]")];for(const e of mins)e.style.removeProperty("--cbmin");
+  h.classList.remove("cb-t2","cb-t3","cb-wrap");h.style.removeProperty("grid-template-columns");
+  if(getComputedStyle(h).getPropertyValue("--cb-flow").trim()==="1")return;   /* the player's phone layout: the zones flow, as published */
+  const w=e=>e.getBoundingClientRect().width;h.classList.add("cb-measure");
+  const Lnat=w(l),R=w(r),T1=w(c);h.classList.add("cb-t2");const T2=w(c);h.classList.remove("cb-t2");
+  h.classList.add("cb-m-cap");const Lt=w(l);h.classList.remove("cb-m-cap");h.classList.add("cb-m-zero");const Lw=w(l);const m=mins.map(w);h.classList.remove("cb-m-zero","cb-measure");
+  mins.forEach((e,i)=>e.style.setProperty("--cbmin",Math.ceil(m[i])+"px"));
+  const cs=getComputedStyle(h),W=h.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),g=parseFloat(cs.columnGap)||0,fit=(L,T)=>Math.ceil(L)+Math.ceil(R)+T+2*g<=W;
+  const mode=fit(Lt,T1)?"":fit(Lt,T2)?"cb-t2":fit(Lw,0)?"cb-t3":"cb-wrap";if(mode)h.classList.add(mode);
+  if(mode==="cb-wrap")return;
+  const T=mode===""?T1:mode==="cb-t2"?T2:0,half=(W-T)/2-g,room=W-T-Math.ceil(R)-2*g,lc=Math.max(0,Math.min(Math.max(half,Math.ceil(Lnat)),room));
+  h.style.gridTemplateColumns=`${Math.floor(lc)}px ${mode==="cb-t3"?"0px":"auto"} minmax(0,1fr)`;
+}
+function cbLayout(){for(const h of document.querySelectorAll(".cb"))cbLayoutOne(h)}
+{let q=0;const later=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;cbLayout()})};
+  new MutationObserver(rs=>{for(const x of rs){const t=x.target.nodeType===1?x.target:x.target.parentElement;if(!t)continue;if(x.type==="attributes"&&(t.classList.contains("cb")||(x.attributeName==="style"&&t.hasAttribute("data-cb-min"))))continue;if(t.closest(".cb")||[...(x.addedNodes||[])].some(n=>n.nodeType===1&&(n.matches(".cb")||n.querySelector(".cb")))){later();return}}})
+    .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","class","style","src"]});
+  window.addEventListener("resize",later);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(later);later()}
 $("#btnTheme").onclick = () => { root.dataset.theme = isDark() ? "light" : "dark"; try { localStorage.setItem("cof-theme", root.dataset.theme); } catch (e) { } paintTheme(); };
 $("#selLang").onchange = e => { LANG = langOf(e.target.value); try { localStorage.setItem("cof-lang", LANG); } catch (x) { } applyLang(); };
 $("#btnOpen").onclick = () => $("#fileOpen").click();

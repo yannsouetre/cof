@@ -1065,6 +1065,13 @@ Object.assign(I18N.de, { home: "Start", homeTip: "Zurück zur leeren Seite: die 
 Object.assign(I18N.es, { home: "Inicio", homeTip: "Volver a la página vacía: cerrar el personaje y su conversación", cfHome: "Esta conversación no se ha exportado ni integrado como recuerdo: volver al inicio la borra de esta pestaña, junto con el personaje.", cfHomeYes: "Borrar y volver al inicio" });
 Object.assign(I18N.zh, { home: "首页", homeTip: "回到空白页面：关闭角色及其对话", cfHome: "这段对话既未导出，也未纳入记忆：回到首页会把它连同角色一起从此标签页中删除。", cfHomeYes: "删除并回到首页" });
 Object.assign(I18N.ja, { home: "ホーム", homeTip: "空のページに戻る：キャラクターとその会話を閉じます", cfHome: "この会話は書き出しも記憶への取り込みもされていません：ホームに戻ると、キャラクターごとこのタブから消えます。", cfHomeYes: "消してホームに戻る" });
+/* lot 3 (A1, owner 28 Nov.): the names of the common bar's icons — on hover (title) and as the accessible name — in six languages */
+Object.assign(I18N.en, { homeName: "Home: close the character and its conversation", toLight: "Switch to light", toDark: "Switch to dark", langUi: "Interface language" });
+Object.assign(I18N.fr, { homeName: "Accueil : fermer le personnage et sa conversation", toLight: "Passer en clair", toDark: "Passer en sombre", langUi: "Langue de l'interface" });
+Object.assign(I18N.de, { homeName: "Start: die Figur und ihr Gespräch schließen", toLight: "Zu Hell wechseln", toDark: "Zu Dunkel wechseln", langUi: "Sprache der Oberfläche" });
+Object.assign(I18N.es, { homeName: "Inicio: cerrar el personaje y su conversación", toLight: "Cambiar a claro", toDark: "Cambiar a oscuro", langUi: "Idioma de la interfaz" });
+Object.assign(I18N.zh, { homeName: "首页：关闭角色及其对话", toLight: "切换到浅色", toDark: "切换到深色", langUi: "界面语言" });
+Object.assign(I18N.ja, { homeName: "ホーム：キャラクターとその会話を閉じる", toLight: "ライトに切り替え", toDark: "ダークに切り替え", langUi: "表示言語" });
 /* lot 1 of 1.2.4 (owner, 21 Nov.): E30 — the notes about a character (information and rules) said once, discreetly, at the start of the
    conversation, and readable again behind a small mark next to its name (no more frame in the input bar) */
 Object.assign(I18N.en, { notesMark: "About {name}: {n} note(s)", notesTitle: "About this character" });
@@ -3798,17 +3805,19 @@ function applyLang() {
   for (const [k, href] of [["builderLink", "../builder/"], ["explorerLink", "../viewer/"]]) { const a = document.querySelector(`footer a[data-t="${k}"]`); if (a) a.setAttribute("href", href + "?lang=" + LANG); }
   /* P10 (lot 2): the way back to the project's home page, in the page's language (the six home pages; the project's name, untranslated) */
   { const h = $("#homeLink"); if (h) h.setAttribute("href", "../" + (LANG === "en" ? "index.html" : `index.${LANG}.html`)); }
-  $("#selLang").innerHTML = Object.keys(I18N).map(k => `<option value="${k}"${k === LANG ? " selected" : ""}>${LANG_NAMES[k]}</option>`).join("");
+  $("#selLang").innerHTML = Object.keys(I18N).map(k => `<option value="${k}"${k === LANG ? " selected" : ""} title="${LANG_NAMES[k]}">${k.toUpperCase()}</option>`).join("");   // lot 3 (A1): the code in a pill, the full name in the option's title
+  $("#selLang").title = t("langUi") + " (" + LANG_NAMES[LANG] + ")";
   paintTheme(); setFoldLabel(); paintMode();
   if (P.cof) { fillSelectors(); renderHeader(); renderNotices(); }
   renderInputHint(); renderMsgs(); renderPanel(); updateButtons(); refreshExplicitToggle();
 }
 const root = document.documentElement;
 const isDark = () => root.dataset.theme === "dark" || (!root.dataset.theme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-function paintTheme() {                             // E34: « 🌙 Dark » as icon + word (lot 1, owner 22 Nov. 16:44: the header keeps its emoji) (the word alone is hidden on a phone, it stays the accessible name)
-  const s = isDark() ? t("light") : t("dark"), i = s.indexOf(" ");
-  $("#btnTheme").innerHTML = i > 0 ? `<span class="ic" aria-hidden="true">${esc(s.slice(0, i))}</span> <span class="lbl">${esc(s.slice(i + 1))}</span>` : esc(s);
+function paintTheme() {                             // lot 3 (A1, owner 28 Nov.): the common bar's icon — the sun in dark (switch to light), the moon in light; its name on hover and as the accessible name
+  const d = isDark(), b = $("#btnTheme"), n = t(d ? "toLight" : "toDark");
+  b.innerHTML = d ? CB_SUN : CB_MOON; b.dataset.ico = d ? "sun" : "moon"; b.title = n; b.setAttribute("aria-label", n);
 }
+const CB_SUN = '<span class="ic" aria-hidden="true">☀️</span>', CB_MOON = '<span class="ic" aria-hidden="true">🌙</span>';   // the same emoji in the builder and the explorer (tests/shared/bar_test.js)
 try { const th = localStorage.getItem("cof-theme"); if (th === "dark" || th === "light") root.dataset.theme = th; } catch (e) { }
 function setFold(f, chosen) {                         // chosen: the visitor's own click (remembered on a computer, never on a phone)
   $("#main").classList.toggle("folded", f); $("#btnFold").setAttribute("aria-expanded", String(!f)); $("#sideHandle").setAttribute("aria-expanded", String(!f)); setFoldLabel();
@@ -3824,6 +3833,32 @@ function paintHandle() {
   h.setAttribute("aria-label", lbl); h.title = lbl;
 }
 
+/* lot 3 (A1, review of the common bar): the one order in which a bar gives way — the same function in the builder, the player and the
+   explorer (tests/shared/bar_test.js, bar_width_test.js). It reads each zone's natural width: Lnat (the left zone whole), Lt (its elastic text
+   — the player's summary — kept to 120 px), Lw (kept to 60 px), R (the right zone), the title with and without its words.
+   One row: the title centred when there is room, else beside the left zone, then its icon alone, then nothing; else the zones wrap. An
+   element marked [data-cb-min] never goes below its width without the elastic text (the player's name, mark and age stay whole) */
+function cbLayoutOne(h){
+  if(!h.getClientRects().length)return;
+  const l=h.querySelector(":scope>.cb-l"),c=h.querySelector(":scope>.cb-c"),r=h.querySelector(":scope>.cb-r");if(!l||!c||!r)return;
+  const mins=[...h.querySelectorAll("[data-cb-min]")];for(const e of mins)e.style.removeProperty("--cbmin");
+  h.classList.remove("cb-t2","cb-t3","cb-wrap");h.style.removeProperty("grid-template-columns");
+  if(getComputedStyle(h).getPropertyValue("--cb-flow").trim()==="1")return;   /* the player's phone layout: the zones flow, as published */
+  const w=e=>e.getBoundingClientRect().width;h.classList.add("cb-measure");
+  const Lnat=w(l),R=w(r),T1=w(c);h.classList.add("cb-t2");const T2=w(c);h.classList.remove("cb-t2");
+  h.classList.add("cb-m-cap");const Lt=w(l);h.classList.remove("cb-m-cap");h.classList.add("cb-m-zero");const Lw=w(l);const m=mins.map(w);h.classList.remove("cb-m-zero","cb-measure");
+  mins.forEach((e,i)=>e.style.setProperty("--cbmin",Math.ceil(m[i])+"px"));
+  const cs=getComputedStyle(h),W=h.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),g=parseFloat(cs.columnGap)||0,fit=(L,T)=>Math.ceil(L)+Math.ceil(R)+T+2*g<=W;
+  const mode=fit(Lt,T1)?"":fit(Lt,T2)?"cb-t2":fit(Lw,0)?"cb-t3":"cb-wrap";if(mode)h.classList.add(mode);
+  if(mode==="cb-wrap")return;
+  const T=mode===""?T1:mode==="cb-t2"?T2:0,half=(W-T)/2-g,room=W-T-Math.ceil(R)-2*g,lc=Math.max(0,Math.min(Math.max(half,Math.ceil(Lnat)),room));
+  h.style.gridTemplateColumns=`${Math.floor(lc)}px ${mode==="cb-t3"?"0px":"auto"} minmax(0,1fr)`;
+}
+function cbLayout(){for(const h of document.querySelectorAll(".cb"))cbLayoutOne(h)}
+{let q=0;const later=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;cbLayout()})};
+  new MutationObserver(rs=>{for(const x of rs){const t=x.target.nodeType===1?x.target:x.target.parentElement;if(!t)continue;if(x.type==="attributes"&&(t.classList.contains("cb")||(x.attributeName==="style"&&t.hasAttribute("data-cb-min"))))continue;if(t.closest(".cb")||[...(x.addedNodes||[])].some(n=>n.nodeType===1&&(n.matches(".cb")||n.querySelector(".cb")))){later();return}}})
+    .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","class","style","src"]});
+  window.addEventListener("resize",later);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(later);later()}
 $("#btnTheme").onclick = () => { root.dataset.theme = isDark() ? "light" : "dark"; try { localStorage.setItem("cof-theme", root.dataset.theme); } catch (e) { } paintTheme(); };
 $("#selLang").onchange = e => { LANG = langOf(e.target.value); try { localStorage.setItem("cof-lang", LANG); } catch (x) { } applyLang(); };
 $("#btnOpen").onclick = () => $("#fileOpen").click();

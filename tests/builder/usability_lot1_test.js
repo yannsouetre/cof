@@ -4,7 +4,8 @@
       validated the age card unseen. Now « Valider » is enabled 500 ms after the card appears and the focus goes to its title.
    6. Guided mode, age « -3 » then « Valider »: the refusal once, under the field, gone as soon as the entry is corrected.
    7. The refusal of a build when a Check fails says « Corrigez d'abord les erreurs (étape 7 · Contrôles) : … » (six languages).
-   9. The advanced header stays on one line at 1400 px (and 1440, 1600) in the six languages, the version text giving way, nothing removed.
+   9. The advanced header stays on one line at 1400 px (and 1440, 1600) in the six languages, nothing removed; since the common bar (lot 3,
+      A1, owner 28 Nov.) at most 56 px high, and the version text is at the foot of « ⚙ Paramétrage » (no longer in the title).
    Usage: node tests/builder/usability_lot1_test.js [repo-root] [work-dir] [sections: G5,G6,S,H]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -74,8 +75,11 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
         const h = document.querySelector("header"), hr = h.getBoundingClientRect(); const vis = [...h.children].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && getComputedStyle(e).display !== "none"; });
         const first = vis[0].getBoundingClientRect(); const lines = vis.filter(e => e.getBoundingClientRect().top >= first.bottom - 2).map(e => e.id || e.tagName);
         const out = vis.filter(e => e.getBoundingClientRect().right > innerWidth + 0.5).map(e => e.id || e.tagName);
-        const sp = document.querySelector("header h1 span"); return { lines, out, h: hr.height, ai: !!document.getElementById("btnAiSet").getBoundingClientRect().width, ver: (sp && sp.textContent) || "" }; }, lang);
-      check(!r.lines.length && !r.out.length && r.h < 64 && r.ai && /1\.2\.3\.2/.test(r.ver), `9 ${w} px, ${lang}: the header is on one line (${Math.round(r.h)} px), nothing past the edge, « ⚙ » visible, the version text kept ` + JSON.stringify([r.lines, r.out]));
+        const cells = [...h.querySelectorAll(".cb-l > *, .cb-c, .cb-r > *, .cb-icons > *")].filter(e => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== "none"), r0 = cells.map(e => e.getBoundingClientRect());
+        const oneRow = Math.max(...r0.map(x => x.top)) < Math.min(...r0.map(x => x.bottom));
+        return { lines, out, oneRow, h: hr.height, ai: !!document.getElementById("btnAiSet").getBoundingClientRect().width, title: document.querySelector("header h1").textContent }; }, lang);
+      let ver = ""; if (w === 1400) { await p.click("#btnAiSet"); await p.waitForSelector("#dlg.on #aiVer"); ver = await p.textContent("#aiVer"); }
+      check(!r.lines.length && !r.out.length && r.oneRow && r.h <= 56 && r.ai && r.title === "COF Builder" && (w !== 1400 || /^COF Builder · .*1\.2\.3\.2/.test(ver)), `9 ${w} px, ${lang}: the header is on one row (${Math.round(r.h)} px ≤ 56), nothing past the edge, « ⚙ » visible, the title « COF Builder »${w === 1400 ? ", the version at the foot of ⚙ Paramétrage (« " + ver + " »)" : ""} ` + JSON.stringify([r.lines, r.out]));
       await p.context().close();
     }
   }

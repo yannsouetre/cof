@@ -40,8 +40,8 @@ for (const [f, s] of [["builder/index.html", B], ["player/index.html", P]]) {
 }
 check((/return \{ version: "([^"]+)", WEIGHTS/.exec(read("tools/shared/cofselect.js")) || [])[1] === V, "tools/shared/cofselect.js: COFSELECT.version " + V);
 check(/^r\d+$/.test(build || ""), `the page revision « ${build} »`);
-{ const h = (/<h1>COF Builder <span title="([^"]+)">([^<]+)<\/span>/.exec(B) || []);
-  check(h[2] === `· format 1.2 · outils ${V} · builder 0.15.0` && h[1].includes(`Outils : COF ${V}.`), `builder header « ${h[2]} »`);
+{ const h = (/const VER_LINE="([^"]+)",VER_TIP="([^"]+)";/.exec(B) || []);   // lot 3 (A1): the version line left the header's title for the foot of « ⚙ Paramétrage »
+  check(h[1] === `· format 1.2 · outils ${V} · builder 0.15.0` && h[2].includes(`Outils : COF ${V}.`) && /<h1>COF Builder<\/h1>/.test(B), `builder version line (foot of ⚙ Paramétrage) « COF Builder ${h[1]} », the header's title « COF Builder »`);
   const tr = all(B, /"· format 1\.2 · outils [^"]+":"([^"]+)"/g);
   check(tr.length === 5 && tr.every(x => x.includes(V + " ·") && !x.includes("1.2.3 ·")), `the header's five translations carry ${V}: ${tr.map(x => x.replace(/ · builder.*/, "")).join(" | ")}`); }
 for (const f of ["viewer/index.html", "viewer/character-ai/index.html"]) check(toolVersion(read(f), "explorer") === V, `${f}: « explorer ${toolVersion(read(f), "explorer")} »`);

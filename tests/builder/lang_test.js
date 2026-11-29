@@ -14,6 +14,7 @@ const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".
 const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (!f.startsWith(ROOT)) { s.writeHead(403); return s.end(); } try { if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); const b = fs.readFileSync(f); s.writeHead(200, { "content-type": mime[path.extname(f)] || "application/octet-stream" }); s.end(b); } catch (e) { s.writeHead(404); s.end(); } });
 // the title of the header's language list, in each language (builder/i18n_src.py)
 const LIST_TITLE = { fr: "Langue de l'interface", en: "Interface language", de: "Sprache der Oberfläche", es: "Idioma de la interfaz", ja: "表示言語", zh: "界面语言" };
+const LANG_NAME = { fr: "Français", en: "English", de: "Deutsch", es: "Español", ja: "日本語", zh: "中文" };   // lot 3 (A1): the pill shows the code; its tooltip the list's title and the language's name
 
 (async () => {
   await new Promise(r => server.listen(0, r)); const BASE = `http://localhost:${server.address().port}/`;
@@ -21,7 +22,7 @@ const LIST_TITLE = { fr: "Langue de l'interface", en: "Interface language", de: 
   const ctxOf = async locale => { const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, locale }); await ctx.route(/^https?:\/\/(?!localhost)/, rt => rt.abort()); return ctx; };
   const visit = async (ctx, suffix) => { const p = await ctx.newPage(); p.on("pageerror", e => errors.push(e.message)); p.on("dialog", d => d.accept().catch(() => {})); await p.goto(BASE + suffix); await p.waitForFunction(() => typeof LANG === "string" && document.getElementById("langSel")?.options.length === 6, null, { timeout: 15000 }); await p.waitForTimeout(300); return p; };
   const state = p => p.evaluate(() => ({ lang: LANG, html: document.documentElement.lang, sel: document.getElementById("langSel").value, title: document.getElementById("langSel").title, stored: (() => { try { return localStorage.getItem("cof-lang"); } catch (e) { return "?"; } })() }));
-  const shows = (s, l) => s.lang === l && s.html === l && s.sel === l && s.title === LIST_TITLE[l];
+  const shows = (s, l) => s.lang === l && s.html === l && s.sel === l && s.title === LIST_TITLE[l] + " (" + LANG_NAME[l] + ")";
 
   // a first visit follows the browser's language
   for (const [locale, want, what] of [["en-US", "en", "an en-US browser"], ["fr-FR", "fr", "a fr-FR browser"], ["de-DE", "de", "a de-DE browser"], ["ja-JP", "ja", "a ja-JP browser"], ["zh-CN", "zh", "a zh-CN browser"], ["es-MX", "es", "an es-MX browser"],
@@ -91,13 +92,14 @@ const LIST_TITLE = { fr: "Langue de l'interface", en: "Interface language", de: 
   }
 
   // the theme button follows every change of language (merge of the rights audit, 2.f): « ☀️ Light » stayed on a page opened in English and
-  // changed to French by code (setLang), and on the welcome screen's own theme button, which copies the header's word
-  { const THEME = { fr: ["☀️ Clair", "🌙 Sombre"], de: ["☀️ Hell", "🌙 Dunkel"], es: ["☀️ Claro", "🌙 Oscuro"], ja: ["☀️ ライト", "🌙 ダーク"], zh: ["☀️ 浅色", "🌙 深色"], en: ["☀️ Light", "🌙 Dark"] };
+  // changed to French by code (setLang), and on the welcome screen's own theme button, which copies the header's word. Since the common bar
+  // (lot 3, A1) the button is an icon: its name (tooltip and accessible name) follows, and the welcome screen's button copies it
+  { const THEME = { fr: ["Passer en clair", "Passer en sombre"], de: ["Zu Hell wechseln", "Zu Dunkel wechseln"], es: ["Cambiar a claro", "Cambiar a oscuro"], ja: ["ライトに切り替え", "ダークに切り替え"], zh: ["切换到浅色", "切换到深色"], en: ["Switch to light", "Switch to dark"] };
     for (const cs of ["dark", "light"]) for (const l of ["fr", "de", "es", "ja", "zh"]) {
       const ctx = await browser.newContext({ locale: "en-US", colorScheme: cs }); await ctx.route(/^https?:\/\/(?!localhost)/, r => r.abort()); const p = await ctx.newPage(); p.on("pageerror", e => errors.push(e.message));
       await p.goto(BASE + "builder/"); await p.waitForTimeout(700);
-      const viaWelcome = await p.evaluate(l => { const s = document.querySelector("[data-wlang]"); if (!s) return null; s.value = l; s.dispatchEvent(new Event("change")); return [document.getElementById("btnTheme").textContent, document.querySelector("[data-wtheme]").textContent]; }, l);
-      const viaCode = await p.evaluate(l => { setLang("en"); setLang(l); return document.getElementById("btnTheme").textContent; }, l);
+      const viaWelcome = await p.evaluate(l => { const s = document.querySelector("[data-wlang]"); if (!s) return null; s.value = l; s.dispatchEvent(new Event("change")); const h = document.getElementById("btnTheme"), w = document.querySelector("[data-wtheme]"); return [h.getAttribute("aria-label") === h.title ? h.title : "≠", w.getAttribute("aria-label") === w.title ? w.title : "≠"]; }, l);
+      const viaCode = await p.evaluate(l => { setLang("en"); setLang(l); const h = document.getElementById("btnTheme"); return h.getAttribute("aria-label") === h.title ? h.title : "≠"; }, l);
       const w = THEME[l][cs === "dark" ? 0 : 1];
       check(viaWelcome && viaWelcome[0] === w && viaWelcome[1].replace(/\s+/g, " ").trim() === w && viaCode === w, `theme button, ${cs}, opened in English then ${l}: « ${w} » in the header and on the welcome screen, and after setLang — ${JSON.stringify([viaWelcome, viaCode])}`);
       await ctx.close();
