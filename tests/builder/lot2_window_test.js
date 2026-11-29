@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Lot 2 (1.2.3.2, owner's decisions of 27 and 28 November): the window before building in two frames, every line unfolding
    « Pourquoi ? » / « Lesquels ? ».
-   1. Frames: « Non écrit » (the « Mineur » preset's line, no box) and « Sensible, gardé dans le fichier — décochez pour retirer » (the
+   1. Frames: « Non écrit » (the « Mineur » preset's line, no box) and « Sensible : à vous de choisir — case cochée = gardé » (r40; the
       box lines); a frame with no line is not shown; no « réduit ou retiré » title.
    2. Two round icon buttons at the end of every line; a click unfolds a panel under the line, inside the window; one panel at a time;
       the open icon pressed (aria-pressed); ✕ folds it; Enter on a focused icon opens it.
@@ -44,7 +44,7 @@ const SETUP = R6.H + `$("#b_imgfmt").value="keep";$("#b_maxside").value="0";go("
   const sec=mem("moment","Le carnet caché",30,{disclosure:"secret"});psy("Calme");const dg=psy("Rage froide",{risk:"dangerous"});
   const iv=vari("appearance",{kind:"intimate",label:"Intime"},1,27),nv=vari("appearance",{kind:"clothing",label:"Tenue nue",nudity:true},2,27);
   const k=add("Kid");delete P[k].extends;P[k].slots={};typed(k,15);S._backstageOk=new Set(["appearance:"+iv,"appearance:"+nv]);renderPresets();return {pers,x1,x2,sec,dg,iv,nv,k}`;
-const F2 = "Sensible, gardé dans le fichier — décochez pour retirer";
+const F2 = "Sensible : à vous de choisir — case cochée = gardé";   /* r40, owner's wording (until r39 « Sensible, gardé dans le fichier — décochez pour retirer ») */
 
 (async () => {
   const srv = serve(ROOT); await new Promise(r => srv.listen(0, "127.0.0.1", r)); const B = `http://127.0.0.1:${srv.address().port}/`;
@@ -188,7 +188,7 @@ print(json.dumps({"mem":mem,"app":{k:v.get("label") for k,v in V("appearance").i
     return ["en", "de", "es", "zh", "ja"].map(l => [l, keys.filter(k => !(I18N[l] && typeof I18N[l][k] === "string" && I18N[l][k] && I18N[l][k] !== k)).length, keys.length]); });
   check(langs.every(([, miss]) => miss === 0), "7. the six languages hold every new string " + JSON.stringify(langs));
   await setup(q); await openWin(q); const we = await W(q);
-  check(we.frames[0].h === "Not written" && we.frames[1].h === "Sensitive, kept in the file — untick to remove" && we.lines.every(l => l.icons[0] === "why:Why?:false"), "7. English: the frames' titles and the icons' names " + JSON.stringify(we.frames.map(f => f.h)));
+  check(we.frames[0].h === "Not written" && we.frames[1].h === "Sensitive: your choice — ticked box = kept" && we.lines.every(l => l.icons[0] === "why:Why?:false"), "7. English: the frames' titles and the icons' names " + JSON.stringify(we.frames.map(f => f.h)));
   await q.context().close();
 
   /* ---------- 8. nothing unticked: byte for byte as before ---------- */
