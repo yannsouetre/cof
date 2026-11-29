@@ -52,13 +52,17 @@ const SETTINGS = { fr: "Paramétrage", en: "Settings", de: "Einstellungen", es: 
     check(ic.map(x => x.id).join(",") === "btnHome,btnTheme,selLang,btnSettings" && ic[0].title === HOME[l] && ic[0].aria === HOME[l] && ic[3].title === SETTINGS[l] && ic[3].aria === SETTINGS[l]
       && ic.filter(x => x.id !== "selLang").every(x => x.title && x.title === x.aria) && ic.filter(x => x.id !== "selLang").map(x => x.text).join(" ") === "🏠 ☀️ ⚙" && ic[2].text.split(",").sort().join(",") === "DE=Deutsch,EN=English,ES=Español,FR=Français,JA=日本語,ZH=中文" && !!ic[2].aria && ic[2].title.endsWith("(" + LN[l] + ")"),
       `1400 px, ${l}: the icons Accueil · Clair/sombre · Langue · Paramétrage in that order, the emoji alone (🏠 ☀️ ⚙), each named in its tooltip and accessible name; the language a code (« ${l.toUpperCase()} »), the full name in each option's title ` + JSON.stringify(ic.map(x => [x.id, x.title, x.text.slice(0, 40)])));
-    // owner's review of 29 Nov. (the mock-up's states): the « Démonstration » pill without a model; once one is chosen, no pill and no model
-    // line in the bar, « Ouvrir un .cof » does not move (the provider is named under the input, as before)
+    // owner's review of 29 Nov. (the mock-up's states): the « Démonstration » pill without a model; once one is chosen AND its test worked, no
+    // pill and no model line in the bar, « Ouvrir un .cof » does not move (the provider is named under the input, as before). r40-barre3 (second
+    // look, M4): a model chosen but never tested (or refused) keeps its warning in the bar
     const o1 = await p.evaluate(() => Math.round(document.getElementById("btnOpen").getBoundingClientRect().left));
     check(s.mstate.shown && s.mstate.text === { fr: "⚠ Démonstration", en: "⚠ Demonstration", de: "⚠ Demonstration", es: "⚠ Demostración", ja: "⚠ デモ", zh: "⚠ 演示" }[l], `1400 px, ${l}: no model chosen — the « ${s.mstate.text} » pill`);
     await p.evaluate(() => { COFAI.settings.save({ provider: "openrouter", model: "anthropic/claude-sonnet-4.5-20250929", key: "sk-or-test-0000000000000000" }); renderInputHint(); });
+    await p.waitForTimeout(200); const u = await layout(p);
+    check(u.oneRow && u.mstate.shown && /claude-sonnet/.test(u.mstate.text) && /OpenRouter/.test(u.mstate.text), `1400 px, ${l}: a model chosen, never tested — its warning stays in the bar (« ${u.mstate.text} »), one row`);
+    await p.evaluate(() => { COFAI.settings._mark("openrouter", true); renderInputHint(); });
     await p.waitForTimeout(200); const t = await layout(p), o2 = await p.evaluate(() => ({ left: Math.round(document.getElementById("btnOpen").getBoundingClientRect().left), hint: document.getElementById("inputHint").textContent }));
-    check(t.oneRow && !t.mstate.shown && o2.left === o1 && /OpenRouter/.test(o2.hint), `1400 px, ${l}: a model chosen — no pill, no model line in the bar, « Ouvrir un .cof » at the same place (${o1} → ${o2.left} px), the provider named under the input (« ${o2.hint.slice(0, 50)} »)`);
+    check(t.oneRow && !t.mstate.shown && o2.left === o1 && /OpenRouter/.test(o2.hint), `1400 px, ${l}: a model chosen and tested — no pill, no model line in the bar, « Ouvrir un .cof » at the same place (${o1} → ${o2.left} px), the provider named under the input (« ${o2.hint.slice(0, 50)} »)`);
     await ctx.close();
   }
   // owner's review of 29 Nov. (1): the title at the true centre of the bar (± 1 px), never overlapping; with Clara (one character) and the
