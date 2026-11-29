@@ -4703,12 +4703,12 @@ Object.assign(I18N.ja, {
   imgUnsupported: "このモデルは画像を受け付けません。画像を読めるモデルを選ぶか、「記憶の画像」を「オフ」にしてください。", x_likeness: "画像の同意がない実在の人物", mmMemory: "記憶",
 });
 /* lot 3 (owner's review of 29 Nov.): the item selector of the common bar */
-Object.assign(I18N.en, { iselHead: "In this file", iselHeadMulti: "In this file · who speaks", iselKind: "character", iselPresetOf: "Preset of {name}", iselTick: "{name} in a group scene", iselGrpHint: "Tick several for a group scene.", grpScene: "Group scene", iselTip: "Who you talk to, and the preset" });
-Object.assign(I18N.fr, { iselHead: "Dans ce fichier", iselHeadMulti: "Dans ce fichier · qui parle", iselKind: "personnage", iselPresetOf: "Preset de {name}", iselTick: "{name} dans une scène de groupe", iselGrpHint: "Cochez-en plusieurs pour une scène de groupe.", grpScene: "Scène de groupe", iselTip: "Avec qui vous parlez, et le preset" });
-Object.assign(I18N.de, { iselHead: "In dieser Datei", iselHeadMulti: "In dieser Datei · wer spricht", iselKind: "Figur", iselPresetOf: "Preset von {name}", iselTick: "{name} in einer Gruppenszene", iselGrpHint: "Mehrere anhaken für eine Gruppenszene.", grpScene: "Gruppenszene", iselTip: "Mit wem Sie sprechen, und das Preset" });
-Object.assign(I18N.es, { iselHead: "En este archivo", iselHeadMulti: "En este archivo · quién habla", iselKind: "personaje", iselPresetOf: "Preset de {name}", iselTick: "{name} en una escena de grupo", iselGrpHint: "Marque varios para una escena de grupo.", grpScene: "Escena de grupo", iselTip: "Con quién habla, y el preset" });
-Object.assign(I18N.zh, { iselHead: "此文件中", iselHeadMulti: "此文件中 · 谁说话", iselKind: "角色", iselPresetOf: "{name} 的预设", iselTick: "{name} 加入群组场景", iselGrpHint: "勾选多个即为群组场景。", grpScene: "群组场景", iselTip: "与谁对话，以及预设" });
-Object.assign(I18N.ja, { iselHead: "このファイル内", iselHeadMulti: "このファイル内 · 話すキャラクター", iselKind: "キャラクター", iselPresetOf: "{name} のプリセット", iselTick: "{name} をグループシーンに", iselGrpHint: "複数チェックするとグループシーンになります。", grpScene: "グループシーン", iselTip: "話す相手とプリセット" });
+Object.assign(I18N.en, { noAgeTag: "no age", iselHead: "In this file", iselHeadMulti: "In this file · who speaks", iselKind: "character", iselPresetOf: "Preset of {name}", iselTick: "{name} in a group scene", iselGrpHint: "Tick several for a group scene.", grpScene: "Group scene", iselTip: "Who you talk to, and the preset" });
+Object.assign(I18N.fr, { noAgeTag: "sans âge", iselHead: "Dans ce fichier", iselHeadMulti: "Dans ce fichier · qui parle", iselKind: "personnage", iselPresetOf: "Preset de {name}", iselTick: "{name} dans une scène de groupe", iselGrpHint: "Cochez-en plusieurs pour une scène de groupe.", grpScene: "Scène de groupe", iselTip: "Avec qui vous parlez, et le preset" });
+Object.assign(I18N.de, { noAgeTag: "ohne Alter", iselHead: "In dieser Datei", iselHeadMulti: "In dieser Datei · wer spricht", iselKind: "Figur", iselPresetOf: "Preset von {name}", iselTick: "{name} in einer Gruppenszene", iselGrpHint: "Mehrere anhaken für eine Gruppenszene.", grpScene: "Gruppenszene", iselTip: "Mit wem Sie sprechen, und das Preset" });
+Object.assign(I18N.es, { noAgeTag: "sin edad", iselHead: "En este archivo", iselHeadMulti: "En este archivo · quién habla", iselKind: "personaje", iselPresetOf: "Preset de {name}", iselTick: "{name} en una escena de grupo", iselGrpHint: "Marque varios para una escena de grupo.", grpScene: "Escena de grupo", iselTip: "Con quién habla, y el preset" });
+Object.assign(I18N.zh, { noAgeTag: "无年龄", iselHead: "此文件中", iselHeadMulti: "此文件中 · 谁说话", iselKind: "角色", iselPresetOf: "{name} 的预设", iselTick: "{name} 加入群组场景", iselGrpHint: "勾选多个即为群组场景。", grpScene: "群组场景", iselTip: "与谁对话，以及预设" });
+Object.assign(I18N.ja, { noAgeTag: "年齢なし", iselHead: "このファイル内", iselHeadMulti: "このファイル内 · 話すキャラクター", iselKind: "キャラクター", iselPresetOf: "{name} のプリセット", iselTick: "{name} をグループシーンに", iselGrpHint: "複数チェックするとグループシーンになります。", grpScene: "グループシーン", iselTip: "話す相手とプリセット" });
 /* owner's review of 13 Nov. (2): a group conversation between the characters of one file */
 Object.assign(I18N.en, {
   grpOpt: "Group…", grpActive: "Group: {names}", grpTitle: "Group conversation", grpSub: "Tick 2 to 6 characters of this file, with the preset each one plays.",
@@ -5607,14 +5607,19 @@ function renderItemList(list) {
   const C = COFITEMSEL, d = document, m = M(), ids = Object.keys(m.identities || {}), multi = ids.length >= 2, grp = P.group;
   const lock = locked(), members = grp ? grp.members.map(p => SI.presetOwner(m, p)) : [];
   list.appendChild(C.heading(d, t(multi ? "iselHeadMulti" : "iselHead")));
-  for (const iid of ids) {
-    const nm = (m.identities[iid] || {}).name || iid, cur = grp ? members.includes(iid) : iid === P.iid;
-    const ps = presetsOf(iid), one = !grp && iid === P.iid;
-    const av = cur && !grp ? (() => { const a = $("#portrait").cloneNode(true); a.removeAttribute("id"); return a; })() : C.avatar(d, { name: nm, key: iid });
+  /* r40-barre3 (second look, B1): a file with no `identities` block (most simple files) has one character, the root: its line, with all the
+     file's presets (presetsOf(null), as fillSelectors does) — no box to tick, no group */
+  const rows = ids.length ? ids : [null];
+  for (const iid of rows) {
+    const nm = iid === null ? identityView(P.pid).name || m.name || "?" : (m.identities[iid] || {}).name || iid, cur = grp ? members.includes(iid) : iid === null || iid === P.iid;
+    const ps = presetsOf(iid), one = !grp && (iid === null || iid === P.iid), mpid = grp && cur ? grp.members[members.indexOf(iid)] : null;
+    const av = cur && !grp ? (() => { const a = $("#portrait").cloneNode(true); a.removeAttribute("id"); return a; })() : C.avatar(d, { name: nm, key: iid || nm });
+    const mk = mpid ? ipMarkOf(mpid) : "";                        // M1: in a group, each licensed member's mark on its own line
     list.appendChild(C.item(d, {
-      id: iid, name: nm, sub: t("iselKind") + (grp && cur ? " · " + presetName(grp.members[members.indexOf(iid)]) : ""), avatar: av, current: cur,
+      id: iid === null ? "__root" : iid, name: nm, sub: t("iselKind") + (mpid ? " · " + presetName(mpid) : "") + (mk ? " · " + mk : ""), avatar: av, current: cur,
       onPick: lock ? null : () => { if (one) { ISEL.close(true); return; } ISEL.close(true); pickVia("#selIdentity", iid); },
-      select: one && ps.length ? { label: t("iselPresetOf", { name: nm }), value: P.pid, disabled: lock, options: ps.map(p => ({ value: p, label: presetName(p) + gateMinorLabel(p) })), onChange: v => pickVia("#selPreset", v) } : null,
+      /* M3: a preset chosen closes the list, as a character chosen does — then the former list's handler (gates, notices, as before) */
+      select: one && ps.length ? { label: t("iselPresetOf", { name: nm }), value: P.pid, disabled: lock, options: ps.map(p => ({ value: p, label: presetName(p) + gateMinorLabel(p) })), onChange: v => { ISEL.close(true); pickVia("#selPreset", v); } } : null,
       check: multi ? { label: t("iselTick", { name: nm }), checked: cur, disabled: lock, onChange: (on, box) => iselTick(iid, on, box) } : null,
     }));
   }
@@ -5627,27 +5632,35 @@ function iselTick(iid, on, box) {
   if (locked()) { box.checked = !on; return; }
   const m = M(), now = P.group ? P.group.members.map(p => SI.presetOwner(m, p)) : [P.iid];
   const want = on ? [...new Set([...now, iid])] : now.filter(x => x !== iid);
+  if (!want.length) { ISEL.refresh(); ISEL.close(false); return; }   // the only one ticked off: nothing to do (one character always speaks) — redrawn ticked BEFORE closing (M2)
   ISEL.close(false);
   if (want.length >= 2) { openGroupDialog(want); return; }        // a group scene: the group dialog, its presets, refusals and Start, as before
-  if (want.length === 1 && (P.group || want[0] !== P.iid)) { pickVia("#selIdentity", want[0]); return; }   // back to one character: the character list's own handler
-  if (ISEL) ISEL.refresh();                                       // the only one ticked off: nothing to do (one character always speaks)
+  if (want.length === 1 && (P.group || want[0] !== P.iid)) {      // back to one character: the character list's own handler
+    /* S2: back from a group to one character, that character keeps the preset it had in the group (not its first one) */
+    if (P.group) { const keep = P.group.members.find(p => SI.presetOwner(m, p) === want[0]); if (keep) P.keepPid = keep; }
+    pickVia("#selIdentity", want[0]); return; }
 }
 /* P26 (lot 2): the builder names a new preset « Défaut » whatever the language (freshPreset): that name, or no name on the preset
    « default », is said in the interface's language; any other name is the author's and stays as written */
 function presetName(p) { const l = (M().presets[p] || {}).label; return l === "Défaut" || (!l && p === "default") ? t("presetDefaultName") : l || p; }
 /* P29 (lot 2): a summary longer than the header's room ends at a word, with « … » (it was cut in the middle of a word) */
 function cutAtWord(s, max) { const c = [...s]; if (c.length <= max) return s; const head = c.slice(0, max).join(""), sp = head.search(/\s\S*$/); return (sp > max / 2 ? head.slice(0, sp) : head).replace(/[\s,;:.·—–-]+$/, "") + "…"; }
+/* S1 (r40-barre3, hard rule 1 at a glance): the closed pill says what is active — « — mineur » as the list's options do (gateMinorLabel; the gate's
+   own reading when the label says nothing), « — sans âge » when the preset has no age (treated as a minor's) */
+function pillAgeWord() { const g = P.gate || {}; return gateMinorLabel(P.pid) || (g.minor ? " — " + t("minorTag") : g.ageUnknown ? " — " + t("noAgeTag") : ""); }
+/* M1 (r40-barre3): the licence mark of a preset (the file's tags.ip: a named work, or « not original »), the words of the header's line */
+function ipMarkOf() { const ip = (P.cof && P.cof.manifest && P.cof.manifest.tags && P.cof.manifest.tags.ip) || {}; const w = [ip.franchise, ip.based_on].filter(x => typeof x === "string" && x.trim()).map(x => x.trim()).join(" — "); return w ? t("licensedBy", { w }) : ip.original === false ? t("ipUnnamed") : ""; }
 function gateMinorLabel(p) { const a = SI.presetAge(M(), p); return a !== null && a < 18 ? " — " + t("minorTag") : ""; }
 async function renderHeader() {
   const m = M(), iv = identityView(P.pid), name = iv.name || m.name || "?";
   $("#charName").textContent = P.group ? P.group.members.map(speakerName).join(", ") : name;
-  $("#pillSub").textContent = P.group ? t("grpScene") : presetName(P.pid);   // lot 3 (29 Nov.): the preset under the name (mock-up), « Scène de groupe »
+  $("#pillSub").textContent = P.group ? t("grpScene") : presetName(P.pid) + pillAgeWord();   // lot 3 (29 Nov.): the preset under the name (mock-up), « Scène de groupe »
   const age = P.gate.age !== null ? Math.floor(P.gate.age) : null;
   const ageless = age === 18 && SI.presetAgeless(m, P.pid);       // « adult, no specific age » (1.2.3): never « 18 »
   /* audit n° 5: a non-original character with no work named says so, in the tools' one term; A4 (lot 15): the licence named in the header line
      (display only). Merge of the rights audit into lot 1 (2.d): the line is three pieces — the licence mark (never cut), the summary (it shrinks
      first, with an ellipsis), the age and « fictional »; on a phone only the mark stays, on its own line under the name (template.html) */
-  const ipMark = (() => { const ip = (P.cof && P.cof.manifest && P.cof.manifest.tags && P.cof.manifest.tags.ip) || {}; const w = [ip.franchise, ip.based_on].filter(x => typeof x === "string" && x.trim()).map(x => x.trim()).join(" — "); return w ? t("licensedBy", { w }) : ip.original === false ? t("ipUnnamed") : ""; })();
+  const ipMark = ipMarkOf(P.pid);
   const subSum = iv.summary ? cutAtWord(String(iv.summary).split(" / ")[0], 90) : "";   /* lot 2: cut at a word */
   const subRest = [ageless ? t("agelessAdult") : age !== null ? t("ageYears", { n: age }) : ""].filter(Boolean);
   const subOrig = iv.fictional === false || P.gate.real ? "" : t("fictional");   /* the origin mark (« personnage fictif »), never cut either (addendum to review 6, a) */
@@ -5660,7 +5673,7 @@ async function renderHeader() {
       if (subOrig) piece("cs-orig", subOrig);
       if (sub.textContent) sub.title = sub.textContent; }
     /* lot 3 (29 Nov.): the licence mark also stays in sight, on a line of its own just under the bar — whole, wrapped if it must */
-    const cm = $("#charMark"); cm.textContent = !P.group && ipMark ? ipMark : ""; cm.hidden = !cm.textContent; }
+    const cm = $("#charMark"); cm.textContent = !P.group ? ipMark : [...new Set(P.group.members.map(ipMarkOf).filter(Boolean))].join(" · "); cm.hidden = !cm.textContent; }   // M1: in a group, the licensed members' marks
   CHARSUB.removeAttribute("data-t");
   const ph = $("#portrait"), pi = primaryImage(P.pid), tag = $("#portraitTag");
   ph.textContent = COFITEMSEL.initials(name); ph.style.setProperty("--c", COFITEMSEL.tint(P.iid || name)); ph.classList.remove("kit"); ph.removeAttribute("title"); if (tag) { tag.hidden = true; tag.textContent = ""; }   // lot 3: initials on a tinted disc when there is no picture
@@ -5730,7 +5743,7 @@ function renderModelState() {                       // always visible next to �
   b.classList.toggle("failed", failed); b.classList.toggle("ok", tested);
   b.textContent = demo ? t("stDemo") : `${failed ? "✗ " : tested ? "✓ " : ""}${short} · ${s.model || p.defaultModel || ""}${failed ? " · " + t("testRefused") : untested ? " · " + t("testNever") : ""}`;
   b.title = demo ? t("stDemoTip") : t("stTip") + "\n" + b.textContent;   // lot 1: the line is capped on a computer — its full text here
-  b.hidden = !demo;   // lot 3 (owner's review of 29 Nov., mock-up): the « Démonstration » pill without a model; none once one is chosen (« Ouvrir un .cof » stays put)
+  b.hidden = !demo && !failed && !untested;   // M4 (r40-barre3): a refused or never-tested model keeps its warning in the bar; lot 3 (owner's review of 29 Nov., mock-up): the « Démonstration » pill without a model; none once one is chosen (« Ouvrir un .cof » stays put)
 }
 function renderInputHint() {
   renderModelState();
@@ -6247,7 +6260,8 @@ function paintGroupDialog(pre) {
   const m = M(), ids = Object.keys(m.identities || {}), cur = P.group ? P.group.members : [];
   $("#grpList").innerHTML = ids.map(iid => {
     const ps = presetsOf(iid); if (!ps.length) return "";
-    const chosen = cur.find(p => SI.presetOwner(m, p) === iid) || groupDefaultPreset(iid);
+    /* S2 (r40-barre3): from the selector's ticks, the current character comes with the preset the pill showed (P.pid), not its default */
+    const chosen = cur.find(p => SI.presetOwner(m, p) === iid) || (Array.isArray(pre) && !P.group && iid === P.iid && ps.includes(P.pid) ? P.pid : groupDefaultPreset(iid));
     const g = gateFor(chosen);
     const on = Array.isArray(pre) ? pre.includes(iid) : cur.length ? cur.includes(chosen) : true;   // lot 3: the selector's ticks come pre-ticked
     return `<div class="grow" data-iid="${esc(iid)}"><label class="tog"><input type="checkbox" ${g.block ? "disabled" : (on ? "checked" : "")}> <b>${esc((m.identities[iid] || {}).name || iid)}</b></label>
@@ -7900,10 +7914,10 @@ ISEL = COFITEMSEL.attach($("#itemSel"), { render: renderItemList, onOpen: () => 
 $("#fileOpen").onchange = e => { const f = e.target.files[0]; if (f) loadFile(f); e.target.value = ""; };
 $("#selPreset").onchange = e => { if (locked()) { e.target.value = P.pid; return; } selectPreset(e.target.value); };
 $("#selIdentity").onchange = async e => {
-  if (locked()) { fillSelectors(); return; }
+  if (locked()) { P.keepPid = null; fillSelectors(); return; }
   if (e.target.value === "__group") { fillSelectors(); openGroupDialog(); return; }   // « Groupe… »: the participants are chosen in a dialog
   const wasGroup = !!P.group; leaveGroup();
-  P.iid = e.target.value; const ps = presetsOf(P.iid); fillSelectors(); await selectPreset(ps[0]); if (!wasGroup) await reaskFlags(); else { renderPanel(); refreshExplicitToggle(); } };
+  P.iid = e.target.value; const ps = presetsOf(P.iid), keep = P.keepPid; P.keepPid = null; fillSelectors(); await selectPreset(keep && ps.includes(keep) ? keep : ps[0]); if (!wasGroup) await reaskFlags(); else { renderPanel(); refreshExplicitToggle(); } };   // S2 (r40-barre3): the selector's « back to one » keeps that member's group preset (P.keepPid)
 $("#btnGrpStart").onclick = async () => { const pids = groupPicked(); openDlg(); if (await startGroup(pids)) await reaskFlags(P.group.members.map(speakerName).join(", ")); };
 $("#btnSend").onclick = send;
 $("#inp").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); send(); } });   // N1 (r30): Safari ends an IME conversion with an Enter whose isComposing is false — keyCode 229 marks it
