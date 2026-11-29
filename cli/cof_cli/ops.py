@@ -370,12 +370,21 @@ def merge_dirs(sources: list[Path], dst: Path, notes: list[str] | None = None) -
         for iid, k in in_sources.items():
             np_ = sum(1 for pid in out["presets"] if preset_owner(out, pid) == iid)
             nm_ = sum(1 for vid in mems if variant_owner(out, "memories", vid) == iid)
-            notes.append(f"{(out['identities'][iid].get('name') or iid)!r} is in {k} sources: merged as one character ({np_} preset{'s' if np_ != 1 else ''}, "
+            nm1 = out['identities'][iid].get('name') or iid
+            homs = [i for i, x in out["identities"].items() if i != iid and (x.get("name") or i) == nm1]   # review r36 (m-3): which of the homonyms
+            hs = f" ({iid}; its homonym {', '.join(homs)} stays apart)" if homs else ""
+            notes.append(f"{nm1!r}{hs} is in {k} sources: merged as one character ({np_} preset{'s' if np_ != 1 else ''}, "
                          f"{nm_} memor{'ies' if nm_ != 1 else 'y'})" + join_said.get(iid, ""))
     for a_, b_ in real_split:                             # lot 2 (hard rule 2): never one person with someone else's consent
         nm_ = out["identities"].get(a_, {}).get("name") or a_
-        notes.append(f"two real persons named {nm_!r} with two different consent records: kept as two characters ({a_}, {b_}); "
-                     "to make them one, give both the same consent record, then merge again")
+        ca, cb = out["identities"].get(a_, {}).get("consent"), out["identities"].get(b_, {}).get("consent")
+        if (ca is None) != (cb is None):                  # review r36 (m-3): a record facing none is not « two different records »
+            w, wo = (a_, b_) if ca is not None else (b_, a_)
+            notes.append(f"two real persons named {nm_!r}, one with a consent record ({w}) and one without ({wo}): kept as two characters; "
+                         "to make them one, give both the same consent record, then merge again")
+        else:
+            notes.append(f"two real persons named {nm_!r} with two different consent records: kept as two characters ({a_}, {b_}); "
+                         "to make them one, give both the same consent record, then merge again")
     out["id"] = ulid_like()
     di = out["identities"][out["default_identity"]]
     for k in ("name", "nickname", "summary", "fictional", "public_figure", "morphology"):

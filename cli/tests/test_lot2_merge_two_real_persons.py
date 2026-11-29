@@ -104,3 +104,27 @@ def test_fictional_homonyms_are_unchanged(tmp_path, capsys):
     assert main(["merge", str(a), str(b), "-o", str(out)]) == 0
     m = json.loads((out / "manifest.json").read_text("utf-8"))
     assert len([k for k, i in m["identities"].items() if i.get("name") == "Martien"]) == 1
+
+
+def test_review_r36_notes_name_the_homonym_and_a_missing_record(tmp_path, capsys):
+    """Review r36 (m-3): with three sources (A, B, A) the « merged as one » note says which homonym; a person with no consent record
+    facing one with a record is said as such (kept two), not « two different consent records »."""
+    x, b, x2 = _real(tmp_path, "src-x", CX, PX), _real(tmp_path, "src-b", CB, PB), _real(tmp_path, "src-x2", CX, PX)
+    out = tmp_path / "out"; capsys.readouterr()
+    assert main(["merge", str(x), str(b), str(x2), "-o", str(out)]) == 0
+    text = capsys.readouterr().out
+    assert "'Martien' (martien; its homonym m1-martien stays apart) is in 2 sources: merged as one character" in text, text
+    n = tmp_path / "src-n"; shutil.copytree(EX04, n)
+    m = json.loads((n / "manifest.json").read_text("utf-8")); m["fictional"] = False; m["rights"].pop("consent", None)
+    for a in m.get("assets") or []:
+        f = n / a["path"]
+        if f.is_file():
+            f.write_bytes(f.read_bytes() + b"n"); a["sha256"] = hashlib.sha256(f.read_bytes()).hexdigest(); a["bytes"] = f.stat().st_size
+    (n / "manifest.json").write_text(json.dumps(m, ensure_ascii=False, indent=1), "utf-8")
+    out2 = tmp_path / "out2"; capsys.readouterr()
+    main(["merge", str(n), str(b), "-o", str(out2)])
+    text = capsys.readouterr().out
+    mm = json.loads((out2 / "manifest.json").read_text("utf-8"))
+    assert len([i for i in mm["identities"].values() if i.get("name") == "Martien"]) == 2
+    assert "two real persons named 'Martien', one with a consent record (m1-martien) and one without (martien): kept as two characters" in text, text
+    assert "two different consent records" not in text, text
