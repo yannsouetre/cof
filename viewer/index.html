@@ -52,6 +52,15 @@ header button{padding:4px 9px;font-size:13px;white-space:nowrap}
 .cb-c h1{margin:0;font:700 19px var(--display);letter-spacing:-.01em;white-space:nowrap}
 .cb-c>svg{flex:none;width:30px;height:30px}
 .cb-r{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+/* lot 3 (A1, review of the common bar): nothing in a bar covers, hides or clips anything else. When room lacks, the bar gives way in one order
+   (cbLayout()): the title slides off the middle, then loses its words (its icon stays), then goes; only then the left zone's elastic text
+   shortens (« … »), and last the zones wrap onto more rows, as the published bars did. The zones keep their grid cells (no overlap) */
+.cb>.cb-l{grid-area:1/1}.cb>.cb-c{grid-area:1/2}.cb>.cb-r{grid-area:1/3}
+.cb.cb-t2>.cb-c>:not(svg):not(.pmark){display:none}.cb.cb-t3>.cb-c{display:none}
+.cb.cb-wrap{display:flex;flex-wrap:wrap;align-items:center;row-gap:6px}.cb.cb-wrap>.cb-c{display:none}
+.cb.cb-wrap>.cb-l{flex:1 1 auto;flex-wrap:wrap;row-gap:6px}.cb.cb-wrap>.cb-r{flex:0 1 auto;margin-left:auto;flex-wrap:wrap;justify-content:flex-end;row-gap:6px}
+.cb.cb-measure>.cb-l,.cb.cb-measure>.cb-r{width:max-content;justify-self:start;flex-wrap:nowrap}.cb.cb-measure>.cb-l>*,.cb.cb-measure>.cb-r>*{flex-shrink:0}
+[data-cb-min]{min-width:min(100%,var(--cbmin,0px))}
 .cb-icons{display:grid;grid-template-columns:32px 32px 32px 54px 32px;column-gap:6px;align-items:center;flex:none}
 .cb-ib{display:inline-grid;place-items:center;width:32px;height:30px;padding:0;border-radius:8px;line-height:0;cursor:pointer}
 .cb-ib .ic{font-size:15px;line-height:1}
@@ -60,7 +69,6 @@ header button{padding:4px 9px;font-size:13px;white-space:nowrap}
 .cb-open{display:inline-flex;align-items:center;gap:6px;height:30px;font-weight:600}
 header .cb-l button,header .cb-r>button{height:30px}
 header .cb-lang{border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-@media (max-width:640px){.cb{grid-template-columns:minmax(0,1fr) auto;row-gap:6px;padding:6px 12px}.cb-c{grid-area:1/1;justify-self:start}.cb-r{grid-area:1/2}.cb-l{grid-area:2/1/3/3;flex-wrap:wrap}.cb-c h1{font-size:17px}.cb-icons{grid-template-columns:32px 32px 54px}.cb-home{grid-area:1/1}.cb-theme{grid-area:1/2}.cb-lang{grid-area:1/3}.cb-r>#btnOpen>span[data-i]{display:none}}
 #about{margin-top:28px;font-size:12.5px}
 h1{font:700 1.45rem/1.1 var(--display);margin:0;letter-spacing:-.01em}
 h1 small{font:500 .78rem var(--mono);color:var(--muted);letter-spacing:0;margin-left:8px}
@@ -407,6 +415,32 @@ Object.assign(EN,{"homeTip":"Home: close the file shown","toLight":"Switch to li
 /* lot 3 (A1): the common bar's emoji (the same glyph in the same slot as the builder and the player) and names */
 const CB_SUN='<span class="ic" aria-hidden="true">☀️</span>',CB_MOON='<span class="ic" aria-hidden="true">🌙</span>';
 function barNames(){const h=document.getElementById("btnHome");if(h){h.title=tr("homeTip");h.setAttribute("aria-label",tr("homeTip"))}const t=document.getElementById("appTitle");if(t)t.title="Character Open File 1.2 · "+(document.getElementById("ver")||{}).textContent}
+/* lot 3 (A1, review of the common bar): the one order in which a bar gives way — the same function in the builder, the player and the
+   explorer (tests/shared/bar_test.js, bar_width_test.js). It reads each zone's natural width: Lnat (the left zone whole), Lt (its elastic text
+   — the player's summary — kept to 120 px), Lw (kept to 60 px), R (the right zone), the title with and without its words.
+   One row: the title centred when there is room, else beside the left zone, then its icon alone, then nothing; else the zones wrap. An
+   element marked [data-cb-min] never goes below its width without the elastic text (the player's name, mark and age stay whole) */
+function cbLayoutOne(h){
+  if(!h.getClientRects().length)return;
+  const l=h.querySelector(":scope>.cb-l"),c=h.querySelector(":scope>.cb-c"),r=h.querySelector(":scope>.cb-r");if(!l||!c||!r)return;
+  const mins=[...h.querySelectorAll("[data-cb-min]")];for(const e of mins)e.style.removeProperty("--cbmin");
+  h.classList.remove("cb-t2","cb-t3","cb-wrap");h.style.removeProperty("grid-template-columns");
+  if(getComputedStyle(h).getPropertyValue("--cb-flow").trim()==="1")return;   /* the player's phone layout: the zones flow, as published */
+  const w=e=>e.getBoundingClientRect().width;h.classList.add("cb-measure");
+  const Lnat=w(l),R=w(r),T1=w(c);h.classList.add("cb-t2");const T2=w(c);h.classList.remove("cb-t2");
+  h.classList.add("cb-m-cap");const Lt=w(l);h.classList.remove("cb-m-cap");h.classList.add("cb-m-zero");const Lw=w(l);const m=mins.map(w);h.classList.remove("cb-m-zero","cb-measure");
+  mins.forEach((e,i)=>e.style.setProperty("--cbmin",Math.ceil(m[i])+"px"));
+  const cs=getComputedStyle(h),W=h.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),g=parseFloat(cs.columnGap)||0,fit=(L,T)=>Math.ceil(L)+Math.ceil(R)+T+2*g<=W;
+  const mode=fit(Lt,T1)?"":fit(Lt,T2)?"cb-t2":fit(Lw,0)?"cb-t3":"cb-wrap";if(mode)h.classList.add(mode);
+  if(mode==="cb-wrap")return;
+  const T=mode===""?T1:mode==="cb-t2"?T2:0,half=(W-T)/2-g,room=W-T-Math.ceil(R)-2*g,lc=Math.max(0,Math.min(Math.max(half,Math.ceil(Lnat)),room));
+  h.style.gridTemplateColumns=`${Math.floor(lc)}px ${mode==="cb-t3"?"0px":"auto"} minmax(0,1fr)`;
+}
+function cbLayout(){for(const h of document.querySelectorAll(".cb"))cbLayoutOne(h)}
+{let q=0;const later=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;cbLayout()})};
+  new MutationObserver(rs=>{for(const x of rs){const t=x.target.nodeType===1?x.target:x.target.parentElement;if(!t)continue;if(x.type==="attributes"&&(t.classList.contains("cb")||(x.attributeName==="style"&&t.hasAttribute("data-cb-min"))))continue;if(t.closest(".cb")||[...(x.addedNodes||[])].some(n=>n.nodeType===1&&(n.matches(".cb")||n.querySelector(".cb")))){later();return}}})
+    .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","class","style","src"]});
+  window.addEventListener("resize",later);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(later);later()}
 function applyLang(){document.documentElement.lang=LANG;document.querySelectorAll("[data-i]").forEach(el=>{const v=LANG==="en"?null:(T[LANG]||{})[el.dataset.i];if(!el.dataset.en)el.dataset.en=el.innerHTML;el.innerHTML=v??el.dataset.en});const sl=document.getElementById("selLang");if(sl){sl.innerHTML=Object.keys(T).filter(k=>Object.keys(T[k]).length).map(k=>`<option value="${k}"${k===LANG?" selected":""} title="${LANG_NAMES[k]||k}">${k.toUpperCase()}</option>`).join("");sl.title=tr("langLbl")+" ("+(LANG_NAMES[LANG]||LANG)+")";sl.setAttribute("aria-label",tr("langLbl"))}barNames();window.paintTheme&&window.paintTheme();playerBtn();if(M)render()}
 (function(){const root=document.documentElement;let saved=null;try{saved=localStorage.getItem("cof-theme")}catch(e){}if(EMBED)saved=QS.get("theme");if(saved==="dark"||saved==="light")root.dataset.theme=saved;
   const isDark=()=>root.dataset.theme==="dark"||(!root.dataset.theme&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);
