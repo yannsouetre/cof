@@ -13,7 +13,13 @@
       leaves whole (no media) or keeps its text without its media; an intimate variant unticked alone leaves, the other stays; the file
       stays valid (`cof validate`, with the released command line too when COF_REL_CLI names it). The state in the builder is unchanged.
    6. « Y aller » closes the window and opens the item, builds nothing; coming back, the choices and the open panel are restored and the
-      window says so once; a change of content forgets them.
+      window says so once; since r40 an edit made elsewhere in the character keeps them; a Build-step setting that changes a line's
+      default sends that line back to it, and the window says how many boxes could not be restored.
+   9. (r40, owner's rule « un écran ne change jamais une coche sans le dire ») the choices survive edits made elsewhere: the summary
+      edited → the two unticked memories stay unticked and are not written; one of them deleted → the other stays unticked; a new
+      personal memory → at its line's default (not written), the line « en partie »; « Tout public » switched → the intimate line back
+      to its default, one discreet line with the count; hard rule 1: the intimate line ticked with an adult preset, the only preset then
+      « Mineur » → nothing intimate written.
    7. The six languages hold every new string; 390 px and 1400 px without horizontal overflow, « Confirmer et construire » reachable;
       the window is 840 px wide on a computer.
    8. Nothing unticked: the file written is byte for byte the one the PUBLISHED builder writes — LOT2_BASE_ROOT is an export of `1e6142a`
@@ -159,18 +165,73 @@ print(json.dumps({"mem":mem,"app":{k:v.get("label") for k,v in V("appearance").i
   check(v1.ok && v2.ok, "5. the file is valid (cof validate" + (REL ? ", and the released command line" : "") + ") " + v1.out + " " + v2.out);
   const afterB = await p.evaluate(() => JSON.stringify([Object.keys(S.memories).length, Object.keys(S.elements.appearance.variants).length]));
   check(JSON.parse(afterB)[0] === JSON.parse(before)[0] && JSON.parse(afterB)[1] === JSON.parse(before)[1] && await p.evaluate(() => S._itemOff === null), "5. the file open in the builder is not modified; the per-item choices counted for this write only");
-  /* a change of content forgets the choices */
+  /* r40: an edit made elsewhere keeps the choices (until r39: « a change of content forgets the choices ») */
   await p.evaluate(v => { S.memories[v].label = "Changé"; }, ids.pers[0]);
   check(await openWin(p), "6. the window opens after a change of content"); w = await W(p);
-  check(w.restored.length === 0 && w.panels === 0 && !line(w, "personal").box.ind, "6. content changed: the choices are forgotten");
+  check(w.restored.length === 1 && line(w, "personal").box.ind && /21 gardés sur 23/.test(line(w, "personal").txt) && !(await p.$("#dlg.on [data-wnotrestored]")), "6. content changed elsewhere (r40): the choices are kept, said once, nothing « not restored » " + JSON.stringify([w.restored, line(w, "personal").txt]));
   await click(p, ".dx"); await p.waitForTimeout(200); await p.evaluate(() => { setPurge(false, true); });
   await openWin(p); await click(p, '[data-wline="dangerous"] [data-wq="why"]'); await click(p, ".dx"); await p.waitForTimeout(200);
   await p.evaluate(() => { setPurge(false, false); });   /* the Build step's purges changed: the window's choices are forgotten (psyche_test t5) */
   check(await openWin(p), "6. the window opens after a change of the Build step's purges"); w = await W(p);
-  check(w.restored.length === 0 && line(w, "dangerous").box.on, "6. a Build-step option changed: the window starts from it, nothing restored");
+  { const nr = await p.evaluate(() => [...document.querySelectorAll("#dlg.on [data-wnotrestored]")].map(e => e.textContent));
+    check(line(w, "dangerous").box.on && nr.length === 1 && nr[0] === "1 choix précédent dans cette fenêtre n'a pas pu être repris : sa case est revenue à son réglage par défaut.", "6. a Build-step option changed: the line returns to its new default, and the window says 1 box could not be restored (r40) " + JSON.stringify(nr)); }
   await click(p, ".dx" ); await p.waitForTimeout(200);
   check(await p.evaluate(() => !document.querySelector("#dlg .dbox").classList.contains("wplanbox")), "7. the window's width class leaves with it (other windows unchanged)");
   await p.context().close();
+
+  /* ---------- 9. (r40) the choices survive edits made elsewhere; what cannot be restored is said ---------- */
+  { const q = await newPage(); const I = await setup(q); const P9 = I.pers;
+    const nr = () => q.evaluate(() => [...document.querySelectorAll("#dlg.on [data-wnotrestored]")].map(e => e.textContent));
+    const cancel = async () => { await q.evaluate(() => [...document.querySelectorAll("#dlg.on .dbtns button")].find(b => b.dataset.v === "false").click()); await q.waitForTimeout(250); };
+    await openWin(q); let w = await W(q);
+    if (!line(w, "personal").box.on) await click(q, '[data-wkeep="personal"]');
+    await click(q, '[data-wline="personal"] [data-wq="list"]');
+    for (const v of [P9[0], P9[1]]) await q.evaluate(k => document.querySelector(`#dlg.on [data-wrb="${k}"]`).click(), "memories:" + v);
+    await click(q, '[data-wline="intimate"] [data-wq="list"]'); await q.evaluate(k => document.querySelector(`#dlg.on [data-wrb="${k}"]`).click(), "appearance:" + I.iv);
+    w = await W(q); check(/21 gardés sur 23/.test(line(w, "personal").txt) && line(w, "intimate").box.ind, "9. two personal memories and the intimate variant unticked " + JSON.stringify([line(w, "personal").txt, line(w, "intimate").txt]));
+    await cancel();
+    /* the summary edited, as typed */
+    await q.evaluate(() => { go("identity"); const ta = document.querySelector('textarea[data-i="summary"]'); ta.value = (ta.value || "") + " Elle dessine."; ta.dispatchEvent(new Event("input", { bubbles: true })); ta.dispatchEvent(new Event("change", { bubbles: true })); });
+    check(await q.evaluate(() => /Elle dessine\./.test(JSON.stringify(S.identities))), "9. the summary is edited in the character");
+    await openWin(q); w = await W(q);
+    check(line(w, "personal").box.ind && /21 gardés sur 23/.test(line(w, "personal").txt) && line(w, "intimate").box.ind && w.restored.length === 1 && !(await nr()).length, "9. summary edited: the unticked boxes are still unticked, said once (« repris »), no « not restored » line " + JSON.stringify([line(w, "personal").txt, w.restored]));
+    check((await q.evaluate(() => document.querySelector('#dlg.on [data-witem="personal"] [data-wstate]').textContent)) === "⚠ gardé en partie dans le fichier (21 sur 23)", "9. the line's note says « in part »");
+    let F9 = readCof(await builtCof(q, "r40-summary.cof"));
+    check(!F9.mem[P9[0]] && !F9.mem[P9[1]] && P9.slice(2).every(v => F9.mem[v]) && !F9.app[I.iv] && F9.app[I.nv], "9. the built file: the two unticked memories and the unticked variant are not written, the rest is");
+    /* one unticked memory deleted: the other stays unticked */
+    await q.waitForTimeout(300); await q.evaluate(v => { delete S.memories[v]; for (const k of Object.keys(S.memPresets || {})) if (Array.isArray(S.memPresets[k])) S.memPresets[k] = S.memPresets[k].filter(x => x !== v); }, P9[0]);
+    await openWin(q); w = await W(q);
+    check(line(w, "personal").box.ind && /21 gardés sur 22/.test(line(w, "personal").txt) && !(await nr()).length, "9. one unticked memory deleted: the other stays unticked (21 kept of 22), nothing « not restored » " + line(w, "personal").txt);
+    await cancel();
+    /* a new personal memory: at its line's default, not written */
+    const nv9 = await q.evaluate(() => { go("presets"); memNew("moment"); const v = Object.keys(S.memories).pop(); const m = S.memories[v]; m.label = "Nouveau souvenir personnel"; m.node.gist.fr = "TXT-nouveau."; m.node.visibility = "personal"; m.node.who = [{ identity: "self", shown: true }]; m.node.when = { age: { value: 31 } }; m.age = 31; return v; });
+    { const okw = await openWin(q); const why = okw ? "" : await q.evaluate(() => [(document.querySelector("#dlg.on") || {}).innerText || "no dialog", ($("#buildLog") || {}).textContent || ""].join(" / ")); check(okw, "9. the window opens after a memory is added " + why + " " + errors.slice(-3).join(" | ")); } w = await W(q);
+    check(line(w, "personal").box.ind && /21 gardés sur 23/.test(line(w, "personal").txt), "9. a new personal memory: at the line's default (left out), the line « en partie » " + line(w, "personal").txt);
+    F9 = readCof(await builtCof(q, "r40-new.cof"));
+    check(!F9.mem[nv9] && !F9.mem[P9[1]] && P9.slice(2).every(v => F9.mem[v]), "9. the built file: the new personal memory is not written, nor the unticked one");
+    /* « Tout public » switched: the intimate line returns to its default, said with the count */
+    await q.waitForTimeout(300); await q.evaluate(() => { setPurge(true, purgeFlags().noRisk); });
+    await openWin(q); w = await W(q); const n9 = await nr();
+    check(!line(w, "intimate").box.on && !line(w, "intimate").box.ind && line(w, "personal").box.ind && n9.length === 1 && /^\d+ choix précédents dans cette fenêtre n'ont pas pu être repris : leurs cases sont revenues à leur réglage par défaut\.$/.test(n9[0]), "9. « Tout public »: the intimate line back to its default (unticked), the personal choices kept, one line with the count " + JSON.stringify(n9));
+    check(await q.evaluate(() => ["en", "de", "es", "zh", "ja"].every(l => ["1 choix précédent dans cette fenêtre n'a pas pu être repris : sa case est revenue à son réglage par défaut.", "{n} choix précédents dans cette fenêtre n'ont pas pu être repris : leurs cases sont revenues à leur réglage par défaut."].every(k => I18N[l][k] && I18N[l][k] !== k && (k.includes("{n}") ? I18N[l][k].includes("{n}") : true)))), "9. the « not restored » line in the six languages");
+    await cancel(); await q.context().close(); }
+  /* hard rule 1: a restored « kept » never keeps what the minor strip removes */
+  { const q = await newPage();
+    const I = await q.evaluate(`(async([b64])=>{${R6.H}$("#b_imgfmt").value="keep";$("#b_maxside").value="0";go("presets");P.default.label="Base";await presetAgeChoose("default","adult");
+      const x1=mem("moment","La nuit au port",26,{explicit:"intimate"},false,true);const x2=mem("moment","Le bain de minuit",27,{explicit:"intimate"},0,true);mem("moment","Le marché",30);renderPresets();setPurge(true,purgeFlags().noRisk);return {x1,x2}})(${JSON.stringify([PNG])})`);
+    await openWin(q); let w = await W(q);
+    if (line(w, "intimate").box && (!line(w, "intimate").box.on || line(w, "intimate").box.ind)) { await click(q, '[data-wkeep="intimate"]'); if (!(await W(q)).lines.find(l => l.k === "intimate").box.on) await click(q, '[data-wkeep="intimate"]'); }
+    check(!line(w, "intimate").box.on, "9. hard rule 1: « Tout public » set, the intimate line starts unticked; the author ticks it");
+    w = await W(q); check(line(w, "intimate").box && line(w, "intimate").box.on && !line(w, "intimate").box.ind, "9. hard rule 1: the intimate line ticked with an adult preset " + JSON.stringify(w.lines.map(l => [l.k, l.box])));
+    await q.evaluate(() => [...document.querySelectorAll("#dlg.on .dbtns button")].find(b => b.dataset.v === "false").click()); await q.waitForTimeout(250);
+    const cls = await q.evaluate(async () => { const P = S.presets.default; ageTouched("default"); P.age_override = 16; delete P._ageless; P._ageBasis = "declared"; renderPresets(); return presetAgeState("default").cls; });
+    check(cls === "minor", "9. hard rule 1: the only preset is now « Mineur » (" + cls + ")");
+    q.dialogs = []; q.on("dialog", d => q.dialogs.push(d.message()));
+    check(await openWin(q), "9. hard rule 1: the window opens " + JSON.stringify(q.dialogs)); w = await W(q);
+    check(!w.lines.some(l => l.k === "intimate") && w.lines.some(l => l.k === "minoronly" && l.f === "1"), "9. hard rule 1: the intimate line gives way to the « Non écrit » line, whatever was restored " + JSON.stringify(w.lines.map(l => l.k)));
+    const F = readCof(await builtCof(q, "r40-minor.cof"));
+    check(!F.mem[I.x1] && !F.mem[I.x2] && Object.values(F.mem).every(m => !m.nudity && !m.explicit) && Object.keys(F.mem).length === 1, "9. hard rule 1: nothing intimate, nude or explicit is written " + JSON.stringify([Object.keys(F.app), Object.keys(F.mem)]));
+    await q.context().close(); }
 
   /* ---------- 7. sizes and languages ---------- */
   for (const [vw, vh] of [[1400, 900], [390, 844]]) {

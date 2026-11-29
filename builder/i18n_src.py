@@ -1981,6 +1981,9 @@ ECARTS = {
 "Avec vos choix, rien de ce qui relève d'un choix n'est gardé.": ("With your choices, nothing that is a matter of choice is kept.","Mit Ihrer Auswahl wird nichts behalten, was zur Wahl steht.","Con sus elecciones, no se guarda nada de lo que es una elección.","按您的选择，可选择的内容均不保留。","あなたの選択では、選択の問題であるものは何も残しません。"),
 "Avec vos choix — {g}.": ("With your choices — {g}.","Mit Ihrer Auswahl — {g}.","Con sus elecciones — {g}.","按您的选择——{g}。","あなたの選択 — {g}。"),
 "gardé en partie dans le fichier ({k} sur {n})": ("kept in part in the file ({k} of {n})","teilweise in der Datei behalten ({k} von {n})","conservado en parte en el archivo ({k} de {n})","部分保留在文件中（{n} 项中的 {k} 项）","一部をファイルに残します（{n} 件中 {k} 件）"),
+# r40 (owner, 29 Nov.): the window's choices survive edits elsewhere; what could not be restored is said, with a count
+"1 choix précédent dans cette fenêtre n'a pas pu être repris : sa case est revenue à son réglage par défaut.": ("1 earlier choice in this window could not be restored: its box is back to its default setting.","1 frühere Auswahl in diesem Fenster konnte nicht übernommen werden: Ihr Kästchen steht wieder auf der Standardeinstellung.","1 elección anterior en esta ventana no se ha podido recuperar: su casilla ha vuelto a su ajuste por defecto.","此窗口中的 1 项先前选择无法恢复：其勾选框已恢复为默认设置。","このウィンドウでの以前の選択 1 件を復元できませんでした：そのチェックは既定の設定に戻りました。"),
+"{n} choix précédents dans cette fenêtre n'ont pas pu être repris : leurs cases sont revenues à leur réglage par défaut.": ("{n} earlier choices in this window could not be restored: their boxes are back to their default setting.","{n} frühere Auswahlen in diesem Fenster konnten nicht übernommen werden: Ihre Kästchen stehen wieder auf der Standardeinstellung.","{n} elecciones anteriores en esta ventana no se han podido recuperar: sus casillas han vuelto a su ajuste por defecto.","此窗口中的 {n} 项先前选择无法恢复：其勾选框已恢复为默认设置。","このウィンドウでの以前の選択 {n} 件を復元できませんでした：それらのチェックは既定の設定に戻りました。"),
 }
 
 
