@@ -16,8 +16,11 @@
       window says so once; a change of content forgets them.
    7. The six languages hold every new string; 390 px and 1400 px without horizontal overflow, « Confirmer et construire » reachable;
       the window is 840 px wide on a computer.
-   8. Nothing unticked: the file written is byte for byte the one the builder wrote before this change (a second builder root, given as
-      LOT2_BASE_ROOT, e.g. an export of the commit before; skipped when absent).
+   8. Nothing unticked: the file written is byte for byte the one the PUBLISHED builder writes — LOT2_BASE_ROOT is an export of `1e6142a`
+      (the published 1.2.3.1, `git archive 1e6142a`; skipped when absent): the owner's standing rule compares with what is published.
+      Two differences are intended and named (earlier lot 2 commits, reviewed in r35): `metadata.dc:creator` written `[""]` by 1e6142a
+      is no longer written (audit n° 25), and in a file of several characters each identity carries its own `tags` (audit n° 7). Any
+      other difference fails. (Against `7df01cf`, the commit before the window, only build times differ.)
    Usage: node tests/builder/lot2_window_test.js [repo-root] [work-dir]. Exit code 1 on any failure. */
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os"), { execFileSync, spawnSync } = require("child_process");
 const { chromium } = require("playwright");
@@ -193,7 +196,12 @@ print(json.dumps({"mem":mem,"app":{k:v.get("label") for k,v in V("appearance").i
     for (const base of [B, BB]) { const r = await newPage(base); await setup(r); await r.evaluate(() => { S.id = "01JDTEST0000000000000000AA"; }); await openWin(r);
       const g = await builtCof(r, base === B ? "same-new.cof" : "same-base.cof"); sums.push(readCof(g)); await r.context().close(); }
     const norm = m => Object.fromEntries(Object.entries(m.members).filter(([n]) => n !== "manifest.json"));
-    check(JSON.stringify(norm(sums[0])) === JSON.stringify(norm(sums[1])) && JSON.stringify(sums[0].man) === JSON.stringify(sums[1].man), "8. nothing unticked (the scenario): every member identical, byte for byte, to the builder before this change (the manifest without its id and build times)");
+    /* the two intended differences with 1e6142a, and nothing else (review r36, S-2) */
+    const intended = (nw, bs) => { const a = JSON.parse(JSON.stringify(nw)), b = JSON.parse(JSON.stringify(bs));
+      if (b.metadata && JSON.stringify(b.metadata["dc:creator"]) === '[""]' && !(a.metadata && "dc:creator" in a.metadata)) delete b.metadata["dc:creator"];
+      if (Object.keys(a.identities || {}).length > 1) for (const I of [...Object.values(a.identities || {}), ...Object.values(b.identities || {})]) if (I && typeof I === "object") delete I.tags;
+      return JSON.stringify(a) === JSON.stringify(b); };
+    check(JSON.stringify(norm(sums[0])) === JSON.stringify(norm(sums[1])) && intended(sums[0].man, sums[1].man), "8. nothing unticked (the scenario): every member identical, byte for byte, to the published builder (1e6142a); the manifest too, but for its id, build times and the two named differences");
     /* the examples: opened, built with the window confirmed as it opens — byte for byte as before */
     for (const ex of ["03-clara-photos", "04-martien", "06-homme-medieval", "10-clara-mercier", "11-duo-clara-martien"]) {
       const d = path.join(WORK, "ex-" + ex); fs.rmSync(d, { recursive: true, force: true }); fs.cpSync(path.join(ROOT, "spec/examples", ex), d, { recursive: true });
@@ -204,7 +212,7 @@ print(json.dumps({"mem":mem,"app":{k:v.get("label") for k,v in V("appearance").i
         await r.evaluate(() => { S._backstageOk = new Set(backstage().map(([c, v]) => c + ":" + v)); }).catch(() => {});
         if (!(await openWin(r))) { got.push(null); await r.context().close(); continue; }
         const g = await builtCof(r, ex + (base === B ? "-new" : "-base") + ".cof"); got.push(readCof(g)); await r.context().close(); }
-      check(got[0] && got[1] && JSON.stringify(norm(got[0])) === JSON.stringify(norm(got[1])) && JSON.stringify(got[0].man) === JSON.stringify(got[1].man), "8. example " + ex + ": built byte for byte as before (the manifest without its id and build times)");
+      check(got[0] && got[1] && JSON.stringify(norm(got[0])) === JSON.stringify(norm(got[1])) && intended(got[0].man, got[1].man), "8. example " + ex + ": built byte for byte as by the published builder (1e6142a), but for id, build times and the two named differences");
     }
   } else console.log("skip 8. (LOT2_BASE_ROOT not given)");
 
