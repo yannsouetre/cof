@@ -108,10 +108,14 @@ const models = c => c.calls.filter(x => /models/.test(x)).length;
         return { lt: Math.round(r(pl).top - r(ml).top), ft: Math.round(r(ps).top - r(ms).top), stacked: r(ml).top > r(pl).bottom - 1, cutBelow: r(cut).top >= Math.max(r(ps).bottom, r(ms).bottom) - 1, cut: !cut.hidden, count: !!cnt && !cnt.hidden && getComputedStyle(cnt).display !== "none" }; });
       check((g.stacked || (g.lt === 0 && g.ft === 0)) && g.cut && g.cutBelow && !g.count, `H10 builder at ${w} px: ${g.stacked ? "the two fields stacked" : "labels and fields on one line"}; the cut notice under them; no « Suggestions » line ` + JSON.stringify(g)); }
     await p.setViewportSize({ width: 1440, height: 900 });
-    /* lot 14 H17: the version line, last of the panel — the shared constant of tools/shared/cofai.js */
-    { const src = fs.readFileSync(path.join(ROOT, "tools", "shared", "cofai.js"), "utf8"); const pb = (src.match(/pageBuild: "([^"]+)"/) || [])[1], vv = (src.match(/const COFAI = \{ version: "([^"]+)"/) || [])[1]; global.__VER = "Version : outils " + vv + " · page " + pb;
-      const v = await p.evaluate(() => { const e = document.querySelector("#dlg [data-aiversion]"); const all = [...document.querySelectorAll("#dlg .aiset > *")]; return { txt: e && e.textContent, last: all[all.length - 1] === e, tag: COFAI.buildTag }; });
-      check(pb === "r39-barre" && v.txt === global.__VER && v.txt === "Version : " + v.tag && v.last, "H17 builder: « " + v.txt + " », the last line of ⚙ Paramétrage, from the shared constant (COFAI.buildTag)"); }
+    /* lot 14 H17, then lot 3 on 1.2.3.2 (coordinator, 29 Nov.): ONE version line in ⚙ Paramétrage, at the foot of the dialog (#aiVer, the
+       common bar's place) — format, tools, builder and the page build of tools/shared/cofai.js, « outils {v} » said once; no second line */
+    { const src = fs.readFileSync(path.join(ROOT, "tools", "shared", "cofai.js"), "utf8"); const pb = (src.match(/pageBuild: "([^"]+)"/) || [])[1], vv = (src.match(/const COFAI = \{ version: "([^"]+)"/) || [])[1]; global.__VER = "COF Builder · format 1.2 · outils " + vv + " · builder 0.15.0 · page " + pb; global.__PVER = "Version : outils " + vv + " · page " + pb;
+      const v = await p.evaluate(vv => { const e = document.querySelector("#dlg #aiVer"); const body = e && (e.closest(".dbody") || e.parentElement);
+        const withVer = [...document.querySelectorAll("#dlg *")].filter(x => [...x.childNodes].some(n => n.nodeType === 3 && n.data.includes(vv)) && x.offsetParent !== null);
+        return { txt: e && e.textContent, n: withVer.length, old: !!document.querySelector("#dlg [data-aiversion]"), last: !!body && [...body.children].filter(x => x.offsetParent !== null).pop() === e,
+          tr: Object.keys(I18N).filter(l => l !== "fr" && !(I18N[l] || {})["· page {r}"]) }; }, vv);
+      check(pb === "r39-barre" && v.txt === global.__VER && v.n === 1 && !v.old && v.last && !v.tr.length, "H17 / lot 3 builder: one version line, the last of ⚙ Paramétrage — « " + v.txt + " » (" + v.n + " line(s) with " + vv + (v.old ? ", the old « Version : … » line still there" : "") + (v.tr.length ? ", « · page {r} » untranslated in " + v.tr : "") + ")"); }
     await p.fill("#dlg [data-ai=key]", "sk-openai-setting"); await p.press("#dlg [data-ai=key]", "Tab"); await p.waitForTimeout(300);
     await p.evaluate(() => { const o = document.querySelector("#dlg [data-aimodeledit]"); if (o) o.click(); }); await p.waitForTimeout(80);
     await p.click("#dlg [data-aitest]"); await p.waitForFunction(() => document.querySelector("#dlg [data-aitestout]")?.dataset.ok === "0", null, { timeout: 8000 });
@@ -187,7 +191,7 @@ const models = c => c.calls.filter(x => /models/.test(x)).length;
     check(/✗ Clé refusée par Google Gemini/.test(await ks("set")), "player: a refused key → « ✗ Clé refusée par Google Gemini »");
     await p.click("#provChips [data-p=openai]"); await p.fill("#setKey", O_OK); await p.press("#setKey", "Tab"); await waitKs("set", /Clé reconnue/);
     check(/OpenAI ChatGPT — 2 modèles/.test(await ks("set")), "player: an OpenAI-shaped list → ✓");
-    { const pv = await p.evaluate(() => [document.getElementById("setVersion")?.textContent, COFAI.buildTag]); check(pv[0] === global.__VER && pv[0] === "Version : " + pv[1], "H17 player: the same « " + pv[0] + " » as the builder (the shared constant)"); }
+    { const pv = await p.evaluate(() => [document.getElementById("setVersion")?.textContent, COFAI.buildTag]); check(pv[0] === global.__PVER && pv[0] === "Version : " + pv[1], "H17 player: « " + pv[0] + " », the same tools and page as the builder's line (the shared constant)"); }
     check(await p.evaluate(() => { const c = document.getElementById("setModelCount"); return !c || c.hidden; }), "H10 player: no « Suggestions : la liste des modèles du fournisseur » line next to the drop-down");
     { const o = await p.evaluate(() => [...document.querySelectorAll("#setModelSel option")].map(x => x.value + (x.selected ? "*" : "")));
       check(o.join() === "gpt-6-luna*,__other" && !(await p.isVisible("#setModel")), "lot 11 (A7) player: a drop-down of the text models (no gpt-image), « Autre nom… » last: " + o.join(" | "));

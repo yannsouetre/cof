@@ -892,6 +892,8 @@ W2 = {
 "Passer en sombre": ("Switch to dark","Zu Dunkel wechseln","Cambiar a oscuro","切换到深色","ダークに切り替え"),
 "Paramétrage : fournisseur, modèle, clé d'API": ("Settings: provider, model, API key","Einstellungen: Anbieter, Modell, API-Schlüssel","Ajustes: proveedor, modelo, clave de API","设置：提供方、模型、API 密钥","設定：プロバイダー、モデル、API キー"),
 "⚙ Paramétrage": ("⚙ Settings","⚙ Einstellungen","⚙ Ajustes","⚙ 设置","⚙ 設定"),
+# ---- lot 3 on 1.2.3.2 (coordinator, 29 Nov.): the page build ends the one version line at the foot of ⚙ Paramétrage
+"· page {r}": ("· page {r}","· Seite {r}","· página {r}","· 页面 {r}","· ページ {r}"),
 # ---- PNG / SOUL.md confirmations: the command names in a folded « Détails techniques » line (Yann, 13 Nov. 18:11)
 "laissés de côté": ("left out","weggelassen","dejados de lado","不包含","含めません"),
 "laissés de côté (une ligne dit qu'il y a des choses qu'elle ne dit pas)": ("left out (a line says there are things she does not tell)","weggelassen (eine Zeile sagt, dass es Dinge gibt, die sie nicht erzählt)","dejados de lado (una línea dice que hay cosas que no cuenta)","不包含（会有一行说明她有些事不会说）","含めません（話さないことがある、と 1 行で示します）"),
