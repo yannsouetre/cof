@@ -39,7 +39,7 @@ for (const [f, s] of [["builder/index.html", B], ["player/index.html", P]]) {
   check(all(s, /return \{ version: "([^"]+)", WEIGHTS/g).every(x => x === V), `${f}: COFSELECT.version ${V}`);
 }
 check((/return \{ version: "([^"]+)", WEIGHTS/.exec(read("tools/shared/cofselect.js")) || [])[1] === V, "tools/shared/cofselect.js: COFSELECT.version " + V);
-check(/^r\d+$/.test(build || ""), `the page revision « ${build} »`);
+check(/^r\d+(-[a-z]+)?$/.test(build || ""), `the page revision « ${build} » (r + a number, with a lowercase suffix for a page set that is not a release: « r38-barre », lot 3 on 1.2.3.2)`);
 { const h = (/const VER_LINE="([^"]+)",VER_TIP="([^"]+)";/.exec(B) || []);   // lot 3 (A1): the version line left the header's title for the foot of « ⚙ Paramétrage »
   check(h[1] === `· format 1.2 · outils ${V} · builder 0.15.0` && h[2].includes(`Outils : COF ${V}.`) && /<h1>COF Builder<\/h1>/.test(B), `builder version line (foot of ⚙ Paramétrage) « COF Builder ${h[1]} », the header's title « COF Builder »`);
   const tr = all(B, /"· format 1\.2 · outils [^"]+":"([^"]+)"/g);
