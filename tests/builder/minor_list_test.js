@@ -167,7 +167,7 @@ const WRITERS = ["cof", "part:young", "part:both"];
   }
 
   /* ======================= B: what no written preset lists (merge of the rights audit, 2.a) ======================= */
-  /* « Case cochée = gardé dans le fichier » stays true for an element left out of a minor preset's list; when NO written preset lists it
+  /* « case cochée = gardé » (the frame's title since r40; the sentence's opening until r39) stays true for an element left out of a minor preset's list; when NO written preset lists it
      (every preset « Mineur », or the minor preset exported alone) the window says where it is — backstage, in no preset — and the line
      follows the boxes (unticked « intimate »: the explicit memory without media leaves the file, the line goes). */
   if (want("B")) {
@@ -180,7 +180,7 @@ const WRITERS = ["cof", "part:young", "part:both"];
       if (combo) await setBoxes(p, combo);
       const l = await bsLine(p); const mm = BS.exec(l);
       check(wantN ? (mm && mm[1] === String(wantN)) : !l, `B ${lbl}: ${wantN ? "the window says " + wantN + " element backstage" : "no backstage line"} — « ${l} »`);
-      const d2 = await dlgOpen(p); check(/Case cochée = gardé dans le fichier\./.test(d2.b.replace(/\s+/g, " ")), `B ${lbl}: the sentence about the boxes is still there`);
+      const d2 = await dlgOpen(p); { const b2 = d2.b.replace(/\s+/g, " "); check(/Sensible : à vous de choisir — case cochée = gardé/.test(b2) && /(Par défaut|Avec vos choix)[ ,—]/.test(b2) && !/Case cochée = gardé dans le fichier\./.test(b2), `B ${lbl}: the sentence about the boxes is still there (r40: under the title « … case cochée = gardé », without saying it twice)`); }
       return p;
     };
     /* corrections after the merge (item 7, hard rule 1): when no written preset is « Adulte », the intimate memory is not written at

@@ -480,3 +480,16 @@ counts a derived variant; the images line counts written elements only; the Chec
 « Adulte | Mineur » control's two segments are symmetric, the selected one in the player's calmer green (dark and light; Presets step
 and Mode simple), readable.
 L: the new strings in five languages.
+
+## The graph preview and hard rule 1 (lot 2, « aperçu d'un preset mineur »)
+
+```
+PREVIEW_BASE_ROOT=<an export of c12598b> node tests/builder/preview_minor_test.js [repo-root] [work-dir]
+```
+
+`file://`, http(s) blocked; placeholder texts only. A: every preset « Mineur » or without age — each previewed in both modes (graph,
+psyche): the payload posted to the frame holds none of the marked memory, node and variant, none of their files, no link to them,
+the same elements as the file « Construire » writes; the frame shows none of them, also after switching preset in its picker; one
+footer line with the count, naming nothing. C: nothing left out → no line; the line in the six languages. B: an « Adulte » preset
+written (mixed state, examples 03 and 10): the payload is the one the pages of `c12598b` post, no line (skipped without
+PREVIEW_BASE_ROOT). `PREVIEW_ONLY=A,B,C` runs some sections; `PREVIEW_SHOTS=<dir>` writes the two pictures.
