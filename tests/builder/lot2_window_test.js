@@ -199,7 +199,15 @@ print(json.dumps({"mem":mem,"app":{k:v.get("label") for k,v in V("appearance").i
     /* the two intended differences with 1e6142a, and nothing else (review r36, S-2) */
     const intended = (nw, bs) => { const a = JSON.parse(JSON.stringify(nw)), b = JSON.parse(JSON.stringify(bs));
       if (b.metadata && JSON.stringify(b.metadata["dc:creator"]) === '[""]' && !(a.metadata && "dc:creator" in a.metadata)) delete b.metadata["dc:creator"];
-      if (Object.keys(a.identities || {}).length > 1) for (const I of [...Object.values(a.identities || {}), ...Object.values(b.identities || {})]) if (I && typeof I === "object") delete I.tags;
+      if (Object.keys(a.identities || {}).length > 1) {
+        /* review r37 (S-a): the per-character tags tolerated only as the builder writes them — each character's flags and manual tags a part of
+           the file's, and together exactly the file's (the rule of audit n° 7); the base carries none */
+        const root = a.tags || {}, set = x => new Set((x || []).filter(v => v !== "none")), eq = (x, y) => x.size === y.size && [...x].every(v => y.has(v));
+        const ids = Object.values(a.identities || {}).filter(I => I && typeof I === "object"), uc = new Set(), um = new Set();
+        for (const I of ids) { const tc = set((I.tags || {}).content), tm = set((I.tags || {}).manual); if (![...tc].every(v => set(root.content).has(v)) || ![...tm].every(v => set(root.manual).has(v))) return false; tc.forEach(v => uc.add(v)); tm.forEach(v => um.add(v)); }
+        if (!eq(uc, set(root.content)) || !eq(um, set(root.manual))) return false;
+        if (Object.values(b.identities || {}).some(I => I && I.tags)) return false;
+        for (const I of [...ids, ...Object.values(b.identities || {})]) if (I && typeof I === "object") delete I.tags; }
       return JSON.stringify(a) === JSON.stringify(b); };
     check(JSON.stringify(norm(sums[0])) === JSON.stringify(norm(sums[1])) && intended(sums[0].man, sums[1].man), "8. nothing unticked (the scenario): every member identical, byte for byte, to the published builder (1e6142a); the manifest too, but for its id, build times and the two named differences");
     /* the examples: opened, built with the window confirmed as it opens — byte for byte as before */
