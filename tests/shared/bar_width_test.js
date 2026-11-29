@@ -5,7 +5,8 @@
    1024, 1240 and 1400 px, in French and German, empty and with the example (the player also with the two-character example, the builder
    with it in Mode avancé):
    - no two visible items of the bar overlap; none sticks out of the bar; no horizontal scroll;
-   - the player: the name whole, the licence / origin mark whole and on one line;
+   - the player: the name whole in the selector's pill, or shortened there with the whole name in its tooltip and accessible name (owner's
+     review of 29 Nov.: the left zone shrinks, the title stays at the centre); the licence mark whole and on one line under the bar (#charMark);
    - at 1400 px with ordinary content: one row, at most 56 px.
    A long-content file (a 60-character name, a 300-character summary, a licensed character, German; built from the two-character sample)
    at 390, 1024 and 1400 px: the bar no taller than the published player's with the same file (measured once on 1e6142a, below), the mark
@@ -67,12 +68,12 @@ with zipfile.ZipFile(out, "w") as o:
     const R = els.map(e => e.getBoundingClientRect()), name = e => e.id || e.className.split(" ")[0] || e.tagName, ov = [];
     for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) { const a = R[i], b = R[j]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) ov.push(name(els[i]) + " × " + name(els[j])); }
     const out = els.filter((e, i) => R[i].left < hr.left - 1 || R[i].right > hr.right + 1 || R[i].bottom > hr.bottom + 1 || R[i].top < hr.top - 1).map(name);
-    const cut = e => !!e && vis(e) && e.scrollWidth > e.clientWidth + 1, sub = document.getElementById("charSub");
-    const whole = e => !e || !vis(e) || (!cut(e) && e.getBoundingClientRect().right <= sub.getBoundingClientRect().right + 1 && e.getBoundingClientRect().right <= hr.right);
-    const oneLine = e => !e || !vis(e) || e.getBoundingClientRect().height <= parseFloat(getComputedStyle(e).fontSize) * 1.9;
-    const mk = h.querySelector("#charSub .cs-mark"), og = h.querySelector("#charSub .cs-orig"), nm = h.querySelector("#charName");
+    const cut = e => !!e && vis(e) && e.scrollWidth > e.clientWidth + 1;
+    const whole = e => !e || !vis(e) || (!cut(e) && e.getBoundingClientRect().right <= document.documentElement.clientWidth + 1);
+    const oneLine = e => { if (!e || !vis(e)) return true; const c = getComputedStyle(e), lh = parseFloat(c.lineHeight) || parseFloat(c.fontSize) * 1.4; return e.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom) <= lh * 1.5; };
+    const mk = document.querySelector("#charMark:not([hidden])"), og = null, nm = h.querySelector("#charName"), pill = h.querySelector("#itemPill");
     return { ov, out, h: Math.round(hr.height), sw: document.documentElement.scrollWidth > document.documentElement.clientWidth, rows: new Set(R.map(r => Math.round((r.top + r.bottom) / 2 / 20))).size,
-      mode: [...h.classList].filter(c => /^cb-(t2|t3|wrap)$/.test(c)).join("") || "title", name: nm ? !cut(nm) : true, mark: whole(mk) && oneLine(mk), orig: whole(og) && oneLine(og), hasMark: !!(mk && vis(mk)) };
+      mode: [...h.classList].filter(c => /^cb-(t2|t3|wrap|rc)$/.test(c)).join(" ") || "title", name: nm ? !cut(nm) || (pill.title.startsWith(nm.textContent) && pill.textContent.includes(nm.textContent)) : true, mark: whole(mk) && oneLine(mk), orig: whole(og) && oneLine(og), hasMark: !!(mk && vis(mk)) };
   });
   const CASES = [["player", null], ["player", CLARA], ["player", DUO], ["explorer", null], ["explorer", CLARA], ["cai", null], ["cai", CLARA], ["builder", null], ["builder", DUO], ["home", null]];
   for (const [tool, file] of CASES) for (const lang of ["fr", "de"]) {
@@ -81,7 +82,7 @@ with zipfile.ZipFile(out, "w") as o:
       await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(250);
       const b = await bar(p);
       check(!b.ov.length && !b.out.length && !b.sw, `${what}, ${w} px: no overlap, nothing out of the bar, no horizontal scroll (${b.mode}, ${b.h} px)` + (b.ov.length || b.out.length ? " " + JSON.stringify([b.ov, b.out]) : ""));
-      if (tool === "player" && file) check(b.name && b.mark && b.orig, `${what}, ${w} px: the name whole, the licence / origin mark whole and on one line ` + JSON.stringify({ name: b.name, mark: b.mark, orig: b.orig }));
+      if (tool === "player" && file) check(b.name && b.mark, `${what}, ${w} px: the name whole (or shortened in the pill, whole in its tooltip and accessible name), the licence mark whole and on one line ` + JSON.stringify({ name: b.name, mark: b.mark }));
       if (w === 1400 && tool !== "home") check(b.h <= 56 && b.rows === 1, `${what}, 1400 px: one row, ${b.h} px (≤ 56)`);
     }
     await ctx.close();
@@ -89,9 +90,9 @@ with zipfile.ZipFile(out, "w") as o:
   // long content: no taller than the published bar, the mark whole (on one line from 1024 px)
   for (const w of [390, 1024, 1400]) {
     const { ctx, p } = await open("player", "de", LONG, w); const b = await bar(p);
-    check(b.h <= PUBLISHED_LONG[w] && b.hasMark && (w === 390 || b.mark), `long content, ${w} px: ${b.h} px high (published: ${PUBLISHED_LONG[w]}), the licence mark whole${w > 390 ? " on one line" : ""}, no overlap ` + JSON.stringify(b));
+    check(b.h <= PUBLISHED_LONG[w] && b.hasMark && b.name && (w === 390 || b.mark), `long content, ${w} px: ${b.h} px high (published: ${PUBLISHED_LONG[w]}), the licence mark whole under the bar${w > 390 ? " on one line" : ""}, the name whole in the pill's tooltip, no overlap ` + JSON.stringify(b));
     check(!b.ov.length && !b.out.length && !b.sw, `long content, ${w} px: no overlap, nothing out of the bar`);
-    if (w === 390) { const m = await p.evaluate(() => { const e = document.querySelector("#charSub .cs-mark"); return e.scrollWidth <= e.clientWidth + 1; }); check(m, "long content, 390 px: the mark is not cut (it wraps, as published)"); }
+    if (w === 390) { const m = await p.evaluate(() => { const e = document.querySelector("#charMark"); return !e.hidden && e.scrollWidth <= e.clientWidth + 1; }); check(m, "long content, 390 px: the mark is not cut (it wraps, as published)"); }
     await ctx.close();
   }
   // the explorer: 🏠 Accueil closes the file — « Ouvrir dans le player » goes and cannot send it; an example brings it back

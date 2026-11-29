@@ -4,7 +4,7 @@
 One self-contained page: the template gets
   /*@fonts@*/                       the @font-face line of builder/index.html (COF Display, COF Sans, COF Mono, embedded)
   /*@shared:NAME@*/                 the builder's /* <shared:NAME> */ blocks (zip, selfdesc) — edit them in the builder only
-  /*@inline:PATH@*/                 a file of the repository as is (tools/shared/cofai.js, tools/shared/cofselect.js,
+  /*@inline:PATH@*/                 a file of the repository as is (tools/shared/cofai.js, tools/shared/cofselect.js, tools/shared/cofitemsel.js,
                                     tools/player/player.js)
   /*@kit-portraits@*/               twelve kit WebP portraits (the stand-in picture of a character without one, ED-15)
 Run:  python3 tools/player/gen.py            (writes player/index.html)
@@ -15,7 +15,7 @@ import pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TEMPLATE = ROOT / "tools/player/template.html"
 OUT = ROOT / "player/index.html"
-INLINE_OK = ("tools/shared/cofai.js", "tools/shared/cofselect.js", "tools/shared/cofdraft.js", "tools/player/player.js")   # cofdraft: COFDRAFT.sexualHits, the hard-rule keyword pass (review 2 of lot 1, T-1)
+INLINE_OK = ("tools/shared/cofai.js", "tools/shared/cofselect.js", "tools/shared/cofdraft.js", "tools/shared/cofitemsel.js", "tools/player/player.js")   # cofitemsel: the common bar's item selector (lot 3)   # cofdraft: COFDRAFT.sexualHits, the hard-rule keyword pass (review 2 of lot 1, T-1)
 
 
 # the kit portraits the player shows when a character has no picture of its own (ED-15): one per morphology (and, for humans,

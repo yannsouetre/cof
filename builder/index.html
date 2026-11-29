@@ -33,9 +33,10 @@ header{border-bottom:1px solid var(--line);background:var(--panel);position:stic
 .cb-c h1,.cb-c .cb-h{margin:0;font:700 19px var(--display);letter-spacing:-.01em;white-space:nowrap}
 .cb-c>svg{flex:none;width:30px;height:30px}
 .cb-r{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
-/* lot 3 (A1, review of the common bar): nothing in a bar covers, hides or clips anything else. When room lacks, the bar gives way in one order
-   (cbLayout()): the title slides off the middle, then loses its words (its icon stays), then goes; only then the left zone's elastic text
-   shortens (« … »), and last the zones wrap onto more rows, as the published bars did. The zones keep their grid cells (no overlap) */
+/* lot 3 (A1, review of the common bar; owner's review of 29 Nov.): nothing in a bar covers, hides or clips anything else, and the title stays at
+   the true centre. When room lacks, the bar gives way in one order (cbLayout()): the left zone's elastic text shortens (« … »), the right
+   zone's [data-cb-word] buttons lose their word, the title loses its words (its icon stays, centred), then goes; last the zones wrap onto
+   more rows, as the published bars did. The zones keep their grid cells (no overlap) */
 .cb>.cb-l{grid-area:1/1}.cb>.cb-c{grid-area:1/2}.cb>.cb-r{grid-area:1/3}
 .cb.cb-t2>.cb-c>:not(svg):not(.pmark){display:none}.cb.cb-t3>.cb-c{display:none}
 .cb.cb-wrap{display:flex;flex-wrap:wrap;align-items:center;row-gap:6px}.cb.cb-wrap>.cb-c{display:none}
@@ -48,7 +49,7 @@ header{border-bottom:1px solid var(--line);background:var(--panel);position:stic
 .cb-ib .ic{font-size:15px;line-height:1}
 .cb-guide{grid-area:1/1}.cb-home{grid-area:1/2}.cb-theme{grid-area:1/3}.cb-lang{grid-area:1/4}.cb-set{grid-area:1/5}
 .cb-lang{width:54px;height:30px;padding:0 4px 0 10px;border-radius:999px;font:600 12px var(--mono);letter-spacing:.04em;cursor:pointer}
-.cb-l>*{flex:0 1 auto;min-width:0}.cb-l .badge{overflow:hidden;text-overflow:ellipsis}.cb-l #hdrName{flex-shrink:4}.cb-l .charbar{display:inline-flex}.cb-l .charbar select{min-width:0;max-width:180px}
+.cb-l>*{flex:0 1 auto;min-width:0}.cb-l .badge{overflow:hidden;text-overflow:ellipsis}.cb-l #hdrName{flex-shrink:4}.cb-m-cap #hdrName{max-width:120px}.cb-m-zero #hdrName{max-width:60px}.cb-l .charbar{display:inline-flex}.cb-l .charbar select{min-width:0;max-width:180px}
 .cb-r .btn.small{white-space:nowrap;flex:none}
 .aiver{margin:14px 0 0;padding-top:10px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 header h1{font:700 19px var(--display);margin:0;letter-spacing:-.01em}header h1 span{color:var(--muted);font-weight:400}
@@ -1375,7 +1376,7 @@ main>div,.row>div,.easy-main>div,.easy-icons>div{min-width:0}fieldset{min-width:
     if (s.provider !== "mock" && !/^https?:\/\/[^\/]/i.test(s.base || "")) throw new CofAIError(CODES.CONFIG, "no address for this provider: open the settings and type the service's address", { provider: s.provider, reason: "no-base" });
     return { provider: s.provider, base: s.base, key: s.key, model: s.modelId, p: s.p };
   }
-  const COFAI = { version: "1.2.3.2", pageBuild: "r39-barre", providerText, providers: PROVIDERS.map(p => Object.assign({}, p)), provider: byId, settings, complete, endpoint, test, image, errors, MAX_IMAGES, listModels, imageModelCheck, modelCheck, textModels, modelsAuto, modelsState, autoModels, modelProblem, replacementModel, log,
+  const COFAI = { version: "1.2.3.2", pageBuild: "r39-barre2", providerText, providers: PROVIDERS.map(p => Object.assign({}, p)), provider: byId, settings, complete, endpoint, test, image, errors, MAX_IMAGES, listModels, imageModelCheck, modelCheck, textModels, modelsAuto, modelsState, autoModels, modelProblem, replacementModel, log,
     parseJsonLoose, customUrlProblem, isLoopback, mock: { respond: null }, _fetch: null, _adapters: ADAPTERS, _normalise: normalise, _scrub: scrub };
   /* H17 (lot 14): the delivered pages' build, one place for the builder and the player (the owner bumps « r » at each delivery; at the release it goes) */
   COFAI.buildTag = "outils " + COFAI.version + (COFAI.pageBuild ? " · page " + COFAI.pageBuild : "");
@@ -4324,26 +4325,29 @@ function applyI18n(){document.documentElement.lang=LANG;const roots=["header","#
 const CB_SUN='<span class="ic" aria-hidden="true">☀️</span>',CB_MOON='<span class="ic" aria-hidden="true">🌙</span>';
 const VER_LINE="· format 1.2 · outils 1.2.3.2 · builder 0.15.0",VER_TIP="Format du fichier : COF 1.2 (inchangé). Outils : COF 1.2.3.2. Builder : 0.15.0.";
 function barNames(){for(const b of document.querySelectorAll("header .cb-ib"))if(b.title)b.setAttribute("aria-label",b.title);const s=document.getElementById("langSel");if(s){s.setAttribute("aria-label",t("Langue de l'interface"));s.title=t("Langue de l'interface")+" ("+LANG_NAMES[LANG]+")"}}
-/* lot 3 (A1, review of the common bar): the one order in which a bar gives way — the same function in the builder, the player and the
-   explorer (tests/shared/bar_test.js, bar_width_test.js). It reads each zone's natural width: Lnat (the left zone whole), Lt (its elastic text
-   — the player's summary — kept to 120 px), Lw (kept to 60 px), R (the right zone), the title with and without its words.
-   One row: the title centred when there is room, else beside the left zone, then its icon alone, then nothing; else the zones wrap. An
-   element marked [data-cb-min] never goes below its width without the elastic text (the player's name, mark and age stay whole) */
+/* lot 3 (A1, review of the common bar; owner's review of 29 Nov.): the one order in which a bar gives way — the same function in the builder,
+   the player and the explorer (tests/shared/bar_test.js, bar_width_test.js). The title sits at the TRUE centre of the bar whatever the
+   widths of the side zones: the left zone shrinks first (its elastic text — the player's name and preset in the selector — down to 120 px,
+   with « … »); then the right zone's buttons marked [data-cb-word] lose their word (kept as their name on hover and for the readers); then
+   the title loses its words (its icon stays), still centred; then it goes; last the zones wrap onto more rows. It reads each zone's natural
+   width: Lt / Lw (the left zone with its elastic text kept to 120 / 60 px), R / R2 (the right zone with and without those words), the title
+   with and without its words. An element marked [data-cb-min] never goes below its width without the elastic text */
 function cbLayoutOne(h){
   if(!h.getClientRects().length)return;
   const l=h.querySelector(":scope>.cb-l"),c=h.querySelector(":scope>.cb-c"),r=h.querySelector(":scope>.cb-r");if(!l||!c||!r)return;
   const mins=[...h.querySelectorAll("[data-cb-min]")];for(const e of mins)e.style.removeProperty("--cbmin");
-  h.classList.remove("cb-t2","cb-t3","cb-wrap");h.style.removeProperty("grid-template-columns");
+  h.classList.remove("cb-t2","cb-t3","cb-wrap","cb-rc");h.style.removeProperty("grid-template-columns");
   if(getComputedStyle(h).getPropertyValue("--cb-flow").trim()==="1")return;   /* the player's phone layout: the zones flow, as published */
   const w=e=>e.getBoundingClientRect().width;h.classList.add("cb-measure");
-  const Lnat=w(l),R=w(r),T1=w(c);h.classList.add("cb-t2");const T2=w(c);h.classList.remove("cb-t2");
+  const Lnat=w(l),R=w(r),T1=w(c);h.classList.add("cb-t2");const T2=w(c);h.classList.remove("cb-t2");h.classList.add("cb-rc");const R2=w(r);h.classList.remove("cb-rc");
   h.classList.add("cb-m-cap");const Lt=w(l);h.classList.remove("cb-m-cap");h.classList.add("cb-m-zero");const Lw=w(l);const m=mins.map(w);h.classList.remove("cb-m-zero","cb-measure");
   mins.forEach((e,i)=>e.style.setProperty("--cbmin",Math.ceil(m[i])+"px"));
-  const cs=getComputedStyle(h),W=h.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),g=parseFloat(cs.columnGap)||0,fit=(L,T)=>Math.ceil(L)+Math.ceil(R)+T+2*g<=W;
-  const mode=fit(Lt,T1)?"":fit(Lt,T2)?"cb-t2":fit(Lw,0)?"cb-t3":"cb-wrap";if(mode)h.classList.add(mode);
-  if(mode==="cb-wrap")return;
-  const T=mode===""?T1:mode==="cb-t2"?T2:0,half=(W-T)/2-g,room=W-T-Math.ceil(R)-2*g,lc=Math.max(0,Math.min(Math.max(half,Math.ceil(Lnat)),room));
-  h.style.gridTemplateColumns=`${Math.floor(lc)}px ${mode==="cb-t3"?"0px":"auto"} minmax(0,1fr)`;
+  const cs=getComputedStyle(h),W=h.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),g=parseFloat(cs.columnGap)||0;
+  const half=T=>(W-T)/2-g,centred=(RR,T)=>Math.ceil(Lt)<=half(T)&&Math.ceil(RR)<=half(T);
+  const mode=centred(R,T1)?"":centred(R2,T1)?"cb-rc":centred(R2,T2)?"cb-rc cb-t2":Math.ceil(Lw)+Math.ceil(R2)+2*g<=W?"cb-rc cb-t3":"cb-wrap";
+  if(mode)h.classList.add(...mode.split(" "));
+  if(mode==="cb-wrap"||!/cb-t3/.test(mode))return;   /* centred: the grid's two equal side columns (minmax(0,1fr) auto minmax(0,1fr)) */
+  const lc=Math.max(0,Math.min(Math.ceil(Lnat),W-Math.ceil(R2)-2*g));h.style.gridTemplateColumns=`${Math.floor(lc)}px 0px minmax(0,1fr)`;
 }
 function cbLayout(){for(const h of document.querySelectorAll(".cb"))cbLayoutOne(h)}
 {let q=0;const later=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;cbLayout()})};

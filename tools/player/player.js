@@ -728,6 +728,13 @@ Object.assign(I18N.ja, {
   mmTold: "このファイルには画像付きの記憶（写真・音・動画）があります。キャラクターに見せてもらう、または見てもらうには：設定 →「記憶の画像」。",
   imgUnsupported: "このモデルは画像を受け付けません。画像を読めるモデルを選ぶか、「記憶の画像」を「オフ」にしてください。", x_likeness: "画像の同意がない実在の人物", mmMemory: "記憶",
 });
+/* lot 3 (owner's review of 29 Nov.): the item selector of the common bar */
+Object.assign(I18N.en, { iselHead: "In this file", iselHeadMulti: "In this file · who speaks", iselKind: "character", iselPresetOf: "Preset of {name}", iselTick: "{name} in a group scene", iselGrpHint: "Tick several for a group scene.", grpScene: "Group scene", iselTip: "Who you talk to, and the preset" });
+Object.assign(I18N.fr, { iselHead: "Dans ce fichier", iselHeadMulti: "Dans ce fichier · qui parle", iselKind: "personnage", iselPresetOf: "Preset de {name}", iselTick: "{name} dans une scène de groupe", iselGrpHint: "Cochez-en plusieurs pour une scène de groupe.", grpScene: "Scène de groupe", iselTip: "Avec qui vous parlez, et le preset" });
+Object.assign(I18N.de, { iselHead: "In dieser Datei", iselHeadMulti: "In dieser Datei · wer spricht", iselKind: "Figur", iselPresetOf: "Preset von {name}", iselTick: "{name} in einer Gruppenszene", iselGrpHint: "Mehrere anhaken für eine Gruppenszene.", grpScene: "Gruppenszene", iselTip: "Mit wem Sie sprechen, und das Preset" });
+Object.assign(I18N.es, { iselHead: "En este archivo", iselHeadMulti: "En este archivo · quién habla", iselKind: "personaje", iselPresetOf: "Preset de {name}", iselTick: "{name} en una escena de grupo", iselGrpHint: "Marque varios para una escena de grupo.", grpScene: "Escena de grupo", iselTip: "Con quién habla, y el preset" });
+Object.assign(I18N.zh, { iselHead: "此文件中", iselHeadMulti: "此文件中 · 谁说话", iselKind: "角色", iselPresetOf: "{name} 的预设", iselTick: "{name} 加入群组场景", iselGrpHint: "勾选多个即为群组场景。", grpScene: "群组场景", iselTip: "与谁对话，以及预设" });
+Object.assign(I18N.ja, { iselHead: "このファイル内", iselHeadMulti: "このファイル内 · 話すキャラクター", iselKind: "キャラクター", iselPresetOf: "{name} のプリセット", iselTick: "{name} をグループシーンに", iselGrpHint: "複数チェックするとグループシーンになります。", grpScene: "グループシーン", iselTip: "話す相手とプリセット" });
 /* owner's review of 13 Nov. (2): a group conversation between the characters of one file */
 Object.assign(I18N.en, {
   grpOpt: "Group…", grpActive: "Group: {names}", grpTitle: "Group conversation", grpSub: "Tick 2 to 6 characters of this file, with the preset each one plays.",
@@ -1610,6 +1617,46 @@ function fillSelectors() {
     + (ids.length >= 2 ? `<option value="__group"${P.group ? " selected" : ""}>${esc(P.group ? t("grpActive", { names: P.group.members.map(speakerName).join(", ") }) : t("grpOpt"))}</option>` : "");
   $("#preWrap").hidden = !!P.group;
   $("#selPreset").innerHTML = presetsOf(P.iid).map(p => `<option value="${esc(p)}"${p === P.pid ? " selected" : ""}>${esc(presetName(p))}${gateMinorLabel(p)}</option>`).join("");
+  $("#itemSel").hidden = false; $("#tagLine").hidden = true;   // lot 3 (29 Nov.): the item selector stands for the two lists above
+  if (ISEL) ISEL.refresh();
+}
+/* lot 3 (owner's review of 29 Nov.): the item selector of the common bar (tools/shared/cofitemsel.js), the Idéation's mock-up and fiche
+   § 2.3 — closed, a pill (portrait, name, the preset under it, « Scène de groupe » in a group); open, the file's characters (who speaks):
+   the preset is changed on the current character's line, several ticked make a group scene (the preset stays hidden there, as before), then
+   the character's line (licence mark · summary · age · « personnage fictif ») and its notes. It owns no rule: every choice goes through the
+   former lists' own handlers (#selIdentity, #selPreset — kept as the model, out of sight) or the group dialog, so the age gates, the consent
+   and rights notices are those of before. */
+let ISEL = null;
+const CHARSUB = document.getElementById("charSub");   // the character's line: one node, moved into the open list (it leaves the DOM when the list is redrawn)
+function pickVia(sel, value) { const e = $(sel); if (!e || e.disabled) return; if (![...e.options].some(o => o.value === value)) return; e.value = value; e.dispatchEvent(new Event("change", { bubbles: true })); }
+function renderItemList(list) {
+  const C = COFITEMSEL, d = document, m = M(), ids = Object.keys(m.identities || {}), multi = ids.length >= 2, grp = P.group;
+  const lock = locked(), members = grp ? grp.members.map(p => SI.presetOwner(m, p)) : [];
+  list.appendChild(C.heading(d, t(multi ? "iselHeadMulti" : "iselHead")));
+  for (const iid of ids) {
+    const nm = (m.identities[iid] || {}).name || iid, cur = grp ? members.includes(iid) : iid === P.iid;
+    const ps = presetsOf(iid), one = !grp && iid === P.iid;
+    const av = cur && !grp ? (() => { const a = $("#portrait").cloneNode(true); a.removeAttribute("id"); return a; })() : C.avatar(d, { name: nm, key: iid });
+    list.appendChild(C.item(d, {
+      id: iid, name: nm, sub: t("iselKind") + (grp && cur ? " · " + presetName(grp.members[members.indexOf(iid)]) : ""), avatar: av, current: cur,
+      onPick: lock ? null : () => { if (one) { ISEL.close(true); return; } ISEL.close(true); pickVia("#selIdentity", iid); },
+      select: one && ps.length ? { label: t("iselPresetOf", { name: nm }), value: P.pid, disabled: lock, options: ps.map(p => ({ value: p, label: presetName(p) + gateMinorLabel(p) })), onChange: v => pickVia("#selPreset", v) } : null,
+      check: multi ? { label: t("iselTick", { name: nm }), checked: cur, disabled: lock, onChange: (on, box) => iselTick(iid, on, box) } : null,
+    }));
+  }
+  if (multi) list.appendChild(C.hint(d, t("iselGrpHint")));
+  // the character's line and its notes: what the bar showed under the name, unchanged (#charSub), and the ⓘ notes (#noteMark)
+  const sub = CHARSUB;
+  if (sub && sub.textContent) { list.appendChild(C.sep(d)); const box = d.createElement("div"); box.className = "ibox"; box.appendChild(sub); list.appendChild(box); }
+}
+function iselTick(iid, on, box) {
+  if (locked()) { box.checked = !on; return; }
+  const m = M(), now = P.group ? P.group.members.map(p => SI.presetOwner(m, p)) : [P.iid];
+  const want = on ? [...new Set([...now, iid])] : now.filter(x => x !== iid);
+  ISEL.close(false);
+  if (want.length >= 2) { openGroupDialog(want); return; }        // a group scene: the group dialog, its presets, refusals and Start, as before
+  if (want.length === 1 && (P.group || want[0] !== P.iid)) { pickVia("#selIdentity", want[0]); return; }   // back to one character: the character list's own handler
+  if (ISEL) ISEL.refresh();                                       // the only one ticked off: nothing to do (one character always speaks)
 }
 /* P26 (lot 2): the builder names a new preset « Défaut » whatever the language (freshPreset): that name, or no name on the preset
    « default », is said in the interface's language; any other name is the author's and stays as written */
@@ -1619,7 +1666,8 @@ function cutAtWord(s, max) { const c = [...s]; if (c.length <= max) return s; co
 function gateMinorLabel(p) { const a = SI.presetAge(M(), p); return a !== null && a < 18 ? " — " + t("minorTag") : ""; }
 async function renderHeader() {
   const m = M(), iv = identityView(P.pid), name = iv.name || m.name || "?";
-  $("#charName").textContent = P.group ? t("grpActive", { names: P.group.members.map(speakerName).join(", ") }) : name;
+  $("#charName").textContent = P.group ? P.group.members.map(speakerName).join(", ") : name;
+  $("#pillSub").textContent = P.group ? t("grpScene") : presetName(P.pid);   // lot 3 (29 Nov.): the preset under the name (mock-up), « Scène de groupe »
   const age = P.gate.age !== null ? Math.floor(P.gate.age) : null;
   const ageless = age === 18 && SI.presetAgeless(m, P.pid);       // « adult, no specific age » (1.2.3): never « 18 »
   /* audit n° 5: a non-original character with no work named says so, in the tools' one term; A4 (lot 15): the licence named in the header line
@@ -1629,17 +1677,19 @@ async function renderHeader() {
   const subSum = iv.summary ? cutAtWord(String(iv.summary).split(" / ")[0], 90) : "";   /* lot 2: cut at a word */
   const subRest = [ageless ? t("agelessAdult") : age !== null ? t("ageYears", { n: age }) : ""].filter(Boolean);
   const subOrig = iv.fictional === false || P.gate.real ? "" : t("fictional");   /* the origin mark (« personnage fictif »), never cut either (addendum to review 6, a) */
-  { const sub = $("#charSub"); sub.removeAttribute("data-ipmark"); sub.removeAttribute("title");
+  { const sub = CHARSUB; sub.removeAttribute("data-ipmark"); sub.removeAttribute("title");
     if (P.group) sub.textContent = P.group.members.map(presetName).join(" · ");
     else { sub.textContent = ""; let first = true; const piece = (cls, txt) => { const e = document.createElement("span"); e.className = cls; e.textContent = (first ? "" : " · ") + txt; first = false; sub.appendChild(e); };
       if (ipMark) { piece("cs-mark", ipMark); sub.setAttribute("data-ipmark", ""); }
       if (subSum) piece("cs-sum", subSum);
       if (subRest.length) piece("cs-rest", subRest.join(" · "));
       if (subOrig) piece("cs-orig", subOrig);
-      if (sub.textContent) sub.title = sub.textContent; } }   /* the whole line in the tooltip, the summary being cut first */
-  $("#charSub").removeAttribute("data-t");
+      if (sub.textContent) sub.title = sub.textContent; }
+    /* lot 3 (29 Nov.): the licence mark also stays in sight, on a line of its own just under the bar — whole, wrapped if it must */
+    const cm = $("#charMark"); cm.textContent = !P.group && ipMark ? ipMark : ""; cm.hidden = !cm.textContent; }
+  CHARSUB.removeAttribute("data-t");
   const ph = $("#portrait"), pi = primaryImage(P.pid), tag = $("#portraitTag");
-  ph.textContent = name.slice(0, 1).toUpperCase(); ph.classList.remove("kit"); ph.removeAttribute("title"); if (tag) { tag.hidden = true; tag.textContent = ""; }
+  ph.textContent = COFITEMSEL.initials(name); ph.style.setProperty("--c", COFITEMSEL.tint(P.iid || name)); ph.classList.remove("kit"); ph.removeAttribute("title"); if (tag) { tag.hidden = true; tag.textContent = ""; }   // lot 3: initials on a tinted disc when there is no picture
   let shown = false;
   if (pi && !P.gate.block && P.gate.likeness) { const u = await urlOfAsset(pi.a); if (u) { ph.innerHTML = ""; const img = new Image(); img.src = u; img.alt = ""; ph.appendChild(img); shown = true; } }
   const kp = !pi && !P.gate.block ? kitPortrait(P.pid) : null;   // only when the file has no picture: one it holds but may not show (PA-05) keeps the initial
@@ -1647,7 +1697,11 @@ async function renderHeader() {
     ph.innerHTML = ""; const img = new Image(); img.src = kp.src; img.alt = ""; ph.appendChild(img); ph.classList.add("kit"); ph.title = t("kitTitle");
     if (tag) { tag.textContent = t("kitTag"); tag.hidden = false; }
   }
+  { const avs = $("#pillAvs"); avs.querySelectorAll(":scope > .av").forEach(e => e.remove());   // a group: the others' rounds, stacked after the first
+    if (P.group) for (const p of P.group.members.slice(1, 3)) { const iid = SI.presetOwner(m, p); avs.appendChild(COFITEMSEL.avatar(document, { name: speakerName(p), key: iid })); } }
+  $("#itemPill").title = `${$("#charName").textContent} — ${$("#pillSub").textContent}\n${t("iselTip")}`;   // the whole name and preset, when the pill shortens them
   document.title = (P.group ? $("#charName").textContent : name) + " · COF Player";
+  if (ISEL) ISEL.refresh();
 }
 /* E11 (1.2.3.2): human-shaped by SPEC § 2.2 (human, humanoid, anthropomorphic-animal). A class missing or unknown to this player is read as
    human-shaped (the protective reading); only quadruped, avian, aquatic, mechanical, amorphous and other are not. */
@@ -1702,6 +1756,7 @@ function renderModelState() {                       // always visible next to �
   b.classList.toggle("failed", failed); b.classList.toggle("ok", tested);
   b.textContent = demo ? t("stDemo") : `${failed ? "✗ " : tested ? "✓ " : ""}${short} · ${s.model || p.defaultModel || ""}${failed ? " · " + t("testRefused") : untested ? " · " + t("testNever") : ""}`;
   b.title = demo ? t("stDemoTip") : t("stTip") + "\n" + b.textContent;   // lot 1: the line is capped on a computer — its full text here
+  b.hidden = !demo;   // lot 3 (owner's review of 29 Nov., mock-up): the « Démonstration » pill without a model; none once one is chosen (« Ouvrir un .cof » stays put)
 }
 function renderInputHint() {
   renderModelState();
@@ -1738,6 +1793,7 @@ function updateButtons() {
   $("#btnResume").disabled = !on || locked();
   $("#btnRestart").disabled = !on || (!talked && !P.busy) || P.livedBusy;   // « start over » also stops a reply in flight
   for (const id of ["#selPreset", "#selIdentity", "#btnOpen"]) $(id).disabled = locked();   // no switch while a request is in flight (PA-09)
+  if (ISEL && ISEL.isOpen()) ISEL.refresh();   // lot 3: the selector's lines follow (disabled while locked)
   $("#btnHome").hidden = !P.cof; $("#btnHome").disabled = !!P.livedBusy;   // E25: shown once a file is open (« Home » from the empty page would do nothing)
   renderSpkBar();
 }
@@ -2213,13 +2269,14 @@ function groupDefaultPreset(iid) {
   if (same.length) return same.includes(def) ? def : same[0];
   return def && m.presets[def] ? def : ps[0];
 }
-function paintGroupDialog() {
+function paintGroupDialog(pre) {
   const m = M(), ids = Object.keys(m.identities || {}), cur = P.group ? P.group.members : [];
   $("#grpList").innerHTML = ids.map(iid => {
     const ps = presetsOf(iid); if (!ps.length) return "";
     const chosen = cur.find(p => SI.presetOwner(m, p) === iid) || groupDefaultPreset(iid);
     const g = gateFor(chosen);
-    return `<div class="grow" data-iid="${esc(iid)}"><label class="tog"><input type="checkbox" ${g.block ? "disabled" : (cur.length ? (cur.includes(chosen) ? "checked" : "") : "checked")}> <b>${esc((m.identities[iid] || {}).name || iid)}</b></label>
+    const on = Array.isArray(pre) ? pre.includes(iid) : cur.length ? cur.includes(chosen) : true;   // lot 3: the selector's ticks come pre-ticked
+    return `<div class="grow" data-iid="${esc(iid)}"><label class="tog"><input type="checkbox" ${g.block ? "disabled" : (on ? "checked" : "")}> <b>${esc((m.identities[iid] || {}).name || iid)}</b></label>
       <select aria-label="${esc(t("presetLbl"))}">${ps.map(p => `<option value="${esc(p)}"${p === chosen ? " selected" : ""}>${esc(presetName(p))}${gateMinorLabel(p)}</option>`).join("")}</select>
       <p class="hint grefuse"${g.block ? "" : " hidden"}>${esc(g.block ? t("grpRefused", { why: g.block }) : "")}</p></div>`;
   }).join("");
@@ -2232,7 +2289,7 @@ function paintGroupDialog() {
 }
 function groupPicked() { return [...document.querySelectorAll("#grpList .grow")].filter(r => r.querySelector("input").checked && !r.querySelector("input").disabled).map(r => r.querySelector("select").value); }
 function countGroup() { const n = groupPicked().length; $("#grpCount").textContent = t("grpCount", { n }); $("#btnGrpStart").disabled = n < 2 || n > GROUP_MAX; }
-function openGroupDialog() { if (locked() || !P.cof) return; paintGroupDialog(); openDlg("dlgGroup"); }
+function openGroupDialog(pre) { if (locked() || !P.cof) return; paintGroupDialog(pre); openDlg("dlgGroup"); }
 async function startGroup(pids) {
   const m = M();
   // enforced here whatever the dialog sent: one preset per identity, never a participant a hard rule refuses, 2 to 6
@@ -3833,26 +3890,29 @@ function paintHandle() {
   h.setAttribute("aria-label", lbl); h.title = lbl;
 }
 
-/* lot 3 (A1, review of the common bar): the one order in which a bar gives way — the same function in the builder, the player and the
-   explorer (tests/shared/bar_test.js, bar_width_test.js). It reads each zone's natural width: Lnat (the left zone whole), Lt (its elastic text
-   — the player's summary — kept to 120 px), Lw (kept to 60 px), R (the right zone), the title with and without its words.
-   One row: the title centred when there is room, else beside the left zone, then its icon alone, then nothing; else the zones wrap. An
-   element marked [data-cb-min] never goes below its width without the elastic text (the player's name, mark and age stay whole) */
+/* lot 3 (A1, review of the common bar; owner's review of 29 Nov.): the one order in which a bar gives way — the same function in the builder,
+   the player and the explorer (tests/shared/bar_test.js, bar_width_test.js). The title sits at the TRUE centre of the bar whatever the
+   widths of the side zones: the left zone shrinks first (its elastic text — the player's name and preset in the selector — down to 120 px,
+   with « … »); then the right zone's buttons marked [data-cb-word] lose their word (kept as their name on hover and for the readers); then
+   the title loses its words (its icon stays), still centred; then it goes; last the zones wrap onto more rows. It reads each zone's natural
+   width: Lt / Lw (the left zone with its elastic text kept to 120 / 60 px), R / R2 (the right zone with and without those words), the title
+   with and without its words. An element marked [data-cb-min] never goes below its width without the elastic text */
 function cbLayoutOne(h){
   if(!h.getClientRects().length)return;
   const l=h.querySelector(":scope>.cb-l"),c=h.querySelector(":scope>.cb-c"),r=h.querySelector(":scope>.cb-r");if(!l||!c||!r)return;
   const mins=[...h.querySelectorAll("[data-cb-min]")];for(const e of mins)e.style.removeProperty("--cbmin");
-  h.classList.remove("cb-t2","cb-t3","cb-wrap");h.style.removeProperty("grid-template-columns");
+  h.classList.remove("cb-t2","cb-t3","cb-wrap","cb-rc");h.style.removeProperty("grid-template-columns");
   if(getComputedStyle(h).getPropertyValue("--cb-flow").trim()==="1")return;   /* the player's phone layout: the zones flow, as published */
   const w=e=>e.getBoundingClientRect().width;h.classList.add("cb-measure");
-  const Lnat=w(l),R=w(r),T1=w(c);h.classList.add("cb-t2");const T2=w(c);h.classList.remove("cb-t2");
+  const Lnat=w(l),R=w(r),T1=w(c);h.classList.add("cb-t2");const T2=w(c);h.classList.remove("cb-t2");h.classList.add("cb-rc");const R2=w(r);h.classList.remove("cb-rc");
   h.classList.add("cb-m-cap");const Lt=w(l);h.classList.remove("cb-m-cap");h.classList.add("cb-m-zero");const Lw=w(l);const m=mins.map(w);h.classList.remove("cb-m-zero","cb-measure");
   mins.forEach((e,i)=>e.style.setProperty("--cbmin",Math.ceil(m[i])+"px"));
-  const cs=getComputedStyle(h),W=h.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),g=parseFloat(cs.columnGap)||0,fit=(L,T)=>Math.ceil(L)+Math.ceil(R)+T+2*g<=W;
-  const mode=fit(Lt,T1)?"":fit(Lt,T2)?"cb-t2":fit(Lw,0)?"cb-t3":"cb-wrap";if(mode)h.classList.add(mode);
-  if(mode==="cb-wrap")return;
-  const T=mode===""?T1:mode==="cb-t2"?T2:0,half=(W-T)/2-g,room=W-T-Math.ceil(R)-2*g,lc=Math.max(0,Math.min(Math.max(half,Math.ceil(Lnat)),room));
-  h.style.gridTemplateColumns=`${Math.floor(lc)}px ${mode==="cb-t3"?"0px":"auto"} minmax(0,1fr)`;
+  const cs=getComputedStyle(h),W=h.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),g=parseFloat(cs.columnGap)||0;
+  const half=T=>(W-T)/2-g,centred=(RR,T)=>Math.ceil(Lt)<=half(T)&&Math.ceil(RR)<=half(T);
+  const mode=centred(R,T1)?"":centred(R2,T1)?"cb-rc":centred(R2,T2)?"cb-rc cb-t2":Math.ceil(Lw)+Math.ceil(R2)+2*g<=W?"cb-rc cb-t3":"cb-wrap";
+  if(mode)h.classList.add(...mode.split(" "));
+  if(mode==="cb-wrap"||!/cb-t3/.test(mode))return;   /* centred: the grid's two equal side columns (minmax(0,1fr) auto minmax(0,1fr)) */
+  const lc=Math.max(0,Math.min(Math.ceil(Lnat),W-Math.ceil(R2)-2*g));h.style.gridTemplateColumns=`${Math.floor(lc)}px 0px minmax(0,1fr)`;
 }
 function cbLayout(){for(const h of document.querySelectorAll(".cb"))cbLayoutOne(h)}
 {let q=0;const later=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;cbLayout()})};
@@ -3862,6 +3922,7 @@ function cbLayout(){for(const h of document.querySelectorAll(".cb"))cbLayoutOne(
 $("#btnTheme").onclick = () => { root.dataset.theme = isDark() ? "light" : "dark"; try { localStorage.setItem("cof-theme", root.dataset.theme); } catch (e) { } paintTheme(); };
 $("#selLang").onchange = e => { LANG = langOf(e.target.value); try { localStorage.setItem("cof-lang", LANG); } catch (x) { } applyLang(); };
 $("#btnOpen").onclick = () => $("#fileOpen").click();
+ISEL = COFITEMSEL.attach($("#itemSel"), { render: renderItemList, onOpen: () => showNotes(false) });
 $("#fileOpen").onchange = e => { const f = e.target.files[0]; if (f) loadFile(f); e.target.value = ""; };
 $("#selPreset").onchange = e => { if (locked()) { e.target.value = P.pid; return; } selectPreset(e.target.value); };
 $("#selIdentity").onchange = async e => {
@@ -3909,9 +3970,11 @@ async function goHome() {
   Object.assign(P, { cof: null, arc: null, pid: null, iid: null, gate: null, msgs: [], lastSel: null, lastMedia: null, group: null, busy: false, abort: null, busyText: null,
     explicitOn: false, savedTurns: 0, exportedTurns: 0, notesAt: 0, holdTop: false, illuDoneFor: null, handleCnt: null, _secretN: 0, flags: { personal: false, keepSecrets: false, dangerous: false, explicit: false } });
   P.epoch++; P.logMark = COFAI.log.entries().length;
-  $("#charName").textContent = "COF Player"; $("#charSub").setAttribute("data-t", "tagline"); $("#charSub").textContent = t("tagline");
-  { const ph = $("#portrait"); ph.innerHTML = ""; ph.textContent = "C"; ph.classList.remove("kit"); ph.removeAttribute("title"); const tag = $("#portraitTag"); if (tag) { tag.hidden = true; tag.textContent = ""; } }
+  $("#charName").textContent = "COF Player";
+  { const ph = $("#portrait"); ph.innerHTML = ""; ph.textContent = "C"; ph.classList.remove("kit"); ph.style.removeProperty("--c"); ph.removeAttribute("title"); const tag = $("#portraitTag"); if (tag) { tag.hidden = true; tag.textContent = ""; } }
   $("#idWrap").hidden = true; $("#preWrap").hidden = true; $("#selIdentity").innerHTML = ""; $("#selPreset").innerHTML = ""; $("#inp").value = "";
+  if (ISEL) ISEL.close(false); $("#itemSel").hidden = true; $("#tagLine").hidden = false; $("#charMark").hidden = true; $("#charMark").textContent = ""; $("#pillSub").textContent = "";
+  $("#pillAvs").querySelectorAll(":scope > .av").forEach(e => e.remove()); CHARSUB.textContent = ""; $(".charsub-home").appendChild(CHARSUB);
   document.title = "COF Player";
   renderNotices(); renderInputHint(); renderMsgs(); renderPanel(); updateButtons(); refreshExplicitToggle();
   const o = $("#landOpen"); if (o) o.focus();

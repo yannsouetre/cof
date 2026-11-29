@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /* The top bar common to the builder, the player and the explorer (lot 3, A1 — the owner's rule of 28 Nov.). Opens the three pages at
    1400 × 900 (dark theme), empty and with the example character, and checks:
-   - three zones: the tool's title in the middle (same font, size and weight in the three tools) — centred in the builder and the explorer;
-     in the player it gives way to the character: centred when there is room, otherwise just right of the left zone, never overlapping
-     a zone, and never while the character's line is cut with free room beside the title;
+   - three zones: the tool's title in the middle (same font, size and weight in the three tools) — at the true centre of the bar in the
+     three tools (owner's review of 29 Nov.: the centre of the title, icon and words, is the centre of the bar ± 1 px), also with a
+     60-character name, at 1400 and 1100 px (the left zone shrinks, the title does not move);
+   - « Ouvrir un .cof »: one design in the player and the explorer (owner's review of 29 Nov.) — the two buttons' computed styles (height,
+     padding, border, radius, colours, font) are the same, the folder icon and the word in both;
    - the right icons in the order [Guide] · Accueil · Clair/sombre · Langue · Paramétrage, in fixed slots: the same icon at the same
      distance from the right edge in the three tools (the explorer has no Guide and no Paramétrage, the player no Guide);
    - one set of icons: the same emoji in the same slot in the three tools (Guide 📖, Accueil 🏠, ☀️ in dark / 🌙 in light — what a click
@@ -28,6 +30,19 @@ const WANT = { builder: ["guide", "home", "theme", "lang", "set"], player: ["hom
 const TITLE = { builder: "COF Builder", player: "COF Player", explorer: "COF Explorer" };
 const LANGSEL = { builder: "#langSel", player: "#selLang", explorer: "#selLang" };
 const CLARA = path.join(ROOT, "viewer", "samples", "clara-mercier.cof");
+// a file whose character has a 60-character name (the two-character sample, its first character renamed; an adult)
+const os = require("os"), { spawnSync } = require("child_process"), WORK = fs.mkdtempSync(path.join(os.tmpdir(), "cof-bar-")), LONG = path.join(WORK, "long-name.cof");
+{ const py = `
+import json, sys, zipfile
+src, out = sys.argv[1], sys.argv[2]
+z = zipfile.ZipFile(src); m = json.loads(z.read("manifest.json"))
+NAME = "Wilhelmina Konstantinopolous-Abendroth von Hohenzollernstein"
+m["name"] = NAME; m["identities"]["clara-mercier"]["name"] = NAME
+with zipfile.ZipFile(out, "w") as o:
+    for i in z.infolist():
+        o.writestr(i, json.dumps(m, ensure_ascii=False, indent=1).encode() if i.filename == "manifest.json" else z.read(i.filename))
+`;
+  const r = spawnSync(process.env.PYTHON || "python3", ["-I", "-c", py, path.join(ROOT, "viewer", "samples", "clara-martien.cof"), LONG], { encoding: "utf8" }); if (r.status !== 0) throw new Error(r.stderr); }
 
 (async () => {
   await new Promise(r => server.listen(0, r)); const BASE = `http://localhost:${server.address().port}`;
@@ -53,6 +68,7 @@ const CLARA = path.join(ROOT, "viewer", "samples", "clara-mercier.cof");
     const c = h.querySelector(".cb-c"), cr = c.getBoundingClientRect(), t = c.querySelector("h1"), ts = getComputedStyle(t);
     return { icons, order: Object.entries(icons).sort((a, b) => a[1].left - b[1].left).map(x => x[0]), oneRow: Math.max(...rs.map(x => x.top)) < Math.min(...rs.map(x => x.bottom)),
       h: Math.round(h.getBoundingClientRect().height), sw: document.documentElement.scrollWidth, cw: W, centre: Math.round((cr.left + cr.right) / 2 - W / 2),
+      centreX: Math.round(((cr.left + cr.right) / 2 - (h.getBoundingClientRect().left + h.getBoundingClientRect().right) / 2) * 10) / 10,
       tL: cr.left, tR: cr.right, lEnd: Math.max(...[...h.querySelectorAll(".cb-l > *")].filter(vis).map(e => e.getBoundingClientRect().right)), rStart: Math.min(...[...h.querySelectorAll(".cb-r > *")].filter(vis).map(e => e.getBoundingClientRect().left)),
       cut: [...h.querySelectorAll("#charSub .cs-sum, #charSub .cs-rest, #charName, #charSub")].some(e => e.offsetParent !== null && e.scrollWidth > e.clientWidth + 1),
       title: t.textContent.trim(), font: [ts.fontFamily.split(",")[0], ts.fontSize, ts.fontWeight].join(" ") };
@@ -64,9 +80,7 @@ const CLARA = path.join(ROOT, "viewer", "samples", "clara-mercier.cof");
     const b = await bar(p); (seen[tool] = seen[tool] || {})[st] = b;
     const want = WANT[tool].filter(k => k !== "home" || loaded || tool === "builder");   // « Accueil » waits for a file in the player and the explorer (its slot stays)
     check(b.order.join(",") === want.join(","), `${tool}, ${st}: the right icons in the common order (${b.order.join(" · ")})`);
-    if (tool !== "player") check(b.title === TITLE[tool] && Math.abs(b.centre) <= 2, `${tool}, ${st}: « ${b.title} » centred in the bar (${b.centre} px off the middle)`);
-    else check(b.title === TITLE[tool] && b.tL >= b.lEnd + 8 && b.tR <= b.rStart - 8 && (Math.abs(b.centre) <= 2 || b.tL - b.lEnd <= 16) && (!b.cut || b.rStart - b.tR <= 16),
-      `player, ${st}: « ${b.title} » centred when there is room, else just right of the character (${b.centre} px off the middle; ${Math.round(b.tL - b.lEnd)} px after the left zone, ${Math.round(b.rStart - b.tR)} px before the right one; character's line ${b.cut ? "shortened — no free room left" : "whole"})`);
+    check(b.title === TITLE[tool] && Math.abs(b.centreX) <= 1 && b.tL >= b.lEnd + 8 && b.tR <= b.rStart - 8, `${tool}, ${st}: « ${b.title} » at the centre of the bar (${b.centreX} px off; ${Math.round(b.tL - b.lEnd)} px after the left zone, ${Math.round(b.rStart - b.tR)} px before the right one)`);
     const GLYPH = { guide: "📖", home: "🏠", theme: "☀️", set: "⚙" };   // dark theme: the sun, what a click gives
     check(Object.entries(b.icons).every(([k, x]) => x.tag === "SELECT" || (x.glyph === GLYPH[k] && x.text === GLYPH[k])), `${tool}, ${st}: icons only — the emoji alone (${Object.entries(b.icons).filter(([k]) => k !== "lang").map(([k, x]) => k + " " + x.glyph).join(", ")}), no word`);
     check(b.icons.lang && b.icons.lang.text === "FR" && b.icons.lang.opts.length === 6 && b.icons.lang.opts.every(([v, t, n]) => t === v.toUpperCase() && n && n !== t), `${tool}, ${st}: the language a pill « FR », a native list of six codes, the full name in each option's title ` + JSON.stringify(b.icons.lang && b.icons.lang.opts));
@@ -101,6 +115,33 @@ const CLARA = path.join(ROOT, "viewer", "samples", "clara-mercier.cof");
     check(rights.length === 1 && ws.length === 1, `${k}: the same place in every bar — ${rights[0]} px from the right edge, ${ws[0]} px wide (${got.map(g => g[0] + "/" + g[1] + " " + g[2]).join(", ")})`);
     if (k !== "lang") check(glyphs.length === 1, `${k}: the same emoji « ${glyphs.join(" / ")} » in ${[...new Set(got.map(g => g[0]))].join(", ")}`);
   }
+  // owner's review of 29 Nov. (1): the title at the true centre of the bar, with a 60-character name, at 1400 and 1100 px, in the three tools
+  for (const tool of ["builder", "player", "explorer"]) {
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, colorScheme: "dark", locale: "fr-FR" }); await ctx.route(/^https?:\/\/(?!localhost)/, r => r.abort());
+    const p = await ctx.newPage(); p.on("pageerror", e => errors.push(tool + ": " + e.message)); p.on("dialog", d => d.accept().catch(() => {}));
+    await p.goto(BASE + { builder: "/builder/?nowelcome&lang=fr", player: "/player/?lang=fr", explorer: "/viewer/?lang=fr" }[tool]); await p.waitForTimeout(600);
+    if (tool === "builder") { await p.evaluate(() => setMode("advanced")); await p.setInputFiles("#fileOpen", LONG); await p.waitForFunction(() => S.loadedManifest, null, { timeout: 60000 }); await p.waitForTimeout(500); }
+    if (tool === "player") { await p.setInputFiles("#fileOpen", LONG); await p.waitForFunction(() => window.__player && window.__player.P.cof, null, { timeout: 60000 }); await p.waitForTimeout(400); if (await p.$("#dlgSetup.on")) { await p.click("#btnSuDemo"); await p.waitForTimeout(600); } }
+    if (tool === "explorer") { await p.setInputFiles("#file", LONG); await p.waitForFunction(() => document.getElementById("drop").hidden, null, { timeout: 30000 }); await p.waitForTimeout(500); }
+    for (const w of [1400, 1100]) {
+      await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(350);
+      const b = await bar(p), nm = await p.evaluate(() => (document.querySelector("header.cb .cb-l").textContent || "").includes("Konstantinopolous"));
+      check(Math.abs(b.centreX) <= 1 && b.tL >= b.lEnd + 8 && b.tR <= b.rStart - 8 && b.sw <= b.cw && (tool === "explorer" || nm), `${tool}, a 60-character name, ${w} px: « ${b.title} » at the centre of the bar (${b.centreX} px off), the left zone shortened before it (${Math.round(b.tL - b.lEnd)} px between), no horizontal scroll`);
+    }
+    await ctx.close();
+  }
+  // owner's review of 29 Nov. (3, 4): « Ouvrir un .cof » — the same button in the player and the explorer
+  { const st = {};
+    for (const tool of ["player", "explorer"]) { const { ctx, p } = await open(tool, true);
+      st[tool] = await p.evaluate(() => { const b = document.getElementById("btnOpen"), c = getComputedStyle(b), r = b.getBoundingClientRect();
+        const K = ["height", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderTopStyle", "borderTopColor", "borderLeftColor", "borderTopLeftRadius", "borderBottomRightRadius", "backgroundColor", "color", "fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "columnGap"];
+        return { css: Object.fromEntries(K.map(k => [k, c[k]])), h: Math.round(r.height), icon: (b.querySelector(".ic") || {}).textContent, word: b.textContent.replace("📂", "").trim() }; });
+      await ctx.close(); }
+    const diff = Object.keys(st.player.css).filter(k => st.player.css[k] !== st.explorer.css[k]);
+    check(!diff.length && st.player.h === st.explorer.h, "« Ouvrir un .cof »: the same computed styles in the player and the explorer " + (diff.length ? "— differ: " + diff.map(k => `${k} ${st.player.css[k]} ≠ ${st.explorer.css[k]}`).join("; ") : JSON.stringify(st.player.css)));
+    check(st.player.icon === "📂" && st.explorer.icon === "📂" && st.player.word === "Ouvrir un .cof" && st.explorer.word === "Ouvrir un .cof", `« Ouvrir un .cof »: the folder icon and the same word (« ${st.player.word} » / « ${st.explorer.word} »)`);
+    check(st.player.css.backgroundColor === "rgb(13, 19, 18)" && st.player.css.borderTopColor === st.player.css.color && st.player.css.color === "rgb(76, 194, 168)", "« Ouvrir un .cof »: outlined — a dark fill, the accent border and text (the mock-up's design, not the filled accent button)");
+  }
   // the light theme: the moon (what a click gives), the same in the three tools
   for (const tool of ["builder", "player", "explorer"]) {
     const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, colorScheme: "light", locale: "fr-FR" }); await ctx.route(/^https?:\/\/(?!localhost)/, r => r.abort());
@@ -110,5 +151,6 @@ const CLARA = path.join(ROOT, "viewer", "samples", "clara-mercier.cof");
     check(g[0] === "🌙" && g[1] === "Passer en sombre" && g[2] === g[1], `${tool}, light theme: « 🌙 » named « Passer en sombre » ` + JSON.stringify(g)); await ctx.close(); }
   { const f = ["builder", "player", "explorer"].map(t => seen[t].empty.font); check(new Set(f).size === 1, `the three titles in the same font, size and weight (${f[0]})`); }
   check(errors.length === 0, "no page error" + (errors.length ? " — " + errors.slice(0, 3).join(" | ") : ""));
+  fs.rmSync(WORK, { recursive: true, force: true });
   await browser.close(); server.close(); console.log(ok ? `ALL OK (${n} checks)` : "SOME CHECKS FAILED"); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });

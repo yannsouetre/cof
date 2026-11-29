@@ -48,26 +48,40 @@ label.l{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
 .cb-c h1{margin:0;font:700 19px var(--display);letter-spacing:-.01em;white-space:nowrap;color:#f0ede6}
 .cb-c .pmark{display:flex;color:var(--mint)}.cb-c .pmark svg{flex:none;width:30px;height:30px}
 .cb-r{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
-.cb-icons{display:grid;grid-template-columns:32px 32px 32px 54px 32px;column-gap:6px;align-items:center;flex:none}
+.cb-icons{display:grid;grid-template-columns:32px 32px 54px 32px;column-gap:6px;align-items:center;flex:none}   /* the player has no Guide: its slot, the leftmost, is not kept — the others keep their distance from the right edge (owner's review of 29 Nov.: room for the title at the centre) */
 .cb-ib{display:inline-grid;place-items:center;width:32px;height:30px;padding:0;border-radius:8px;line-height:0;cursor:pointer}
 .cb-ib .ic{font-size:15px;line-height:1}
-.cb-guide{grid-area:1/1}.cb-home{grid-area:1/2}.cb-theme{grid-area:1/3}.cb-lang{grid-area:1/4}.cb-set{grid-area:1/5}
+.cb-home{grid-area:1/1}.cb-theme{grid-area:1/2}.cb-lang{grid-area:1/3}.cb-set{grid-area:1/4}
 .cb-lang{width:54px;height:30px;padding:0 4px 0 10px;border-radius:999px;font:600 12px var(--mono);letter-spacing:.04em;cursor:pointer}
 .bar-top .cb-ib{background:transparent;color:#eef3f1;border:1px solid #3a4a47}.bar-top .cb-ib:hover{border-color:var(--teal)}.bar-top .cb-ib[disabled]{color:#a9b8b3;border-color:#2c3a37;cursor:not-allowed}
 .bar-top .cb-lang{background:#0d1312;color:#eef3f1;border:1px solid #3a4a47;font:600 12px var(--mono);padding:0 4px 0 10px;max-width:none}
 .bar-top .cb-l .btn,.bar-top .cb-r .btn,.bar-top .cb-r .mstate{height:30px;padding-top:0;padding-bottom:0;white-space:nowrap;flex:none}
 .cb-l .who{flex:0 1000 auto}.cb-l .pre{flex:0 1 auto;min-width:64px}.cb-l .pre label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
-/* lot 3 (A1, review of the common bar): nothing in a bar covers, hides or clips anything else. When room lacks, the bar gives way in one order
-   (cbLayout()): the title slides off the middle, then loses its words (its icon stays), then goes; only then the left zone's elastic text
-   shortens (« … »), and last the zones wrap onto more rows, as the published bars did. The zones keep their grid cells (no overlap) */
+/* lot 3 (A1, review of the common bar; owner's review of 29 Nov.): nothing in a bar covers, hides or clips anything else, and the title stays at
+   the true centre. When room lacks, the bar gives way in one order (cbLayout()): the left zone's elastic text shortens (« … »), the right
+   zone's [data-cb-word] buttons lose their word, the title loses its words (its icon stays, centred), then goes; last the zones wrap onto
+   more rows, as the published bars did. The zones keep their grid cells (no overlap) */
 .cb>.cb-l{grid-area:1/1}.cb>.cb-c{grid-area:1/2}.cb>.cb-r{grid-area:1/3}
 .cb.cb-t2>.cb-c>:not(svg):not(.pmark){display:none}.cb.cb-t3>.cb-c{display:none}
 .cb.cb-wrap{display:flex;flex-wrap:wrap;align-items:center;row-gap:6px}.cb.cb-wrap>.cb-c{display:none}
 .cb.cb-wrap>.cb-l{flex:1 1 auto;flex-wrap:wrap;row-gap:6px}.cb.cb-wrap>.cb-r{flex:0 1 auto;margin-left:auto;flex-wrap:wrap;justify-content:flex-end;row-gap:6px}
 .cb.cb-measure>.cb-l,.cb.cb-measure>.cb-r{width:max-content;justify-self:start;flex-wrap:nowrap}.cb.cb-measure>.cb-l>*,.cb.cb-measure>.cb-r>*{flex-shrink:0}
 [data-cb-min]{min-width:min(100%,var(--cbmin,0px))}
-.bar-top.cb-wrap>.cb-l{display:contents}.bar-top.cb-wrap .who{flex:1 1 var(--cbmin,200px)}   /* the player's last resort: its items wrap one by one, as published (the character first, its name, mark and age whole) */
-.cb-m-cap #charSub .cs-sum,.cb-m-cap #charSub:not(:has(span)){max-width:120px}.cb-m-zero #charSub .cs-sum,.cb-m-zero #charSub:not(:has(span)){max-width:60px}   /* the player's elastic text: the summary (the tagline on the empty page) — 120 px kept before the title gives way, 60 px before the row wraps */
+.bar-top.cb-wrap>.cb-l{display:contents}.bar-top.cb-wrap .isel{flex:0 1 auto}   /* the player's last resort: its items wrap one by one (the selector first) */
+.cb-m-cap .ibtn .nm,.cb-m-cap .tagl{max-width:120px}.cb-m-zero .ibtn .nm,.cb-m-zero .tagl{max-width:60px}   /* the player's elastic text: the name and preset in the pill (the tagline on the empty page) — 120 px kept before the title gives way, 60 px before the row wraps */
+/* lot 3 (owner's review of 29 Nov.): the item selector in the player's colours (tools/shared/cofitemsel.js); its list in the page's theme */
+.bar-top .isel{flex:0 1 auto;--is-accent:var(--teal);--is-pill:#0d1312;--is-ink:#f0ede6;--is-muted:#a9b8b3}
+.isel .ilist{--is-accent:var(--accent);--is-panel:var(--panel);--is-ink2:var(--ink);--is-line:var(--line);--is-muted2:var(--muted);--is-bg:var(--bg)}
+.isel .phwrap{display:flex;flex:none;position:relative}.isel .ph.av{width:30px;height:30px;border:0;font:600 11.5px/1 var(--body);color:#fff}
+.isel .ph.kit{outline:1px dashed var(--mint);outline-offset:-1px}.isel .phtag{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:var(--night);padding:0 3px;border-radius:4px;font:600 8.5px/1 var(--body);color:var(--mint);white-space:nowrap;max-width:60px;overflow:hidden;text-overflow:ellipsis}
+.tagl{flex:0 1 auto;min-width:0;color:#a9b8b3;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb-hold{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.ilist .ibox #charSub{display:block;white-space:normal;color:var(--muted);font-size:12.5px;line-height:1.4}.ilist .ibox .nmore{font-weight:600;color:var(--ink)}
+.charmark{padding:3px clamp(12px,3vw,20px);background:var(--night);border-bottom:1px solid #1d2826;color:#d7e0dd;font-size:12.5px;line-height:1.35}
+/* lot 3 (owner's review of 29 Nov.): « Ouvrir un .cof » — one design in the player and the explorer, the same rule in both pages (the
+   explorer's own tokens in its light theme; tests/shared/bar_test.js compares the two buttons' computed styles) */
+.cb .cof-open{display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;height:30px;margin:0;padding:0 10px;border:1px solid var(--cof-open-ink,#4cc2a8);border-radius:8px;background:var(--cof-open-bg,#0d1312);color:var(--cof-open-ink,#4cc2a8);font:600 13px/1 "COF Sans","Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;flex:none;cursor:pointer}
+.cb .cof-open:hover{background:var(--cof-open-hover,rgba(76,194,168,.14))}.cb .cof-open[disabled]{opacity:.55;cursor:not-allowed}.cb .cof-open .ic{font-size:14px;line-height:1}
 .cb-l .pre select{max-width:170px;height:30px;padding-top:0;padding-bottom:0}
 .who{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 238px}
 .who .ph{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--mint);flex:none;background:#1b2a28;display:grid;place-items:center;font:700 18px var(--display);color:var(--mint);overflow:hidden}
@@ -77,7 +91,7 @@ label.l{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
 .who b{display:block;font:700 18px/1.15 var(--display);color:#f0ede6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who small{display:block;color:#a9b8b3;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* merge of the rights audit into lot 1 (2.d): the licence mark is never cut — the summary shrinks first, with an ellipsis */
-.who small#charSub:has(span){display:flex;align-items:baseline;min-width:0;white-space:normal}#charSub .cs-mark{flex:0 0 auto;max-width:100%;white-space:normal}#charSub .cs-orig{flex:0 0 auto;white-space:nowrap}#charSub .cs-sum{flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#charSub .cs-rest{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* the summary goes first, then the age; the mark wraps rather than being cut (its narrowest is its longest word) */
+#charSub .cs-mark{font-weight:600}   /* lot 3 (29 Nov.): the whole line, wrapped, in the selector's open list; the licence mark also stays under the bar (#charMark) */
 .bar-top select{font-family:var(--body);width:auto;max-width:100%;background:#0d1312;color:#eef3f1;border:1px solid #2f3d3a;padding:6px 8px;font-size:13.5px;min-width:0}
 .pre{display:flex;align-items:center;gap:6px;font-size:12px;color:#a9b8b3;font-family:var(--mono);letter-spacing:.04em;min-width:0;max-width:100%}
 .pre select{max-width:min(205px,60vw)}
@@ -269,14 +283,12 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
 @media (max-width:600px){   /* UX-19: at 390 px the header is about a third of its former height */
  header.bar-top{--cb-flow:1;display:flex;flex-wrap:wrap;align-items:center;padding:6px 10px;gap:6px 8px;min-height:0}
  .bar-top .cb-l,.bar-top .cb-r{display:contents}.bar-top .cb-c{display:none}   /* lot 3 (A1): on a phone the zones flow as before; the title gives way, as the mark did */
- .bar-top .who .ph,.bar-top .phwrap .ph{width:34px;height:34px;font-size:15px}
- .bar-top #charSub:not([data-ipmark]){display:none}
- .bar-top #charSub[data-ipmark] .cs-sum,.bar-top #charSub[data-ipmark] .cs-rest{display:none}.bar-top #charSub[data-ipmark]{overflow:visible}   /* 2.d: on a phone the licence mark stays, on its own line under the name, wrapped, never cut */
+ .bar-top .isel .ph.av{width:28px;height:28px}
  .bar-top .pre select{padding:3px 6px;font-size:13px;height:auto}
- .bar-top .who{flex:1 1 150px;min-width:0;order:0}.bar-top .who:has(#charSub[data-ipmark]){flex-basis:100%}.bar-top #charSub .cs-mark{flex:0 1 auto;max-width:none}   /* review: a licence mark takes the row, wrapped as published */
- header.bar-top:has(#charSub[data-ipmark]) .cb-icons{order:4}.bar-top .cb-ib,.bar-top .cb-lang{height:26px}header.bar-top .cb-l .btn,header.bar-top .cb-r .btn{height:27px}   /* then the lists, then the buttons, as published; the icons as tall as the published buttons */.bar-top #charName{font-size:16px}.bar-top #preWrap,.bar-top #idWrap{flex:1 1 30%;min-width:0;order:2}.bar-top .pre select{max-width:100%;width:100%}
+ .bar-top .isel,.bar-top .tagl{flex:1 1 150px;min-width:0;order:0}.bar-top .ibtn{width:100%}.bar-top .notemark{order:0}   /* lot 3 (29 Nov.): the selector first, its ⓘ next to it */
+ .bar-top .cb-ib,.bar-top .cb-lang{height:26px}header.bar-top .cb-l .btn,header.bar-top .cb-r .btn{height:27px}   /* then the lists, then the buttons, as published; the icons as tall as the published buttons */
  .bar-top .cb-icons{order:1;margin-left:auto;grid-template-columns:32px 32px 46px 32px;column-gap:4px}.bar-top .cb-home{grid-area:1/1}.bar-top .cb-theme{grid-area:1/2}.bar-top .cb-lang{grid-area:1/3;width:46px;padding:0 2px 0 6px}.bar-top .cb-set{grid-area:1/4}
- .bar-top #btnLived,.bar-top #modelState,.bar-top #btnOpen{order:3}
+ .bar-top #btnLived,.bar-top #modelState,.bar-top #btnOpen{order:3}.bar-top .cof-open .lbl{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.cb .cof-open{height:27px;padding:0 8px}
  .bar-top .cb-l .btn,.bar-top .cb-r .btn,.bar-top .cb-r .mstate{padding:3px 8px;font-size:12px;min-height:0;line-height:1.3;height:auto}
  /* E34: on a phone the header and the buttons under the input are icons only — the word stays the accessible name (visually hidden) */
  .bar-top .btn .lbl,.acts .btn .lbl{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
@@ -302,18 +314,22 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
 </defs></svg>
 <header class="night bar-top cb">
   <div class="cb-l">
-  <div class="who" data-cb-min>
-    <div class="phwrap"><div class="ph" id="portrait" aria-hidden="true">C</div><span class="phtag" id="portraitTag" hidden></span></div>
-    <div style="min-width:0"><div class="nmrow"><b id="charName">COF Player</b><button class="notemark" type="button" id="noteMark" aria-expanded="false" aria-controls="notesPop" hidden><span id="noteMarkIc" aria-hidden="true">ⓘ</span></button></div><small id="charSub" data-t="tagline">Talk with a character file</small></div>
+  <small class="tagl" id="tagLine" data-t="tagline" data-cb-min>Talk with a character file</small>
+  <!-- lot 3 (owner's review of 29 Nov.): the item selector of the common bar (tools/shared/cofitemsel.js) — the pill (portrait, name, the
+       preset under it), the list of the file's items when open; it replaces the portrait / name / summary line and the two lists -->
+  <div class="isel" id="itemSel" hidden>
+    <button type="button" class="ibtn" id="itemPill" aria-expanded="false" aria-controls="itemList"><span class="avs" id="pillAvs"><span class="phwrap"><span class="ph av" id="portrait" aria-hidden="true">C</span><span class="phtag" id="portraitTag" hidden></span></span></span><span class="nm"><b id="charName">COF Player</b><small id="pillSub"></small></span><span class="ar" aria-hidden="true">▾</span></button>
+    <div class="ilist" id="itemList" role="group" aria-labelledby="charName" hidden></div>
   </div>
-  <div class="pre" id="idWrap" hidden><label for="selIdentity" data-t="character">CHARACTER</label><select id="selIdentity"></select></div>
-  <div class="pre" id="preWrap" hidden data-tt="presetHelp"><label for="selPreset" data-t="presetLbl">PRESET</label><select id="selPreset"></select></div>
+  <button class="notemark" type="button" id="noteMark" aria-expanded="false" aria-controls="notesPop" hidden><span id="noteMarkIc" aria-hidden="true">ⓘ</span></button>
+  <!-- the former lists, kept as the model the selector drives (same handlers, same gates): out of sight, out of the keyboard's way -->
+  <div class="cb-hold" aria-hidden="true"><div class="pre" id="idWrap" hidden><select id="selIdentity" tabindex="-1"></select></div><div class="pre" id="preWrap" hidden><select id="selPreset" tabindex="-1"></select></div></div>
   <button class="btn primary" type="button" id="btnLived" disabled><span class="ic" aria-hidden="true">🕰️</span> <span class="lbl" data-t="saveLived">Integrate as a memory</span></button>
   </div>
   <div class="cb-c"><span class="pmark" title="COF Player"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="10" r="3.2"/><path d="M2.5 20.5c0-3.3 2.4-5.5 5.5-5.5s5.5 2.2 5.5 5.5"/><path d="M13.5 3.5h7a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5h-3.2l-2.6 2.3V11h-1.2a1.5 1.5 0 0 1-1.5-1.5V5a1.5 1.5 0 0 1 1.5-1.5z"/></svg></span><h1>COF Player</h1></div>
   <div class="cb-r">
     <button class="mstate" type="button" id="modelState"></button>
-    <button class="btn" type="button" id="btnOpen"><span class="ic" aria-hidden="true">📂</span> <span class="lbl" data-t="open">Open a .cof</span></button>
+    <button class="cof-open" type="button" id="btnOpen"><span class="ic" aria-hidden="true">📂</span><span class="lbl" data-t="open">Open a .cof</span></button>
     <div class="cb-icons">
     <button class="cb-ib cb-home" type="button" id="btnHome" hidden data-tt="homeName" data-ta="homeName"><span class="ic" aria-hidden="true">🏠</span></button>
     <button class="cb-ib cb-theme" type="button" id="btnTheme"></button>
@@ -321,9 +337,11 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
     <button class="cb-ib cb-set" type="button" id="btnSettings" data-tt="settings" data-ta="settings"><span class="ic" aria-hidden="true">⚙</span></button>
     </div>
   </div>
+  <div class="charsub-home" hidden><small id="charSub"></small></div>
   <div class="notespop" id="notesPop" role="region" aria-labelledby="notesTitle" hidden><b id="notesTitle">About this character</b><div id="notices"></div></div>
   <input type="file" id="fileOpen" accept=".cof,application/vnd.cof.character+zip,application/zip" hidden>
 </header>
+<div class="charmark" id="charMark" hidden></div>
 
 <div class="main" id="main">
   <section class="chat" aria-label="Conversation" data-ta="conversation">
@@ -478,6 +496,9 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
 </script>
 <script>
 /*@inline:tools/shared/cofdraft.js@*/
+</script>
+<script>
+/*@inline:tools/shared/cofitemsel.js@*/
 </script>
 <script>
 "use strict";

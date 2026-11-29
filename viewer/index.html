@@ -52,21 +52,31 @@ header button{padding:4px 9px;font-size:13px;white-space:nowrap}
 .cb-c h1{margin:0;font:700 19px var(--display);letter-spacing:-.01em;white-space:nowrap}
 .cb-c>svg{flex:none;width:30px;height:30px}
 .cb-r{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
-/* lot 3 (A1, review of the common bar): nothing in a bar covers, hides or clips anything else. When room lacks, the bar gives way in one order
-   (cbLayout()): the title slides off the middle, then loses its words (its icon stays), then goes; only then the left zone's elastic text
-   shortens (« … »), and last the zones wrap onto more rows, as the published bars did. The zones keep their grid cells (no overlap) */
+/* lot 3 (A1, review of the common bar; owner's review of 29 Nov.): nothing in a bar covers, hides or clips anything else, and the title stays at
+   the true centre. When room lacks, the bar gives way in one order (cbLayout()): the left zone's elastic text shortens (« … »), the right
+   zone's [data-cb-word] buttons lose their word, the title loses its words (its icon stays, centred), then goes; last the zones wrap onto
+   more rows, as the published bars did. The zones keep their grid cells (no overlap) */
 .cb>.cb-l{grid-area:1/1}.cb>.cb-c{grid-area:1/2}.cb>.cb-r{grid-area:1/3}
 .cb.cb-t2>.cb-c>:not(svg):not(.pmark){display:none}.cb.cb-t3>.cb-c{display:none}
 .cb.cb-wrap{display:flex;flex-wrap:wrap;align-items:center;row-gap:6px}.cb.cb-wrap>.cb-c{display:none}
 .cb.cb-wrap>.cb-l{flex:1 1 auto;flex-wrap:wrap;row-gap:6px}.cb.cb-wrap>.cb-r{flex:0 1 auto;margin-left:auto;flex-wrap:wrap;justify-content:flex-end;row-gap:6px}
 .cb.cb-measure>.cb-l,.cb.cb-measure>.cb-r{width:max-content;justify-self:start;flex-wrap:nowrap}.cb.cb-measure>.cb-l>*,.cb.cb-measure>.cb-r>*{flex-shrink:0}
 [data-cb-min]{min-width:min(100%,var(--cbmin,0px))}
-.cb-icons{display:grid;grid-template-columns:32px 32px 32px 54px 32px;column-gap:6px;align-items:center;flex:none}
+.cb-icons{display:grid;grid-template-columns:32px 32px 54px 32px;column-gap:6px;align-items:center;flex:none}   /* no Guide: its slot, the leftmost, is not kept; Paramétrage's, the rightmost, is — the icons keep their distance from the right edge (owner's review of 29 Nov.: room for the title at the centre) */
 .cb-ib{display:inline-grid;place-items:center;width:32px;height:30px;padding:0;border-radius:8px;line-height:0;cursor:pointer}
 .cb-ib .ic{font-size:15px;line-height:1}
-.cb-guide{grid-area:1/1}.cb-home{grid-area:1/2}.cb-theme{grid-area:1/3}.cb-lang{grid-area:1/4}.cb-set{grid-area:1/5}
+.cb-home{grid-area:1/1}.cb-theme{grid-area:1/2}.cb-lang{grid-area:1/3}.cb-set{grid-area:1/4}
 .cb-lang{width:54px;height:30px;padding:0 4px 0 10px;border-radius:999px;font:600 12px var(--mono);letter-spacing:.04em;cursor:pointer}
-.cb-open{display:inline-flex;align-items:center;gap:6px;height:30px;font-weight:600}
+/* lot 3 (owner's review of 29 Nov.): « Ouvrir un .cof » — one design in the player and the explorer, the same rule in both pages: outlined,
+   a dark fill, the accent border and text, the folder icon (the explorer's own tokens in its light theme; tests/shared/bar_test.js
+   compares the two buttons' computed styles) */
+:root{--cof-open-bg:var(--panel);--cof-open-ink:var(--accent);--cof-open-hover:var(--accent-soft)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--cof-open-bg:#0d1312;--cof-open-ink:#4cc2a8;--cof-open-hover:rgba(76,194,168,.14)}}
+:root[data-theme="dark"]{--cof-open-bg:#0d1312;--cof-open-ink:#4cc2a8;--cof-open-hover:rgba(76,194,168,.14)}
+.cb .cof-open{display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;height:30px;margin:0;padding:0 10px;border:1px solid var(--cof-open-ink,#4cc2a8);border-radius:8px;background:var(--cof-open-bg,#0d1312);color:var(--cof-open-ink,#4cc2a8);font:600 13px/1 "COF Sans","Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;flex:none;cursor:pointer}
+.cb .cof-open:hover{background:var(--cof-open-hover,rgba(76,194,168,.14))}.cb .cof-open[disabled]{opacity:.55;cursor:not-allowed}.cb .cof-open .ic{font-size:14px;line-height:1}
+/* the right zone's buttons that give their word way before the title moves (cbLayoutOne): the word stays their name on hover and for the readers */
+.cb.cb-rc [data-cb-word] [data-i]{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 header .cb-l button,header .cb-r>button{height:30px}
 header .cb-lang{border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 #about{margin-top:28px;font-size:12.5px}
@@ -200,8 +210,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <div class="cb-c brand"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><circle cx="32" cy="17.5" r="13" fill="currentColor"/><path d="M5.5 60a26.5 26 0 0 1 53 0Z" fill="currentColor"/><circle cx="32" cy="47" r="7" fill="var(--panel)"/></svg>
   <h1 id="appTitle" title="Character Open File 1.2 · explorer 1.2.3.2">COF Explorer</h1></div>
   <div class="cb-r">
-  <button id="btnPlayer" hidden style="display:inline-flex;align-items:center;gap:6px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="10" r="3.2"/><path d="M2.5 20.5c0-3.3 2.4-5.5 5.5-5.5s5.5 2.2 5.5 5.5"/><path d="M13.5 3.5h7a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5h-3.2l-2.6 2.3V11h-1.2a1.5 1.5 0 0 1-1.5-1.5V5a1.5 1.5 0 0 1 1.5-1.5z"/></svg><span data-i="toPlayer">Open in the player</span></button>
-  <button id="btnOpen" class="primary cb-open"><span aria-hidden="true">📂</span><span data-i="open">Open a .cof</span></button>
+  <button id="btnPlayer" data-cb-word hidden style="display:inline-flex;align-items:center;gap:6px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="10" r="3.2"/><path d="M2.5 20.5c0-3.3 2.4-5.5 5.5-5.5s5.5 2.2 5.5 5.5"/><path d="M13.5 3.5h7a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5h-3.2l-2.6 2.3V11h-1.2a1.5 1.5 0 0 1-1.5-1.5V5a1.5 1.5 0 0 1 1.5-1.5z"/></svg><span data-i="toPlayer">Open in the player</span></button>
+  <button id="btnOpen" class="cof-open"><span class="ic" aria-hidden="true">📂</span><span data-i="open">Open a .cof</span></button>
   <div class="cb-icons">
   <button id="btnHome" class="cb-ib cb-home" type="button" hidden title="Home: close the file shown" aria-label="Home: close the file shown"><span class="ic" aria-hidden="true">🏠</span></button>
   <button id="btnTheme" class="cb-ib cb-theme" type="button" aria-label="Light / dark"></button>
@@ -426,26 +436,29 @@ Object.assign(EN,{"homeTip":"Home: close the file shown","toLight":"Switch to li
 /* lot 3 (A1): the common bar's emoji (the same glyph in the same slot as the builder and the player) and names */
 const CB_SUN='<span class="ic" aria-hidden="true">☀️</span>',CB_MOON='<span class="ic" aria-hidden="true">🌙</span>';
 function barNames(){const h=document.getElementById("btnHome");if(h){h.title=tr("homeTip");h.setAttribute("aria-label",tr("homeTip"))}const t=document.getElementById("appTitle");if(t)t.title="Character Open File 1.2 · "+(document.getElementById("ver")||{}).textContent}
-/* lot 3 (A1, review of the common bar): the one order in which a bar gives way — the same function in the builder, the player and the
-   explorer (tests/shared/bar_test.js, bar_width_test.js). It reads each zone's natural width: Lnat (the left zone whole), Lt (its elastic text
-   — the player's summary — kept to 120 px), Lw (kept to 60 px), R (the right zone), the title with and without its words.
-   One row: the title centred when there is room, else beside the left zone, then its icon alone, then nothing; else the zones wrap. An
-   element marked [data-cb-min] never goes below its width without the elastic text (the player's name, mark and age stay whole) */
+/* lot 3 (A1, review of the common bar; owner's review of 29 Nov.): the one order in which a bar gives way — the same function in the builder,
+   the player and the explorer (tests/shared/bar_test.js, bar_width_test.js). The title sits at the TRUE centre of the bar whatever the
+   widths of the side zones: the left zone shrinks first (its elastic text — the player's name and preset in the selector — down to 120 px,
+   with « … »); then the right zone's buttons marked [data-cb-word] lose their word (kept as their name on hover and for the readers); then
+   the title loses its words (its icon stays), still centred; then it goes; last the zones wrap onto more rows. It reads each zone's natural
+   width: Lt / Lw (the left zone with its elastic text kept to 120 / 60 px), R / R2 (the right zone with and without those words), the title
+   with and without its words. An element marked [data-cb-min] never goes below its width without the elastic text */
 function cbLayoutOne(h){
   if(!h.getClientRects().length)return;
   const l=h.querySelector(":scope>.cb-l"),c=h.querySelector(":scope>.cb-c"),r=h.querySelector(":scope>.cb-r");if(!l||!c||!r)return;
   const mins=[...h.querySelectorAll("[data-cb-min]")];for(const e of mins)e.style.removeProperty("--cbmin");
-  h.classList.remove("cb-t2","cb-t3","cb-wrap");h.style.removeProperty("grid-template-columns");
+  h.classList.remove("cb-t2","cb-t3","cb-wrap","cb-rc");h.style.removeProperty("grid-template-columns");
   if(getComputedStyle(h).getPropertyValue("--cb-flow").trim()==="1")return;   /* the player's phone layout: the zones flow, as published */
   const w=e=>e.getBoundingClientRect().width;h.classList.add("cb-measure");
-  const Lnat=w(l),R=w(r),T1=w(c);h.classList.add("cb-t2");const T2=w(c);h.classList.remove("cb-t2");
+  const Lnat=w(l),R=w(r),T1=w(c);h.classList.add("cb-t2");const T2=w(c);h.classList.remove("cb-t2");h.classList.add("cb-rc");const R2=w(r);h.classList.remove("cb-rc");
   h.classList.add("cb-m-cap");const Lt=w(l);h.classList.remove("cb-m-cap");h.classList.add("cb-m-zero");const Lw=w(l);const m=mins.map(w);h.classList.remove("cb-m-zero","cb-measure");
   mins.forEach((e,i)=>e.style.setProperty("--cbmin",Math.ceil(m[i])+"px"));
-  const cs=getComputedStyle(h),W=h.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),g=parseFloat(cs.columnGap)||0,fit=(L,T)=>Math.ceil(L)+Math.ceil(R)+T+2*g<=W;
-  const mode=fit(Lt,T1)?"":fit(Lt,T2)?"cb-t2":fit(Lw,0)?"cb-t3":"cb-wrap";if(mode)h.classList.add(mode);
-  if(mode==="cb-wrap")return;
-  const T=mode===""?T1:mode==="cb-t2"?T2:0,half=(W-T)/2-g,room=W-T-Math.ceil(R)-2*g,lc=Math.max(0,Math.min(Math.max(half,Math.ceil(Lnat)),room));
-  h.style.gridTemplateColumns=`${Math.floor(lc)}px ${mode==="cb-t3"?"0px":"auto"} minmax(0,1fr)`;
+  const cs=getComputedStyle(h),W=h.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),g=parseFloat(cs.columnGap)||0;
+  const half=T=>(W-T)/2-g,centred=(RR,T)=>Math.ceil(Lt)<=half(T)&&Math.ceil(RR)<=half(T);
+  const mode=centred(R,T1)?"":centred(R2,T1)?"cb-rc":centred(R2,T2)?"cb-rc cb-t2":Math.ceil(Lw)+Math.ceil(R2)+2*g<=W?"cb-rc cb-t3":"cb-wrap";
+  if(mode)h.classList.add(...mode.split(" "));
+  if(mode==="cb-wrap"||!/cb-t3/.test(mode))return;   /* centred: the grid's two equal side columns (minmax(0,1fr) auto minmax(0,1fr)) */
+  const lc=Math.max(0,Math.min(Math.ceil(Lnat),W-Math.ceil(R2)-2*g));h.style.gridTemplateColumns=`${Math.floor(lc)}px 0px minmax(0,1fr)`;
 }
 function cbLayout(){for(const h of document.querySelectorAll(".cb"))cbLayoutOne(h)}
 {let q=0;const later=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;cbLayout()})};

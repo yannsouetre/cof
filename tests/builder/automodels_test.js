@@ -115,7 +115,7 @@ const models = c => c.calls.filter(x => /models/.test(x)).length;
         const withVer = [...document.querySelectorAll("#dlg *")].filter(x => [...x.childNodes].some(n => n.nodeType === 3 && n.data.includes(vv)) && x.offsetParent !== null);
         return { txt: e && e.textContent, n: withVer.length, old: !!document.querySelector("#dlg [data-aiversion]"), last: !!body && [...body.children].filter(x => x.offsetParent !== null).pop() === e,
           tr: Object.keys(I18N).filter(l => l !== "fr" && !(I18N[l] || {})["· page {r}"]) }; }, vv);
-      check(pb === "r39-barre" && v.txt === global.__VER && v.n === 1 && !v.old && v.last && !v.tr.length, "H17 / lot 3 builder: one version line, the last of ⚙ Paramétrage — « " + v.txt + " » (" + v.n + " line(s) with " + vv + (v.old ? ", the old « Version : … » line still there" : "") + (v.tr.length ? ", « · page {r} » untranslated in " + v.tr : "") + ")"); }
+      check(pb === "r39-barre2" && v.txt === global.__VER && v.n === 1 && !v.old && v.last && !v.tr.length, "H17 / lot 3 builder: one version line, the last of ⚙ Paramétrage — « " + v.txt + " » (" + v.n + " line(s) with " + vv + (v.old ? ", the old « Version : … » line still there" : "") + (v.tr.length ? ", « · page {r} » untranslated in " + v.tr : "") + ")"); }
     await p.fill("#dlg [data-ai=key]", "sk-openai-setting"); await p.press("#dlg [data-ai=key]", "Tab"); await p.waitForTimeout(300);
     await p.evaluate(() => { const o = document.querySelector("#dlg [data-aimodeledit]"); if (o) o.click(); }); await p.waitForTimeout(80);
     await p.click("#dlg [data-aitest]"); await p.waitForFunction(() => document.querySelector("#dlg [data-aitestout]")?.dataset.ok === "0", null, { timeout: 8000 });

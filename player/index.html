@@ -48,26 +48,40 @@ label.l{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
 .cb-c h1{margin:0;font:700 19px var(--display);letter-spacing:-.01em;white-space:nowrap;color:#f0ede6}
 .cb-c .pmark{display:flex;color:var(--mint)}.cb-c .pmark svg{flex:none;width:30px;height:30px}
 .cb-r{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
-.cb-icons{display:grid;grid-template-columns:32px 32px 32px 54px 32px;column-gap:6px;align-items:center;flex:none}
+.cb-icons{display:grid;grid-template-columns:32px 32px 54px 32px;column-gap:6px;align-items:center;flex:none}   /* the player has no Guide: its slot, the leftmost, is not kept — the others keep their distance from the right edge (owner's review of 29 Nov.: room for the title at the centre) */
 .cb-ib{display:inline-grid;place-items:center;width:32px;height:30px;padding:0;border-radius:8px;line-height:0;cursor:pointer}
 .cb-ib .ic{font-size:15px;line-height:1}
-.cb-guide{grid-area:1/1}.cb-home{grid-area:1/2}.cb-theme{grid-area:1/3}.cb-lang{grid-area:1/4}.cb-set{grid-area:1/5}
+.cb-home{grid-area:1/1}.cb-theme{grid-area:1/2}.cb-lang{grid-area:1/3}.cb-set{grid-area:1/4}
 .cb-lang{width:54px;height:30px;padding:0 4px 0 10px;border-radius:999px;font:600 12px var(--mono);letter-spacing:.04em;cursor:pointer}
 .bar-top .cb-ib{background:transparent;color:#eef3f1;border:1px solid #3a4a47}.bar-top .cb-ib:hover{border-color:var(--teal)}.bar-top .cb-ib[disabled]{color:#a9b8b3;border-color:#2c3a37;cursor:not-allowed}
 .bar-top .cb-lang{background:#0d1312;color:#eef3f1;border:1px solid #3a4a47;font:600 12px var(--mono);padding:0 4px 0 10px;max-width:none}
 .bar-top .cb-l .btn,.bar-top .cb-r .btn,.bar-top .cb-r .mstate{height:30px;padding-top:0;padding-bottom:0;white-space:nowrap;flex:none}
 .cb-l .who{flex:0 1000 auto}.cb-l .pre{flex:0 1 auto;min-width:64px}.cb-l .pre label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
-/* lot 3 (A1, review of the common bar): nothing in a bar covers, hides or clips anything else. When room lacks, the bar gives way in one order
-   (cbLayout()): the title slides off the middle, then loses its words (its icon stays), then goes; only then the left zone's elastic text
-   shortens (« … »), and last the zones wrap onto more rows, as the published bars did. The zones keep their grid cells (no overlap) */
+/* lot 3 (A1, review of the common bar; owner's review of 29 Nov.): nothing in a bar covers, hides or clips anything else, and the title stays at
+   the true centre. When room lacks, the bar gives way in one order (cbLayout()): the left zone's elastic text shortens (« … »), the right
+   zone's [data-cb-word] buttons lose their word, the title loses its words (its icon stays, centred), then goes; last the zones wrap onto
+   more rows, as the published bars did. The zones keep their grid cells (no overlap) */
 .cb>.cb-l{grid-area:1/1}.cb>.cb-c{grid-area:1/2}.cb>.cb-r{grid-area:1/3}
 .cb.cb-t2>.cb-c>:not(svg):not(.pmark){display:none}.cb.cb-t3>.cb-c{display:none}
 .cb.cb-wrap{display:flex;flex-wrap:wrap;align-items:center;row-gap:6px}.cb.cb-wrap>.cb-c{display:none}
 .cb.cb-wrap>.cb-l{flex:1 1 auto;flex-wrap:wrap;row-gap:6px}.cb.cb-wrap>.cb-r{flex:0 1 auto;margin-left:auto;flex-wrap:wrap;justify-content:flex-end;row-gap:6px}
 .cb.cb-measure>.cb-l,.cb.cb-measure>.cb-r{width:max-content;justify-self:start;flex-wrap:nowrap}.cb.cb-measure>.cb-l>*,.cb.cb-measure>.cb-r>*{flex-shrink:0}
 [data-cb-min]{min-width:min(100%,var(--cbmin,0px))}
-.bar-top.cb-wrap>.cb-l{display:contents}.bar-top.cb-wrap .who{flex:1 1 var(--cbmin,200px)}   /* the player's last resort: its items wrap one by one, as published (the character first, its name, mark and age whole) */
-.cb-m-cap #charSub .cs-sum,.cb-m-cap #charSub:not(:has(span)){max-width:120px}.cb-m-zero #charSub .cs-sum,.cb-m-zero #charSub:not(:has(span)){max-width:60px}   /* the player's elastic text: the summary (the tagline on the empty page) — 120 px kept before the title gives way, 60 px before the row wraps */
+.bar-top.cb-wrap>.cb-l{display:contents}.bar-top.cb-wrap .isel{flex:0 1 auto}   /* the player's last resort: its items wrap one by one (the selector first) */
+.cb-m-cap .ibtn .nm,.cb-m-cap .tagl{max-width:120px}.cb-m-zero .ibtn .nm,.cb-m-zero .tagl{max-width:60px}   /* the player's elastic text: the name and preset in the pill (the tagline on the empty page) — 120 px kept before the title gives way, 60 px before the row wraps */
+/* lot 3 (owner's review of 29 Nov.): the item selector in the player's colours (tools/shared/cofitemsel.js); its list in the page's theme */
+.bar-top .isel{flex:0 1 auto;--is-accent:var(--teal);--is-pill:#0d1312;--is-ink:#f0ede6;--is-muted:#a9b8b3}
+.isel .ilist{--is-accent:var(--accent);--is-panel:var(--panel);--is-ink2:var(--ink);--is-line:var(--line);--is-muted2:var(--muted);--is-bg:var(--bg)}
+.isel .phwrap{display:flex;flex:none;position:relative}.isel .ph.av{width:30px;height:30px;border:0;font:600 11.5px/1 var(--body);color:#fff}
+.isel .ph.kit{outline:1px dashed var(--mint);outline-offset:-1px}.isel .phtag{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:var(--night);padding:0 3px;border-radius:4px;font:600 8.5px/1 var(--body);color:var(--mint);white-space:nowrap;max-width:60px;overflow:hidden;text-overflow:ellipsis}
+.tagl{flex:0 1 auto;min-width:0;color:#a9b8b3;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb-hold{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.ilist .ibox #charSub{display:block;white-space:normal;color:var(--muted);font-size:12.5px;line-height:1.4}.ilist .ibox .nmore{font-weight:600;color:var(--ink)}
+.charmark{padding:3px clamp(12px,3vw,20px);background:var(--night);border-bottom:1px solid #1d2826;color:#d7e0dd;font-size:12.5px;line-height:1.35}
+/* lot 3 (owner's review of 29 Nov.): « Ouvrir un .cof » — one design in the player and the explorer, the same rule in both pages (the
+   explorer's own tokens in its light theme; tests/shared/bar_test.js compares the two buttons' computed styles) */
+.cb .cof-open{display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;height:30px;margin:0;padding:0 10px;border:1px solid var(--cof-open-ink,#4cc2a8);border-radius:8px;background:var(--cof-open-bg,#0d1312);color:var(--cof-open-ink,#4cc2a8);font:600 13px/1 "COF Sans","Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;flex:none;cursor:pointer}
+.cb .cof-open:hover{background:var(--cof-open-hover,rgba(76,194,168,.14))}.cb .cof-open[disabled]{opacity:.55;cursor:not-allowed}.cb .cof-open .ic{font-size:14px;line-height:1}
 .cb-l .pre select{max-width:170px;height:30px;padding-top:0;padding-bottom:0}
 .who{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 238px}
 .who .ph{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--mint);flex:none;background:#1b2a28;display:grid;place-items:center;font:700 18px var(--display);color:var(--mint);overflow:hidden}
@@ -77,7 +91,7 @@ label.l{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
 .who b{display:block;font:700 18px/1.15 var(--display);color:#f0ede6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who small{display:block;color:#a9b8b3;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* merge of the rights audit into lot 1 (2.d): the licence mark is never cut — the summary shrinks first, with an ellipsis */
-.who small#charSub:has(span){display:flex;align-items:baseline;min-width:0;white-space:normal}#charSub .cs-mark{flex:0 0 auto;max-width:100%;white-space:normal}#charSub .cs-orig{flex:0 0 auto;white-space:nowrap}#charSub .cs-sum{flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#charSub .cs-rest{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* the summary goes first, then the age; the mark wraps rather than being cut (its narrowest is its longest word) */
+#charSub .cs-mark{font-weight:600}   /* lot 3 (29 Nov.): the whole line, wrapped, in the selector's open list; the licence mark also stays under the bar (#charMark) */
 .bar-top select{font-family:var(--body);width:auto;max-width:100%;background:#0d1312;color:#eef3f1;border:1px solid #2f3d3a;padding:6px 8px;font-size:13.5px;min-width:0}
 .pre{display:flex;align-items:center;gap:6px;font-size:12px;color:#a9b8b3;font-family:var(--mono);letter-spacing:.04em;min-width:0;max-width:100%}
 .pre select{max-width:min(205px,60vw)}
@@ -269,14 +283,12 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
 @media (max-width:600px){   /* UX-19: at 390 px the header is about a third of its former height */
  header.bar-top{--cb-flow:1;display:flex;flex-wrap:wrap;align-items:center;padding:6px 10px;gap:6px 8px;min-height:0}
  .bar-top .cb-l,.bar-top .cb-r{display:contents}.bar-top .cb-c{display:none}   /* lot 3 (A1): on a phone the zones flow as before; the title gives way, as the mark did */
- .bar-top .who .ph,.bar-top .phwrap .ph{width:34px;height:34px;font-size:15px}
- .bar-top #charSub:not([data-ipmark]){display:none}
- .bar-top #charSub[data-ipmark] .cs-sum,.bar-top #charSub[data-ipmark] .cs-rest{display:none}.bar-top #charSub[data-ipmark]{overflow:visible}   /* 2.d: on a phone the licence mark stays, on its own line under the name, wrapped, never cut */
+ .bar-top .isel .ph.av{width:28px;height:28px}
  .bar-top .pre select{padding:3px 6px;font-size:13px;height:auto}
- .bar-top .who{flex:1 1 150px;min-width:0;order:0}.bar-top .who:has(#charSub[data-ipmark]){flex-basis:100%}.bar-top #charSub .cs-mark{flex:0 1 auto;max-width:none}   /* review: a licence mark takes the row, wrapped as published */
- header.bar-top:has(#charSub[data-ipmark]) .cb-icons{order:4}.bar-top .cb-ib,.bar-top .cb-lang{height:26px}header.bar-top .cb-l .btn,header.bar-top .cb-r .btn{height:27px}   /* then the lists, then the buttons, as published; the icons as tall as the published buttons */.bar-top #charName{font-size:16px}.bar-top #preWrap,.bar-top #idWrap{flex:1 1 30%;min-width:0;order:2}.bar-top .pre select{max-width:100%;width:100%}
+ .bar-top .isel,.bar-top .tagl{flex:1 1 150px;min-width:0;order:0}.bar-top .ibtn{width:100%}.bar-top .notemark{order:0}   /* lot 3 (29 Nov.): the selector first, its ⓘ next to it */
+ .bar-top .cb-ib,.bar-top .cb-lang{height:26px}header.bar-top .cb-l .btn,header.bar-top .cb-r .btn{height:27px}   /* then the lists, then the buttons, as published; the icons as tall as the published buttons */
  .bar-top .cb-icons{order:1;margin-left:auto;grid-template-columns:32px 32px 46px 32px;column-gap:4px}.bar-top .cb-home{grid-area:1/1}.bar-top .cb-theme{grid-area:1/2}.bar-top .cb-lang{grid-area:1/3;width:46px;padding:0 2px 0 6px}.bar-top .cb-set{grid-area:1/4}
- .bar-top #btnLived,.bar-top #modelState,.bar-top #btnOpen{order:3}
+ .bar-top #btnLived,.bar-top #modelState,.bar-top #btnOpen{order:3}.bar-top .cof-open .lbl{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.cb .cof-open{height:27px;padding:0 8px}
  .bar-top .cb-l .btn,.bar-top .cb-r .btn,.bar-top .cb-r .mstate{padding:3px 8px;font-size:12px;min-height:0;line-height:1.3;height:auto}
  /* E34: on a phone the header and the buttons under the input are icons only — the word stays the accessible name (visually hidden) */
  .bar-top .btn .lbl,.acts .btn .lbl{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
@@ -302,18 +314,22 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
 </defs></svg>
 <header class="night bar-top cb">
   <div class="cb-l">
-  <div class="who" data-cb-min>
-    <div class="phwrap"><div class="ph" id="portrait" aria-hidden="true">C</div><span class="phtag" id="portraitTag" hidden></span></div>
-    <div style="min-width:0"><div class="nmrow"><b id="charName">COF Player</b><button class="notemark" type="button" id="noteMark" aria-expanded="false" aria-controls="notesPop" hidden><span id="noteMarkIc" aria-hidden="true">ⓘ</span></button></div><small id="charSub" data-t="tagline">Talk with a character file</small></div>
+  <small class="tagl" id="tagLine" data-t="tagline" data-cb-min>Talk with a character file</small>
+  <!-- lot 3 (owner's review of 29 Nov.): the item selector of the common bar (tools/shared/cofitemsel.js) — the pill (portrait, name, the
+       preset under it), the list of the file's items when open; it replaces the portrait / name / summary line and the two lists -->
+  <div class="isel" id="itemSel" hidden>
+    <button type="button" class="ibtn" id="itemPill" aria-expanded="false" aria-controls="itemList"><span class="avs" id="pillAvs"><span class="phwrap"><span class="ph av" id="portrait" aria-hidden="true">C</span><span class="phtag" id="portraitTag" hidden></span></span></span><span class="nm"><b id="charName">COF Player</b><small id="pillSub"></small></span><span class="ar" aria-hidden="true">▾</span></button>
+    <div class="ilist" id="itemList" role="group" aria-labelledby="charName" hidden></div>
   </div>
-  <div class="pre" id="idWrap" hidden><label for="selIdentity" data-t="character">CHARACTER</label><select id="selIdentity"></select></div>
-  <div class="pre" id="preWrap" hidden data-tt="presetHelp"><label for="selPreset" data-t="presetLbl">PRESET</label><select id="selPreset"></select></div>
+  <button class="notemark" type="button" id="noteMark" aria-expanded="false" aria-controls="notesPop" hidden><span id="noteMarkIc" aria-hidden="true">ⓘ</span></button>
+  <!-- the former lists, kept as the model the selector drives (same handlers, same gates): out of sight, out of the keyboard's way -->
+  <div class="cb-hold" aria-hidden="true"><div class="pre" id="idWrap" hidden><select id="selIdentity" tabindex="-1"></select></div><div class="pre" id="preWrap" hidden><select id="selPreset" tabindex="-1"></select></div></div>
   <button class="btn primary" type="button" id="btnLived" disabled><span class="ic" aria-hidden="true">🕰️</span> <span class="lbl" data-t="saveLived">Integrate as a memory</span></button>
   </div>
   <div class="cb-c"><span class="pmark" title="COF Player"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="10" r="3.2"/><path d="M2.5 20.5c0-3.3 2.4-5.5 5.5-5.5s5.5 2.2 5.5 5.5"/><path d="M13.5 3.5h7a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5h-3.2l-2.6 2.3V11h-1.2a1.5 1.5 0 0 1-1.5-1.5V5a1.5 1.5 0 0 1 1.5-1.5z"/></svg></span><h1>COF Player</h1></div>
   <div class="cb-r">
     <button class="mstate" type="button" id="modelState"></button>
-    <button class="btn" type="button" id="btnOpen"><span class="ic" aria-hidden="true">📂</span> <span class="lbl" data-t="open">Open a .cof</span></button>
+    <button class="cof-open" type="button" id="btnOpen"><span class="ic" aria-hidden="true">📂</span><span class="lbl" data-t="open">Open a .cof</span></button>
     <div class="cb-icons">
     <button class="cb-ib cb-home" type="button" id="btnHome" hidden data-tt="homeName" data-ta="homeName"><span class="ic" aria-hidden="true">🏠</span></button>
     <button class="cb-ib cb-theme" type="button" id="btnTheme"></button>
@@ -321,9 +337,11 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
     <button class="cb-ib cb-set" type="button" id="btnSettings" data-tt="settings" data-ta="settings"><span class="ic" aria-hidden="true">⚙</span></button>
     </div>
   </div>
+  <div class="charsub-home" hidden><small id="charSub"></small></div>
   <div class="notespop" id="notesPop" role="region" aria-labelledby="notesTitle" hidden><b id="notesTitle">About this character</b><div id="notices"></div></div>
   <input type="file" id="fileOpen" accept=".cof,application/vnd.cof.character+zip,application/zip" hidden>
 </header>
+<div class="charmark" id="charMark" hidden></div>
 
 <div class="main" id="main">
   <section class="chat" aria-label="Conversation" data-ta="conversation">
@@ -1358,7 +1376,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
     if (s.provider !== "mock" && !/^https?:\/\/[^\/]/i.test(s.base || "")) throw new CofAIError(CODES.CONFIG, "no address for this provider: open the settings and type the service's address", { provider: s.provider, reason: "no-base" });
     return { provider: s.provider, base: s.base, key: s.key, model: s.modelId, p: s.p };
   }
-  const COFAI = { version: "1.2.3.2", pageBuild: "r39-barre", providerText, providers: PROVIDERS.map(p => Object.assign({}, p)), provider: byId, settings, complete, endpoint, test, image, errors, MAX_IMAGES, listModels, imageModelCheck, modelCheck, textModels, modelsAuto, modelsState, autoModels, modelProblem, replacementModel, log,
+  const COFAI = { version: "1.2.3.2", pageBuild: "r39-barre2", providerText, providers: PROVIDERS.map(p => Object.assign({}, p)), provider: byId, settings, complete, endpoint, test, image, errors, MAX_IMAGES, listModels, imageModelCheck, modelCheck, textModels, modelsAuto, modelsState, autoModels, modelProblem, replacementModel, log,
     parseJsonLoose, customUrlProblem, isLoopback, mock: { respond: null }, _fetch: null, _adapters: ADAPTERS, _normalise: normalise, _scrub: scrub };
   /* H17 (lot 14): the delivered pages' build, one place for the builder and the player (the owner bumps « r » at each delivery; at the release it goes) */
   COFAI.buildTag = "outils " + COFAI.version + (COFAI.pageBuild ? " · page " + COFAI.pageBuild : "");
@@ -3708,6 +3726,170 @@ IDS AND LINKS (lot 7: links to undefined ids are removed by the tool): every id 
 
 </script>
 <script>
+/* ---- tools/shared/cofitemsel.js (inlined by tools/player/gen.py) ---- */
+/* COF — the item selector of the common top bar (lot 3, owner's review of 29 Nov.; Idéation's mock-up « MAQUETTE-selecteur-trois-outils »,
+   fiche § 2.1 to 2.3). One piece for the three tools — wired in the player only for now; the builder and the explorer adopt it later.
+
+   Closed: one pill at the left of the bar — a round portrait (the host's picture, or initials on a disc tinted per item), the item's name,
+   under it a small line (the player: the preset; « Scène de groupe »), a caret. Open: a list of 360 px under the pill — a heading, the
+   items of the file (round, name, kind in small; on the current item's line, the host may add a <select> — the player's preset —; a
+   checkbox when several may be chosen — the player's group scene —, else a ✓ on the current item), then whatever the host adds below.
+
+   The selector owns no rule: every choice goes back to the host through its callbacks, which call the tool's own functions (the player:
+   the same handlers as its former lists — age gates, consent and rights notices unchanged).
+
+   Markup the host writes (the same in the three tools):
+     <div class="isel" id="…">
+       <button type="button" class="ibtn" aria-expanded="false" aria-controls="…List">
+         <span class="avs"><span class="av">…</span></span><span class="nm"><b>Name</b><small>line</small></span><span class="ar" aria-hidden="true">▾</span>
+       </button>
+       <div class="ilist" id="…List" hidden></div>
+     </div>
+   COFITEMSEL.attach(rootEl, { render(listEl) — fill the open list (helpers below) ; onOpen() ; onClose() })
+     → { open(), close(focusPill), isOpen(), refresh() }
+   Keyboard: the pill is a real button with aria-expanded; ↓ / ↑ (and Home / End) move between the list's rows, Enter or Space acts,
+   Escape closes and gives the focus back to the pill; a click outside closes. Tab leaves the list (it closes). */
+(function (root) {
+  "use strict";
+  const CSS = `
+.isel{position:relative;flex:none;min-width:0;max-width:100%}
+.ibtn{display:inline-flex;align-items:center;gap:9px;height:40px;padding:3px 12px 3px 4px;border:1px solid var(--is-accent,#4cc2a8);border-radius:999px;background:var(--is-pill,#0d1312);color:var(--is-ink,#f0ede6);cursor:pointer;text-align:left;max-width:100%;min-width:0;font:inherit}
+.ibtn:hover{border-color:var(--is-accent-hi,var(--is-accent,#4cc2a8));box-shadow:0 0 0 1px var(--is-accent,#4cc2a8) inset}
+.ibtn[disabled]{cursor:not-allowed;opacity:.7}
+.ibtn .nm{min-width:0;line-height:1.15;flex:0 1 auto}
+.ibtn .nm b{display:block;font:600 13.5px var(--body,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ibtn .nm small{display:block;font:400 11.5px var(--body,system-ui);color:var(--is-muted,#a9b8b3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ibtn .ar{flex:none;color:var(--is-muted,#a9b8b3);font-size:11px;transition:transform .15s}
+.ibtn[aria-expanded=true] .ar{transform:rotate(180deg)}
+.isel .avs{display:flex;flex:none}
+.isel .av{flex:none;width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font:600 11.5px/1 var(--body,system-ui);letter-spacing:.02em;color:#fff;background:var(--c,#3b4a47);position:relative;overflow:hidden}
+.isel .av img{width:100%;height:100%;object-fit:cover;display:block}
+.isel .avs .av+.av{margin-left:-10px;box-shadow:0 0 0 2px var(--is-pill,#0d1312)}
+.isel .avs .av:first-child{z-index:2}
+.ilist{position:absolute;top:calc(100% + 8px);left:0;width:360px;max-width:calc(100vw - 24px);max-height:calc(100vh - 90px);overflow:auto;background:var(--is-panel,#18201f);color:var(--is-ink2,#eef3f1);border:1px solid var(--is-line,#2a3533);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:40;font:14px/1.4 var(--body,system-ui);text-align:left}
+.ilist .grp{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--is-muted2,#93a39e);padding:4px 8px 2px}
+.ilist .sep{border-top:1px solid var(--is-line,#2a3533);margin:6px 2px}
+.ilist .it{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border:1px solid transparent;border-radius:8px;padding:6px 8px;color:inherit}
+.ilist .it:hover,.ilist .it:focus-within{border-color:var(--is-accent,#4cc2a8)}
+.ilist .it.cur{background:color-mix(in srgb,var(--is-accent,#4cc2a8) 12%,var(--is-panel,#18201f))}
+.ilist .it.off{opacity:.6}
+.ilist .it-go{display:flex;align-items:center;gap:10px;flex:1;min-width:0;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ilist .it-go:focus-visible{outline:2px solid var(--is-accent,#4cc2a8);outline-offset:3px;border-radius:6px}
+.ilist .it-go[aria-disabled=true]{cursor:default}
+.ilist .it .t{flex:1;min-width:0}
+.ilist .it .t>span{display:block;overflow-wrap:anywhere}
+.ilist .it small{display:block;color:var(--is-muted2,#93a39e);font-size:12px;font-weight:400}
+.ilist .it .mk{flex:none;width:18px;text-align:center;color:var(--is-accent,#4cc2a8);font-weight:600}
+.ilist .it input[type=checkbox]{flex:none;width:16px;height:16px;margin:0 1px;accent-color:var(--is-accent,#4cc2a8)}
+.ilist .it select{flex:0 1 auto;width:auto;min-width:0;max-width:160px;height:auto;padding:2px 6px;font:12.5px var(--body,system-ui);border:1px solid var(--is-line,#2a3533);border-radius:6px;background:var(--is-bg,#0d1312);color:inherit}
+.ilist .hint{font-size:12.5px;color:var(--is-muted2,#93a39e);margin:4px 8px}
+.ilist .ibox{margin:2px 4px 4px;padding:6px 8px;border-radius:8px;font-size:12.5px;color:var(--is-muted2,#93a39e)}
+@media (max-width:600px){.ibtn{height:36px;gap:7px;padding:2px 10px 2px 3px}.isel .av{width:28px;height:28px}}
+`;
+  function injectCss(doc) {
+    doc = doc || document;
+    if (doc.getElementById("cofitemsel-css")) return;
+    const s = doc.createElement("style"); s.id = "cofitemsel-css"; s.textContent = CSS; (doc.head || doc.documentElement).appendChild(s);
+  }
+  /* initials of a name (two letters at most: « Clara Mercier » → « CM », « Le Martien » → « LM ») and a tint per item, the same in the three tools */
+  function initials(name) {
+    const w = String(name || "").trim().split(/[\s\-–—_.,]+/).filter(Boolean);
+    if (!w.length) return "?";
+    const a = [...w[0]][0] || "", b = w.length > 1 ? [...w[w.length - 1]][0] || "" : [...w[0]][1] || "";
+    return (a + (w.length > 1 ? b : "")).toUpperCase();
+  }
+  function hue(key) { let h = 0; for (const ch of String(key || "")) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h % 360; }
+  function tint(key) { return `hsl(${hue(key)} 38% 42%)`; }
+  /* a round: a picture (url) or initials on a tinted disc */
+  function avatar(doc, { url, name, key } = {}) {
+    const e = doc.createElement("span"); e.className = "av"; e.setAttribute("aria-hidden", "true");
+    if (url) { const i = doc.createElement("img"); i.src = url; i.alt = ""; e.appendChild(i); }
+    else { e.textContent = initials(name); e.style.setProperty("--c", tint(key || name)); }
+    return e;
+  }
+
+  function attach(rootEl, opts) {
+    opts = opts || {};
+    const doc = rootEl.ownerDocument; injectCss(doc);
+    const pill = rootEl.querySelector(":scope > .ibtn"), list = rootEl.querySelector(":scope > .ilist");
+    if (!pill || !list) throw new Error("cofitemsel: .ibtn and .ilist expected");
+    pill.setAttribute("aria-expanded", "false"); if (list.id) pill.setAttribute("aria-controls", list.id);
+    const rows = () => [...list.querySelectorAll(".it-go:not([aria-disabled=true]), .it input:not([disabled]), .it select:not([disabled]), .it-act:not([disabled])")].filter(e => e.getClientRects().length);
+    const isOpen = () => !list.hidden;
+    function refresh() { if (isOpen() && typeof opts.render === "function") { const f = doc.activeElement && list.contains(doc.activeElement) ? focusKey(doc.activeElement) : null; list.textContent = ""; opts.render(list, api); if (f) { const e = list.querySelector(f); if (e) e.focus(); } } }
+    function focusKey(e) { const r = e.closest("[data-id]"); if (!r) return null; const kind = e.matches("select") ? "select" : e.matches("input") ? "input" : ".it-go"; return `[data-id="${CSS_ESC(r.dataset.id)}"] ${kind}`; }
+    function open(focusFirst) {
+      if (pill.disabled) return;
+      list.hidden = false; pill.setAttribute("aria-expanded", "true"); refresh();
+      if (typeof opts.onOpen === "function") opts.onOpen();
+      if (focusFirst) { const cur = list.querySelector(".it.cur .it-go") || rows()[0]; if (cur) cur.focus(); }
+    }
+    function close(focusPill) {
+      if (!isOpen()) return;
+      list.hidden = true; pill.setAttribute("aria-expanded", "false");
+      if (typeof opts.onClose === "function") opts.onClose();
+      if (focusPill) pill.focus();
+    }
+    pill.addEventListener("click", e => { e.stopPropagation(); isOpen() ? close(false) : open(e.detail === 0); });
+    pill.addEventListener("keydown", e => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); open(true); } });
+    list.addEventListener("keydown", e => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); return; }
+      if (e.target.matches("select") && (e.key === "ArrowDown" || e.key === "ArrowUp")) return;   // a <select> keeps its own arrows
+      const r = rows(), i = r.indexOf(doc.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!r.length) return; const n = i < 0 ? 0 : (i + (e.key === "ArrowDown" ? 1 : r.length - 1)) % r.length; r[n].focus(); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); if (r.length) r[e.key === "Home" ? 0 : r.length - 1].focus(); }
+      else if (e.key === "Tab") { setTimeout(() => { if (!rootEl.contains(doc.activeElement)) close(false); }, 0); }
+    });
+    doc.addEventListener("click", e => { if (isOpen() && !rootEl.contains(e.target)) close(false); });
+    doc.addEventListener("keydown", e => { if (e.key === "Escape" && isOpen() && !list.contains(e.target)) { close(rootEl.contains(doc.activeElement) || doc.activeElement === doc.body); } });
+    const api = { open, close, isOpen, refresh, pill, list };
+    return api;
+  }
+  const CSS_ESC = s => (root.CSS && root.CSS.escape) ? root.CSS.escape(s) : String(s).replace(/["\\]/g, "\\$&");
+
+  /* helpers to fill the open list — the host's render() calls them */
+  function heading(doc, text) { const e = doc.createElement("div"); e.className = "grp"; e.textContent = text; return e; }
+  function sep(doc) { const e = doc.createElement("div"); e.className = "sep"; e.setAttribute("role", "separator"); return e; }
+  function hint(doc, text) { const e = doc.createElement("p"); e.className = "hint"; e.textContent = text; return e; }
+  /* one item's line: { id, name, sub, avatar (a node), current, disabled, reason, onPick, select: { label, options:[{value,label}], value,
+     disabled, onChange }, check: { label, checked, disabled, onChange } } */
+  function item(doc, x) {
+    const row = doc.createElement("div"); row.className = "it" + (x.current ? " cur" : "") + (x.disabled ? " off" : ""); row.dataset.id = x.id;
+    const go = doc.createElement("button"); go.type = "button"; go.className = "it-go";
+    if (x.current) go.setAttribute("aria-current", "true");
+    if (x.disabled || !x.onPick) go.setAttribute("aria-disabled", "true");
+    if (x.reason) go.title = x.reason;
+    if (x.avatar) go.appendChild(x.avatar);
+    const t = doc.createElement("span"); t.className = "t";
+    const nm = doc.createElement("span"); nm.textContent = x.name; t.appendChild(nm);
+    if (x.sub) { const s = doc.createElement("small"); s.textContent = x.sub; t.appendChild(s); }
+    go.appendChild(t);
+    go.addEventListener("click", e => { e.stopPropagation(); if (!x.disabled && x.onPick) x.onPick(); });
+    row.appendChild(go);
+    if (x.select) {
+      const s = doc.createElement("select"); s.setAttribute("aria-label", x.select.label); s.disabled = !!x.select.disabled;
+      for (const o of x.select.options) { const op = doc.createElement("option"); op.value = o.value; op.textContent = o.label; if (o.value === x.select.value) op.selected = true; s.appendChild(op); }
+      s.addEventListener("click", e => e.stopPropagation());
+      s.addEventListener("change", () => x.select.onChange(s.value));
+      row.appendChild(s);
+    }
+    if (x.check) {
+      const c = doc.createElement("input"); c.type = "checkbox"; c.checked = !!x.check.checked; c.disabled = !!x.check.disabled; c.setAttribute("aria-label", x.check.label);
+      if (x.check.title) c.title = x.check.title;
+      c.addEventListener("click", e => e.stopPropagation());
+      c.addEventListener("change", () => x.check.onChange(c.checked, c));
+      row.appendChild(c);
+    } else if (x.current) { const m = doc.createElement("span"); m.className = "mk"; m.setAttribute("aria-hidden", "true"); m.textContent = "✓"; row.appendChild(m); }
+    return row;
+  }
+
+  const API = { attach, injectCss, initials, tint, hue, avatar, heading, sep, hint, item, CSS };
+  if (typeof module === "object" && module.exports) module.exports = API;
+  root.COFITEMSEL = API;
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
 "use strict";
 /* <shared:zip> (from builder/index.html) */
 const ULID_ALPHA="0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -4511,6 +4693,13 @@ Object.assign(I18N.ja, {
   mmTold: "このファイルには画像付きの記憶（写真・音・動画）があります。キャラクターに見せてもらう、または見てもらうには：設定 →「記憶の画像」。",
   imgUnsupported: "このモデルは画像を受け付けません。画像を読めるモデルを選ぶか、「記憶の画像」を「オフ」にしてください。", x_likeness: "画像の同意がない実在の人物", mmMemory: "記憶",
 });
+/* lot 3 (owner's review of 29 Nov.): the item selector of the common bar */
+Object.assign(I18N.en, { iselHead: "In this file", iselHeadMulti: "In this file · who speaks", iselKind: "character", iselPresetOf: "Preset of {name}", iselTick: "{name} in a group scene", iselGrpHint: "Tick several for a group scene.", grpScene: "Group scene", iselTip: "Who you talk to, and the preset" });
+Object.assign(I18N.fr, { iselHead: "Dans ce fichier", iselHeadMulti: "Dans ce fichier · qui parle", iselKind: "personnage", iselPresetOf: "Preset de {name}", iselTick: "{name} dans une scène de groupe", iselGrpHint: "Cochez-en plusieurs pour une scène de groupe.", grpScene: "Scène de groupe", iselTip: "Avec qui vous parlez, et le preset" });
+Object.assign(I18N.de, { iselHead: "In dieser Datei", iselHeadMulti: "In dieser Datei · wer spricht", iselKind: "Figur", iselPresetOf: "Preset von {name}", iselTick: "{name} in einer Gruppenszene", iselGrpHint: "Mehrere anhaken für eine Gruppenszene.", grpScene: "Gruppenszene", iselTip: "Mit wem Sie sprechen, und das Preset" });
+Object.assign(I18N.es, { iselHead: "En este archivo", iselHeadMulti: "En este archivo · quién habla", iselKind: "personaje", iselPresetOf: "Preset de {name}", iselTick: "{name} en una escena de grupo", iselGrpHint: "Marque varios para una escena de grupo.", grpScene: "Escena de grupo", iselTip: "Con quién habla, y el preset" });
+Object.assign(I18N.zh, { iselHead: "此文件中", iselHeadMulti: "此文件中 · 谁说话", iselKind: "角色", iselPresetOf: "{name} 的预设", iselTick: "{name} 加入群组场景", iselGrpHint: "勾选多个即为群组场景。", grpScene: "群组场景", iselTip: "与谁对话，以及预设" });
+Object.assign(I18N.ja, { iselHead: "このファイル内", iselHeadMulti: "このファイル内 · 話すキャラクター", iselKind: "キャラクター", iselPresetOf: "{name} のプリセット", iselTick: "{name} をグループシーンに", iselGrpHint: "複数チェックするとグループシーンになります。", grpScene: "グループシーン", iselTip: "話す相手とプリセット" });
 /* owner's review of 13 Nov. (2): a group conversation between the characters of one file */
 Object.assign(I18N.en, {
   grpOpt: "Group…", grpActive: "Group: {names}", grpTitle: "Group conversation", grpSub: "Tick 2 to 6 characters of this file, with the preset each one plays.",
@@ -5393,6 +5582,46 @@ function fillSelectors() {
     + (ids.length >= 2 ? `<option value="__group"${P.group ? " selected" : ""}>${esc(P.group ? t("grpActive", { names: P.group.members.map(speakerName).join(", ") }) : t("grpOpt"))}</option>` : "");
   $("#preWrap").hidden = !!P.group;
   $("#selPreset").innerHTML = presetsOf(P.iid).map(p => `<option value="${esc(p)}"${p === P.pid ? " selected" : ""}>${esc(presetName(p))}${gateMinorLabel(p)}</option>`).join("");
+  $("#itemSel").hidden = false; $("#tagLine").hidden = true;   // lot 3 (29 Nov.): the item selector stands for the two lists above
+  if (ISEL) ISEL.refresh();
+}
+/* lot 3 (owner's review of 29 Nov.): the item selector of the common bar (tools/shared/cofitemsel.js), the Idéation's mock-up and fiche
+   § 2.3 — closed, a pill (portrait, name, the preset under it, « Scène de groupe » in a group); open, the file's characters (who speaks):
+   the preset is changed on the current character's line, several ticked make a group scene (the preset stays hidden there, as before), then
+   the character's line (licence mark · summary · age · « personnage fictif ») and its notes. It owns no rule: every choice goes through the
+   former lists' own handlers (#selIdentity, #selPreset — kept as the model, out of sight) or the group dialog, so the age gates, the consent
+   and rights notices are those of before. */
+let ISEL = null;
+const CHARSUB = document.getElementById("charSub");   // the character's line: one node, moved into the open list (it leaves the DOM when the list is redrawn)
+function pickVia(sel, value) { const e = $(sel); if (!e || e.disabled) return; if (![...e.options].some(o => o.value === value)) return; e.value = value; e.dispatchEvent(new Event("change", { bubbles: true })); }
+function renderItemList(list) {
+  const C = COFITEMSEL, d = document, m = M(), ids = Object.keys(m.identities || {}), multi = ids.length >= 2, grp = P.group;
+  const lock = locked(), members = grp ? grp.members.map(p => SI.presetOwner(m, p)) : [];
+  list.appendChild(C.heading(d, t(multi ? "iselHeadMulti" : "iselHead")));
+  for (const iid of ids) {
+    const nm = (m.identities[iid] || {}).name || iid, cur = grp ? members.includes(iid) : iid === P.iid;
+    const ps = presetsOf(iid), one = !grp && iid === P.iid;
+    const av = cur && !grp ? (() => { const a = $("#portrait").cloneNode(true); a.removeAttribute("id"); return a; })() : C.avatar(d, { name: nm, key: iid });
+    list.appendChild(C.item(d, {
+      id: iid, name: nm, sub: t("iselKind") + (grp && cur ? " · " + presetName(grp.members[members.indexOf(iid)]) : ""), avatar: av, current: cur,
+      onPick: lock ? null : () => { if (one) { ISEL.close(true); return; } ISEL.close(true); pickVia("#selIdentity", iid); },
+      select: one && ps.length ? { label: t("iselPresetOf", { name: nm }), value: P.pid, disabled: lock, options: ps.map(p => ({ value: p, label: presetName(p) + gateMinorLabel(p) })), onChange: v => pickVia("#selPreset", v) } : null,
+      check: multi ? { label: t("iselTick", { name: nm }), checked: cur, disabled: lock, onChange: (on, box) => iselTick(iid, on, box) } : null,
+    }));
+  }
+  if (multi) list.appendChild(C.hint(d, t("iselGrpHint")));
+  // the character's line and its notes: what the bar showed under the name, unchanged (#charSub), and the ⓘ notes (#noteMark)
+  const sub = CHARSUB;
+  if (sub && sub.textContent) { list.appendChild(C.sep(d)); const box = d.createElement("div"); box.className = "ibox"; box.appendChild(sub); list.appendChild(box); }
+}
+function iselTick(iid, on, box) {
+  if (locked()) { box.checked = !on; return; }
+  const m = M(), now = P.group ? P.group.members.map(p => SI.presetOwner(m, p)) : [P.iid];
+  const want = on ? [...new Set([...now, iid])] : now.filter(x => x !== iid);
+  ISEL.close(false);
+  if (want.length >= 2) { openGroupDialog(want); return; }        // a group scene: the group dialog, its presets, refusals and Start, as before
+  if (want.length === 1 && (P.group || want[0] !== P.iid)) { pickVia("#selIdentity", want[0]); return; }   // back to one character: the character list's own handler
+  if (ISEL) ISEL.refresh();                                       // the only one ticked off: nothing to do (one character always speaks)
 }
 /* P26 (lot 2): the builder names a new preset « Défaut » whatever the language (freshPreset): that name, or no name on the preset
    « default », is said in the interface's language; any other name is the author's and stays as written */
@@ -5402,7 +5631,8 @@ function cutAtWord(s, max) { const c = [...s]; if (c.length <= max) return s; co
 function gateMinorLabel(p) { const a = SI.presetAge(M(), p); return a !== null && a < 18 ? " — " + t("minorTag") : ""; }
 async function renderHeader() {
   const m = M(), iv = identityView(P.pid), name = iv.name || m.name || "?";
-  $("#charName").textContent = P.group ? t("grpActive", { names: P.group.members.map(speakerName).join(", ") }) : name;
+  $("#charName").textContent = P.group ? P.group.members.map(speakerName).join(", ") : name;
+  $("#pillSub").textContent = P.group ? t("grpScene") : presetName(P.pid);   // lot 3 (29 Nov.): the preset under the name (mock-up), « Scène de groupe »
   const age = P.gate.age !== null ? Math.floor(P.gate.age) : null;
   const ageless = age === 18 && SI.presetAgeless(m, P.pid);       // « adult, no specific age » (1.2.3): never « 18 »
   /* audit n° 5: a non-original character with no work named says so, in the tools' one term; A4 (lot 15): the licence named in the header line
@@ -5412,17 +5642,19 @@ async function renderHeader() {
   const subSum = iv.summary ? cutAtWord(String(iv.summary).split(" / ")[0], 90) : "";   /* lot 2: cut at a word */
   const subRest = [ageless ? t("agelessAdult") : age !== null ? t("ageYears", { n: age }) : ""].filter(Boolean);
   const subOrig = iv.fictional === false || P.gate.real ? "" : t("fictional");   /* the origin mark (« personnage fictif »), never cut either (addendum to review 6, a) */
-  { const sub = $("#charSub"); sub.removeAttribute("data-ipmark"); sub.removeAttribute("title");
+  { const sub = CHARSUB; sub.removeAttribute("data-ipmark"); sub.removeAttribute("title");
     if (P.group) sub.textContent = P.group.members.map(presetName).join(" · ");
     else { sub.textContent = ""; let first = true; const piece = (cls, txt) => { const e = document.createElement("span"); e.className = cls; e.textContent = (first ? "" : " · ") + txt; first = false; sub.appendChild(e); };
       if (ipMark) { piece("cs-mark", ipMark); sub.setAttribute("data-ipmark", ""); }
       if (subSum) piece("cs-sum", subSum);
       if (subRest.length) piece("cs-rest", subRest.join(" · "));
       if (subOrig) piece("cs-orig", subOrig);
-      if (sub.textContent) sub.title = sub.textContent; } }   /* the whole line in the tooltip, the summary being cut first */
-  $("#charSub").removeAttribute("data-t");
+      if (sub.textContent) sub.title = sub.textContent; }
+    /* lot 3 (29 Nov.): the licence mark also stays in sight, on a line of its own just under the bar — whole, wrapped if it must */
+    const cm = $("#charMark"); cm.textContent = !P.group && ipMark ? ipMark : ""; cm.hidden = !cm.textContent; }
+  CHARSUB.removeAttribute("data-t");
   const ph = $("#portrait"), pi = primaryImage(P.pid), tag = $("#portraitTag");
-  ph.textContent = name.slice(0, 1).toUpperCase(); ph.classList.remove("kit"); ph.removeAttribute("title"); if (tag) { tag.hidden = true; tag.textContent = ""; }
+  ph.textContent = COFITEMSEL.initials(name); ph.style.setProperty("--c", COFITEMSEL.tint(P.iid || name)); ph.classList.remove("kit"); ph.removeAttribute("title"); if (tag) { tag.hidden = true; tag.textContent = ""; }   // lot 3: initials on a tinted disc when there is no picture
   let shown = false;
   if (pi && !P.gate.block && P.gate.likeness) { const u = await urlOfAsset(pi.a); if (u) { ph.innerHTML = ""; const img = new Image(); img.src = u; img.alt = ""; ph.appendChild(img); shown = true; } }
   const kp = !pi && !P.gate.block ? kitPortrait(P.pid) : null;   // only when the file has no picture: one it holds but may not show (PA-05) keeps the initial
@@ -5430,7 +5662,11 @@ async function renderHeader() {
     ph.innerHTML = ""; const img = new Image(); img.src = kp.src; img.alt = ""; ph.appendChild(img); ph.classList.add("kit"); ph.title = t("kitTitle");
     if (tag) { tag.textContent = t("kitTag"); tag.hidden = false; }
   }
+  { const avs = $("#pillAvs"); avs.querySelectorAll(":scope > .av").forEach(e => e.remove());   // a group: the others' rounds, stacked after the first
+    if (P.group) for (const p of P.group.members.slice(1, 3)) { const iid = SI.presetOwner(m, p); avs.appendChild(COFITEMSEL.avatar(document, { name: speakerName(p), key: iid })); } }
+  $("#itemPill").title = `${$("#charName").textContent} — ${$("#pillSub").textContent}\n${t("iselTip")}`;   // the whole name and preset, when the pill shortens them
   document.title = (P.group ? $("#charName").textContent : name) + " · COF Player";
+  if (ISEL) ISEL.refresh();
 }
 /* E11 (1.2.3.2): human-shaped by SPEC § 2.2 (human, humanoid, anthropomorphic-animal). A class missing or unknown to this player is read as
    human-shaped (the protective reading); only quadruped, avian, aquatic, mechanical, amorphous and other are not. */
@@ -5485,6 +5721,7 @@ function renderModelState() {                       // always visible next to �
   b.classList.toggle("failed", failed); b.classList.toggle("ok", tested);
   b.textContent = demo ? t("stDemo") : `${failed ? "✗ " : tested ? "✓ " : ""}${short} · ${s.model || p.defaultModel || ""}${failed ? " · " + t("testRefused") : untested ? " · " + t("testNever") : ""}`;
   b.title = demo ? t("stDemoTip") : t("stTip") + "\n" + b.textContent;   // lot 1: the line is capped on a computer — its full text here
+  b.hidden = !demo;   // lot 3 (owner's review of 29 Nov., mock-up): the « Démonstration » pill without a model; none once one is chosen (« Ouvrir un .cof » stays put)
 }
 function renderInputHint() {
   renderModelState();
@@ -5521,6 +5758,7 @@ function updateButtons() {
   $("#btnResume").disabled = !on || locked();
   $("#btnRestart").disabled = !on || (!talked && !P.busy) || P.livedBusy;   // « start over » also stops a reply in flight
   for (const id of ["#selPreset", "#selIdentity", "#btnOpen"]) $(id).disabled = locked();   // no switch while a request is in flight (PA-09)
+  if (ISEL && ISEL.isOpen()) ISEL.refresh();   // lot 3: the selector's lines follow (disabled while locked)
   $("#btnHome").hidden = !P.cof; $("#btnHome").disabled = !!P.livedBusy;   // E25: shown once a file is open (« Home » from the empty page would do nothing)
   renderSpkBar();
 }
@@ -5996,13 +6234,14 @@ function groupDefaultPreset(iid) {
   if (same.length) return same.includes(def) ? def : same[0];
   return def && m.presets[def] ? def : ps[0];
 }
-function paintGroupDialog() {
+function paintGroupDialog(pre) {
   const m = M(), ids = Object.keys(m.identities || {}), cur = P.group ? P.group.members : [];
   $("#grpList").innerHTML = ids.map(iid => {
     const ps = presetsOf(iid); if (!ps.length) return "";
     const chosen = cur.find(p => SI.presetOwner(m, p) === iid) || groupDefaultPreset(iid);
     const g = gateFor(chosen);
-    return `<div class="grow" data-iid="${esc(iid)}"><label class="tog"><input type="checkbox" ${g.block ? "disabled" : (cur.length ? (cur.includes(chosen) ? "checked" : "") : "checked")}> <b>${esc((m.identities[iid] || {}).name || iid)}</b></label>
+    const on = Array.isArray(pre) ? pre.includes(iid) : cur.length ? cur.includes(chosen) : true;   // lot 3: the selector's ticks come pre-ticked
+    return `<div class="grow" data-iid="${esc(iid)}"><label class="tog"><input type="checkbox" ${g.block ? "disabled" : (on ? "checked" : "")}> <b>${esc((m.identities[iid] || {}).name || iid)}</b></label>
       <select aria-label="${esc(t("presetLbl"))}">${ps.map(p => `<option value="${esc(p)}"${p === chosen ? " selected" : ""}>${esc(presetName(p))}${gateMinorLabel(p)}</option>`).join("")}</select>
       <p class="hint grefuse"${g.block ? "" : " hidden"}>${esc(g.block ? t("grpRefused", { why: g.block }) : "")}</p></div>`;
   }).join("");
@@ -6015,7 +6254,7 @@ function paintGroupDialog() {
 }
 function groupPicked() { return [...document.querySelectorAll("#grpList .grow")].filter(r => r.querySelector("input").checked && !r.querySelector("input").disabled).map(r => r.querySelector("select").value); }
 function countGroup() { const n = groupPicked().length; $("#grpCount").textContent = t("grpCount", { n }); $("#btnGrpStart").disabled = n < 2 || n > GROUP_MAX; }
-function openGroupDialog() { if (locked() || !P.cof) return; paintGroupDialog(); openDlg("dlgGroup"); }
+function openGroupDialog(pre) { if (locked() || !P.cof) return; paintGroupDialog(pre); openDlg("dlgGroup"); }
 async function startGroup(pids) {
   const m = M();
   // enforced here whatever the dialog sent: one preset per identity, never a participant a hard rule refuses, 2 to 6
@@ -7616,26 +7855,29 @@ function paintHandle() {
   h.setAttribute("aria-label", lbl); h.title = lbl;
 }
 
-/* lot 3 (A1, review of the common bar): the one order in which a bar gives way — the same function in the builder, the player and the
-   explorer (tests/shared/bar_test.js, bar_width_test.js). It reads each zone's natural width: Lnat (the left zone whole), Lt (its elastic text
-   — the player's summary — kept to 120 px), Lw (kept to 60 px), R (the right zone), the title with and without its words.
-   One row: the title centred when there is room, else beside the left zone, then its icon alone, then nothing; else the zones wrap. An
-   element marked [data-cb-min] never goes below its width without the elastic text (the player's name, mark and age stay whole) */
+/* lot 3 (A1, review of the common bar; owner's review of 29 Nov.): the one order in which a bar gives way — the same function in the builder,
+   the player and the explorer (tests/shared/bar_test.js, bar_width_test.js). The title sits at the TRUE centre of the bar whatever the
+   widths of the side zones: the left zone shrinks first (its elastic text — the player's name and preset in the selector — down to 120 px,
+   with « … »); then the right zone's buttons marked [data-cb-word] lose their word (kept as their name on hover and for the readers); then
+   the title loses its words (its icon stays), still centred; then it goes; last the zones wrap onto more rows. It reads each zone's natural
+   width: Lt / Lw (the left zone with its elastic text kept to 120 / 60 px), R / R2 (the right zone with and without those words), the title
+   with and without its words. An element marked [data-cb-min] never goes below its width without the elastic text */
 function cbLayoutOne(h){
   if(!h.getClientRects().length)return;
   const l=h.querySelector(":scope>.cb-l"),c=h.querySelector(":scope>.cb-c"),r=h.querySelector(":scope>.cb-r");if(!l||!c||!r)return;
   const mins=[...h.querySelectorAll("[data-cb-min]")];for(const e of mins)e.style.removeProperty("--cbmin");
-  h.classList.remove("cb-t2","cb-t3","cb-wrap");h.style.removeProperty("grid-template-columns");
+  h.classList.remove("cb-t2","cb-t3","cb-wrap","cb-rc");h.style.removeProperty("grid-template-columns");
   if(getComputedStyle(h).getPropertyValue("--cb-flow").trim()==="1")return;   /* the player's phone layout: the zones flow, as published */
   const w=e=>e.getBoundingClientRect().width;h.classList.add("cb-measure");
-  const Lnat=w(l),R=w(r),T1=w(c);h.classList.add("cb-t2");const T2=w(c);h.classList.remove("cb-t2");
+  const Lnat=w(l),R=w(r),T1=w(c);h.classList.add("cb-t2");const T2=w(c);h.classList.remove("cb-t2");h.classList.add("cb-rc");const R2=w(r);h.classList.remove("cb-rc");
   h.classList.add("cb-m-cap");const Lt=w(l);h.classList.remove("cb-m-cap");h.classList.add("cb-m-zero");const Lw=w(l);const m=mins.map(w);h.classList.remove("cb-m-zero","cb-measure");
   mins.forEach((e,i)=>e.style.setProperty("--cbmin",Math.ceil(m[i])+"px"));
-  const cs=getComputedStyle(h),W=h.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),g=parseFloat(cs.columnGap)||0,fit=(L,T)=>Math.ceil(L)+Math.ceil(R)+T+2*g<=W;
-  const mode=fit(Lt,T1)?"":fit(Lt,T2)?"cb-t2":fit(Lw,0)?"cb-t3":"cb-wrap";if(mode)h.classList.add(mode);
-  if(mode==="cb-wrap")return;
-  const T=mode===""?T1:mode==="cb-t2"?T2:0,half=(W-T)/2-g,room=W-T-Math.ceil(R)-2*g,lc=Math.max(0,Math.min(Math.max(half,Math.ceil(Lnat)),room));
-  h.style.gridTemplateColumns=`${Math.floor(lc)}px ${mode==="cb-t3"?"0px":"auto"} minmax(0,1fr)`;
+  const cs=getComputedStyle(h),W=h.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),g=parseFloat(cs.columnGap)||0;
+  const half=T=>(W-T)/2-g,centred=(RR,T)=>Math.ceil(Lt)<=half(T)&&Math.ceil(RR)<=half(T);
+  const mode=centred(R,T1)?"":centred(R2,T1)?"cb-rc":centred(R2,T2)?"cb-rc cb-t2":Math.ceil(Lw)+Math.ceil(R2)+2*g<=W?"cb-rc cb-t3":"cb-wrap";
+  if(mode)h.classList.add(...mode.split(" "));
+  if(mode==="cb-wrap"||!/cb-t3/.test(mode))return;   /* centred: the grid's two equal side columns (minmax(0,1fr) auto minmax(0,1fr)) */
+  const lc=Math.max(0,Math.min(Math.ceil(Lnat),W-Math.ceil(R2)-2*g));h.style.gridTemplateColumns=`${Math.floor(lc)}px 0px minmax(0,1fr)`;
 }
 function cbLayout(){for(const h of document.querySelectorAll(".cb"))cbLayoutOne(h)}
 {let q=0;const later=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;cbLayout()})};
@@ -7645,6 +7887,7 @@ function cbLayout(){for(const h of document.querySelectorAll(".cb"))cbLayoutOne(
 $("#btnTheme").onclick = () => { root.dataset.theme = isDark() ? "light" : "dark"; try { localStorage.setItem("cof-theme", root.dataset.theme); } catch (e) { } paintTheme(); };
 $("#selLang").onchange = e => { LANG = langOf(e.target.value); try { localStorage.setItem("cof-lang", LANG); } catch (x) { } applyLang(); };
 $("#btnOpen").onclick = () => $("#fileOpen").click();
+ISEL = COFITEMSEL.attach($("#itemSel"), { render: renderItemList, onOpen: () => showNotes(false) });
 $("#fileOpen").onchange = e => { const f = e.target.files[0]; if (f) loadFile(f); e.target.value = ""; };
 $("#selPreset").onchange = e => { if (locked()) { e.target.value = P.pid; return; } selectPreset(e.target.value); };
 $("#selIdentity").onchange = async e => {
@@ -7692,9 +7935,11 @@ async function goHome() {
   Object.assign(P, { cof: null, arc: null, pid: null, iid: null, gate: null, msgs: [], lastSel: null, lastMedia: null, group: null, busy: false, abort: null, busyText: null,
     explicitOn: false, savedTurns: 0, exportedTurns: 0, notesAt: 0, holdTop: false, illuDoneFor: null, handleCnt: null, _secretN: 0, flags: { personal: false, keepSecrets: false, dangerous: false, explicit: false } });
   P.epoch++; P.logMark = COFAI.log.entries().length;
-  $("#charName").textContent = "COF Player"; $("#charSub").setAttribute("data-t", "tagline"); $("#charSub").textContent = t("tagline");
-  { const ph = $("#portrait"); ph.innerHTML = ""; ph.textContent = "C"; ph.classList.remove("kit"); ph.removeAttribute("title"); const tag = $("#portraitTag"); if (tag) { tag.hidden = true; tag.textContent = ""; } }
+  $("#charName").textContent = "COF Player";
+  { const ph = $("#portrait"); ph.innerHTML = ""; ph.textContent = "C"; ph.classList.remove("kit"); ph.style.removeProperty("--c"); ph.removeAttribute("title"); const tag = $("#portraitTag"); if (tag) { tag.hidden = true; tag.textContent = ""; } }
   $("#idWrap").hidden = true; $("#preWrap").hidden = true; $("#selIdentity").innerHTML = ""; $("#selPreset").innerHTML = ""; $("#inp").value = "";
+  if (ISEL) ISEL.close(false); $("#itemSel").hidden = true; $("#tagLine").hidden = false; $("#charMark").hidden = true; $("#charMark").textContent = ""; $("#pillSub").textContent = "";
+  $("#pillAvs").querySelectorAll(":scope > .av").forEach(e => e.remove()); CHARSUB.textContent = ""; $(".charsub-home").appendChild(CHARSUB);
   document.title = "COF Player";
   renderNotices(); renderInputHint(); renderMsgs(); renderPanel(); updateButtons(); refreshExplicitToggle();
   const o = $("#landOpen"); if (o) o.focus();
