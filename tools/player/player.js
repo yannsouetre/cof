@@ -3514,23 +3514,32 @@ function paintHandle() {
   h.setAttribute("aria-label", lbl); h.title = lbl;
 }
 
-/* lot 3 (A1, coordinator's correction of the owner's rule): in the player the title gives way to the character. The left zone (name,
-   summary with its licence mark, the lists, « Intégrer en souvenir ») takes the room it needs first; « COF Player » sits centred in the page
-   when there is room, otherwise slides right, up to the right zone, before anything on the left is cut; only when no room is left does the
-   left text shrink (the summary first, as in lot 1). The builder and the explorer keep their title centred. Not on a phone (the zones flow). */
-function layoutBar() {
-  const h = document.querySelector("header.cb"); if (!h) return;
-  if (getComputedStyle(h).display !== "grid") { h.style.removeProperty("grid-template-columns"); return; }
-  const l = h.querySelector(".cb-l"), c = h.querySelector(".cb-c"), r = h.querySelector(".cb-r");
-  h.classList.add("cb-measure"); const L = l.getBoundingClientRect().width, R = r.getBoundingClientRect().width, T = c.getBoundingClientRect().width; h.classList.remove("cb-measure");
-  const cs = getComputedStyle(h), W = h.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), g = parseFloat(cs.columnGap) || 0;
-  const half = (W - T) / 2 - g, room = W - T - Math.ceil(R) - 2 * g;   // centred: each side gets half; the most the left can take: all but the title and the right zone
-  const lc = Math.max(0, Math.min(Math.max(half, Math.ceil(L)), room));
-  h.style.gridTemplateColumns = `${Math.floor(lc)}px auto minmax(0,1fr)`;
+/* lot 3 (A1, review of the common bar): the one order in which a bar gives way — the same function in the builder, the player and the
+   explorer (tests/shared/bar_test.js, bar_width_test.js). It reads each zone's natural width: Lnat (the left zone whole), Lt (its elastic text
+   — the player's summary — kept to 120 px), Lw (kept to 60 px), R (the right zone), the title with and without its words.
+   One row: the title centred when there is room, else beside the left zone, then its icon alone, then nothing; else the zones wrap. An
+   element marked [data-cb-min] never goes below its width without the elastic text (the player's name, mark and age stay whole) */
+function cbLayoutOne(h){
+  if(!h.getClientRects().length)return;
+  const l=h.querySelector(":scope>.cb-l"),c=h.querySelector(":scope>.cb-c"),r=h.querySelector(":scope>.cb-r");if(!l||!c||!r)return;
+  const mins=[...h.querySelectorAll("[data-cb-min]")];for(const e of mins)e.style.removeProperty("--cbmin");
+  h.classList.remove("cb-t2","cb-t3","cb-wrap");h.style.removeProperty("grid-template-columns");
+  if(getComputedStyle(h).getPropertyValue("--cb-flow").trim()==="1")return;   /* the player's phone layout: the zones flow, as published */
+  const w=e=>e.getBoundingClientRect().width;h.classList.add("cb-measure");
+  const Lnat=w(l),R=w(r),T1=w(c);h.classList.add("cb-t2");const T2=w(c);h.classList.remove("cb-t2");
+  h.classList.add("cb-m-cap");const Lt=w(l);h.classList.remove("cb-m-cap");h.classList.add("cb-m-zero");const Lw=w(l);const m=mins.map(w);h.classList.remove("cb-m-zero","cb-measure");
+  mins.forEach((e,i)=>e.style.setProperty("--cbmin",Math.ceil(m[i])+"px"));
+  const cs=getComputedStyle(h),W=h.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),g=parseFloat(cs.columnGap)||0,fit=(L,T)=>Math.ceil(L)+Math.ceil(R)+T+2*g<=W;
+  const mode=fit(Lt,T1)?"":fit(Lt,T2)?"cb-t2":fit(Lw,0)?"cb-t3":"cb-wrap";if(mode)h.classList.add(mode);
+  if(mode==="cb-wrap")return;
+  const T=mode===""?T1:mode==="cb-t2"?T2:0,half=(W-T)/2-g,room=W-T-Math.ceil(R)-2*g,lc=Math.max(0,Math.min(Math.max(half,Math.ceil(Lnat)),room));
+  h.style.gridTemplateColumns=`${Math.floor(lc)}px ${mode==="cb-t3"?"0px":"auto"} minmax(0,1fr)`;
 }
-{ let q = 0; const later = () => { if (!q) q = requestAnimationFrame(() => { q = 0; layoutBar(); }); };
-  const mo = new MutationObserver(later); for (const z of document.querySelectorAll("header.cb .cb-l, header.cb .cb-r")) mo.observe(z, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden", "class", "style", "src"] });
-  window.addEventListener("resize", later); if (document.fonts && document.fonts.ready) document.fonts.ready.then(later); later(); }
+function cbLayout(){for(const h of document.querySelectorAll(".cb"))cbLayoutOne(h)}
+{let q=0;const later=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;cbLayout()})};
+  new MutationObserver(rs=>{for(const x of rs){const t=x.target.nodeType===1?x.target:x.target.parentElement;if(!t)continue;if(x.type==="attributes"&&(t.classList.contains("cb")||(x.attributeName==="style"&&t.hasAttribute("data-cb-min"))))continue;if(t.closest(".cb")||[...(x.addedNodes||[])].some(n=>n.nodeType===1&&(n.matches(".cb")||n.querySelector(".cb")))){later();return}}})
+    .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","class","style","src"]});
+  window.addEventListener("resize",later);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(later);later()}
 $("#btnTheme").onclick = () => { root.dataset.theme = isDark() ? "light" : "dark"; try { localStorage.setItem("cof-theme", root.dataset.theme); } catch (e) { } paintTheme(); };
 $("#selLang").onchange = e => { LANG = langOf(e.target.value); try { localStorage.setItem("cof-lang", LANG); } catch (x) { } applyLang(); };
 $("#btnOpen").onclick = () => $("#fileOpen").click();

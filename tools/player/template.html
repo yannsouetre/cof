@@ -56,8 +56,18 @@ label.l{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
 .bar-top .cb-ib{background:transparent;color:#eef3f1;border:1px solid #3a4a47}.bar-top .cb-ib:hover{border-color:var(--teal)}.bar-top .cb-ib[disabled]{color:#a9b8b3;border-color:#2c3a37;cursor:not-allowed}
 .bar-top .cb-lang{background:#0d1312;color:#eef3f1;border:1px solid #3a4a47;font:600 12px var(--mono);padding:0 4px 0 10px;max-width:none}
 .bar-top .cb-l .btn,.bar-top .cb-r .btn,.bar-top .cb-r .mstate{height:30px;padding-top:0;padding-bottom:0;white-space:nowrap;flex:none}
-.cb-l .who{flex:0 1000 auto;min-width:120px}.cb-l .pre{flex:0 1 auto;min-width:64px}.cb-l .pre label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
-.cb.cb-measure .cb-l,.cb.cb-measure .cb-r{width:max-content;justify-self:start}.cb.cb-measure .cb-l>*{flex-shrink:0}   /* lot 3 (A1, correction 2): layoutBar() reads the zones' natural widths */
+.cb-l .who{flex:0 1000 auto}.cb-l .pre{flex:0 1 auto;min-width:64px}.cb-l .pre label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+/* lot 3 (A1, review of the common bar): nothing in a bar covers, hides or clips anything else. When room lacks, the bar gives way in one order
+   (cbLayout()): the title slides off the middle, then loses its words (its icon stays), then goes; only then the left zone's elastic text
+   shortens (« … »), and last the zones wrap onto more rows, as the published bars did. The zones keep their grid cells (no overlap) */
+.cb>.cb-l{grid-area:1/1}.cb>.cb-c{grid-area:1/2}.cb>.cb-r{grid-area:1/3}
+.cb.cb-t2>.cb-c>:not(svg):not(.pmark){display:none}.cb.cb-t3>.cb-c{display:none}
+.cb.cb-wrap{display:flex;flex-wrap:wrap;align-items:center;row-gap:6px}.cb.cb-wrap>.cb-c{display:none}
+.cb.cb-wrap>.cb-l{flex:1 1 auto;flex-wrap:wrap;row-gap:6px}.cb.cb-wrap>.cb-r{flex:0 1 auto;margin-left:auto;flex-wrap:wrap;justify-content:flex-end;row-gap:6px}
+.cb.cb-measure>.cb-l,.cb.cb-measure>.cb-r{width:max-content;justify-self:start;flex-wrap:nowrap}.cb.cb-measure>.cb-l>*,.cb.cb-measure>.cb-r>*{flex-shrink:0}
+[data-cb-min]{min-width:min(100%,var(--cbmin,0px))}
+.bar-top.cb-wrap>.cb-l{display:contents}.bar-top.cb-wrap .who{flex:1 1 var(--cbmin,200px)}   /* the player's last resort: its items wrap one by one, as published (the character first, its name, mark and age whole) */
+.cb-m-cap #charSub .cs-sum,.cb-m-cap #charSub:not(:has(span)){max-width:120px}.cb-m-zero #charSub .cs-sum,.cb-m-zero #charSub:not(:has(span)){max-width:60px}   /* the player's elastic text: the summary (the tagline on the empty page) — 120 px kept before the title gives way, 60 px before the row wraps */
 .cb-l .pre select{max-width:170px;height:30px;padding-top:0;padding-bottom:0}
 .who{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 238px}
 .who .ph{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--mint);flex:none;background:#1b2a28;display:grid;place-items:center;font:700 18px var(--display);color:var(--mint);overflow:hidden}
@@ -67,7 +77,7 @@ label.l{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
 .who b{display:block;font:700 18px/1.15 var(--display);color:#f0ede6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who small{display:block;color:#a9b8b3;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* merge of the rights audit into lot 1 (2.d): the licence mark is never cut — the summary shrinks first, with an ellipsis */
-.who small#charSub:has(span){display:flex;align-items:baseline;min-width:0;white-space:normal}#charSub .cs-mark{flex:0 1 auto;white-space:normal}#charSub .cs-orig{flex:0 0 auto;white-space:nowrap}#charSub .cs-sum{flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#charSub .cs-rest{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* the summary goes first, then the age; the mark wraps rather than being cut (its narrowest is its longest word) */
+.who small#charSub:has(span){display:flex;align-items:baseline;min-width:0;white-space:normal}#charSub .cs-mark{flex:0 0 auto;max-width:100%;white-space:normal}#charSub .cs-orig{flex:0 0 auto;white-space:nowrap}#charSub .cs-sum{flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#charSub .cs-rest{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* the summary goes first, then the age; the mark wraps rather than being cut (its narrowest is its longest word) */
 .bar-top select{font-family:var(--body);width:auto;max-width:100%;background:#0d1312;color:#eef3f1;border:1px solid #2f3d3a;padding:6px 8px;font-size:13.5px;min-width:0}
 .pre{display:flex;align-items:center;gap:6px;font-size:12px;color:#a9b8b3;font-family:var(--mono);letter-spacing:.04em;min-width:0;max-width:100%}
 .pre select{max-width:min(205px,60vw)}
@@ -257,13 +267,14 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
  .dbox{padding:16px 14px}
 }
 @media (max-width:600px){   /* UX-19: at 390 px the header is about a third of its former height */
- header.bar-top{display:flex;flex-wrap:wrap;align-items:center;padding:6px 10px;gap:6px 8px;min-height:0}
+ header.bar-top{--cb-flow:1;display:flex;flex-wrap:wrap;align-items:center;padding:6px 10px;gap:6px 8px;min-height:0}
  .bar-top .cb-l,.bar-top .cb-r{display:contents}.bar-top .cb-c{display:none}   /* lot 3 (A1): on a phone the zones flow as before; the title gives way, as the mark did */
  .bar-top .who .ph,.bar-top .phwrap .ph{width:34px;height:34px;font-size:15px}
  .bar-top #charSub:not([data-ipmark]){display:none}
  .bar-top #charSub[data-ipmark] .cs-sum,.bar-top #charSub[data-ipmark] .cs-rest{display:none}.bar-top #charSub[data-ipmark]{overflow:visible}   /* 2.d: on a phone the licence mark stays, on its own line under the name, wrapped, never cut */
  .bar-top .pre select{padding:3px 6px;font-size:13px;height:auto}
- .bar-top .who{flex:1 1 150px;min-width:0;order:0}.bar-top #charName{font-size:16px}.bar-top #preWrap,.bar-top #idWrap{flex:1 1 30%;min-width:0;order:2}.bar-top .pre select{max-width:100%;width:100%}
+ .bar-top .who{flex:1 1 150px;min-width:0;order:0}.bar-top .who:has(#charSub[data-ipmark]){flex-basis:100%}.bar-top #charSub .cs-mark{flex:0 1 auto;max-width:none}   /* review: a licence mark takes the row, wrapped as published */
+ header.bar-top:has(#charSub[data-ipmark]) .cb-icons{order:4}.bar-top .cb-ib,.bar-top .cb-lang{height:26px}header.bar-top .cb-l .btn,header.bar-top .cb-r .btn{height:27px}   /* then the lists, then the buttons, as published; the icons as tall as the published buttons */.bar-top #charName{font-size:16px}.bar-top #preWrap,.bar-top #idWrap{flex:1 1 30%;min-width:0;order:2}.bar-top .pre select{max-width:100%;width:100%}
  .bar-top .cb-icons{order:1;margin-left:auto;grid-template-columns:32px 32px 46px 32px;column-gap:4px}.bar-top .cb-home{grid-area:1/1}.bar-top .cb-theme{grid-area:1/2}.bar-top .cb-lang{grid-area:1/3;width:46px;padding:0 2px 0 6px}.bar-top .cb-set{grid-area:1/4}
  .bar-top #btnLived,.bar-top #modelState,.bar-top #btnOpen{order:3}
  .bar-top .cb-l .btn,.bar-top .cb-r .btn,.bar-top .cb-r .mstate{padding:3px 8px;font-size:12px;min-height:0;line-height:1.3;height:auto}
@@ -291,7 +302,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
 </defs></svg>
 <header class="night bar-top cb">
   <div class="cb-l">
-  <div class="who">
+  <div class="who" data-cb-min>
     <div class="phwrap"><div class="ph" id="portrait" aria-hidden="true">C</div><span class="phtag" id="portraitTag" hidden></span></div>
     <div style="min-width:0"><div class="nmrow"><b id="charName">COF Player</b><button class="notemark" type="button" id="noteMark" aria-expanded="false" aria-controls="notesPop" hidden><span id="noteMarkIc" aria-hidden="true">ⓘ</span></button></div><small id="charSub" data-t="tagline">Talk with a character file</small></div>
   </div>
