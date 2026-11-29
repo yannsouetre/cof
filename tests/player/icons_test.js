@@ -49,7 +49,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}☀-➿←-⇿■-◿]/u;
     const head = Object.fromEntries(Object.keys(HEAD).map(id => { const b = document.getElementById(id); const ic = b && b.querySelector(".ic[aria-hidden=true]"); return [id, ic ? [ic.textContent, !!ic.querySelector("svg")] : null]; }));
     const thIc = document.querySelector("#btnTheme .ic[aria-hidden=true]");
     const pad = id => { const b = document.getElementById(id); const c = getComputedStyle(b); return [parseFloat(c.paddingLeft), parseFloat(c.paddingRight), b.getBoundingClientRect().height]; };
-    return { head, thIc: thIc ? [thIc.textContent, !!thIc.querySelector("svg")] : null, pads: { ill: pad("btnIllustrate"), ex: pad("btnExport") }, out, theme: th ? th.getAttribute("href") : null, style, chip: (document.querySelector("#ico-chip rect") || {}).outerHTML || "", files: [...document.querySelectorAll("button img, button [src]")].length };
+    return { head, thIc: thIc ? [thIc.textContent, !!thIc.querySelector("svg")] : null, pads: { ill: pad("btnIllustrate"), ex: pad("btnExport") }, out, theme: th ? th.getAttribute("href") : null, style, chip: (document.querySelector("#ico-chip rect") || {}).outerHTML || "", files: [...document.querySelectorAll("button img, button [src]")].filter(e => !e.closest("#itemPill")).length }   /* the selector's round is the character's picture, not an icon (owner's review of 29 Nov.) */;
   }, [WANT, HEAD]);
   for (const [id, name] of Object.entries(WANT)) { const o = info.out[id];
     check(o.href === "#ico-" + name && o.symbol && o.text === "" && !EMOJI.test(o.text || ""), `${id}: the drawn icon « ${name} » (${o.href}), hidden from screen readers, no emoji`); }
