@@ -10,10 +10,16 @@
    - nothing lost: the ⓘ notes, the character's line (summary, age, « personnage fictif »), the licence mark, the Demo pill — reachable;
    - keyboard: Enter / ↓ open, arrows move, Escape closes and gives the focus back to the pill; a click outside closes;
    - a request in flight: the selector's controls are disabled, as the lists were;
-   - six languages: the new words translated; 400 px: no horizontal scroll, the list inside the screen.
+   - six languages: the new words translated; 400 px: no horizontal scroll, the list inside the screen;
+   r40-barre3 (independent second look): a file with no `identities` block gets the root character's line with all its presets (B1); the
+   arrows move between the rows and never change a preset, no key on a closed preset list changes it (B2); the closed pill says « — mineur »
+   and « — sans âge » (S1); a second character ticked: the current one joins with the preset the pill showed, and keeps it back alone (S2);
+   the licence marks of a group scene (M1); the only box unticked stays ticked (M2); a preset chosen closes the list (M3); aria-haspopup
+   (M5); a 60-character name on two lines, the preset list whole (M7).
    Usage: node tests/player/selector_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
-const fs = require("fs"), path = require("path"), http = require("http");
+const fs = require("fs"), path = require("path"), http = require("http"), os = require("os");
+const { spawnSync } = require("child_process");
 const { chromium } = require("playwright");
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, "..", ".."));
 let ok = true, n = 0;
@@ -23,6 +29,26 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
 const SAMPLES = path.join(ROOT, "viewer", "samples"), CLARA = path.join(SAMPLES, "clara-mercier.cof"), DUO = path.join(SAMPLES, "clara-martien.cof");
 const HEAD = { fr: "Dans ce fichier", en: "In this file", de: "In dieser Datei", es: "En este archivo", ja: "このファイル内", zh: "此文件中" };
 const HEADM = { fr: "Dans ce fichier · qui parle", en: "In this file · who speaks", de: "In dieser Datei · wer spricht", es: "En este archivo · quién habla", ja: "このファイル内 · 話すキャラクター", zh: "此文件中 · 谁说话" };
+/* test files: copies packed in a temporary folder (never in the repository), the manifest patched by a line of Python (`m`) */
+const WORK = fs.mkdtempSync(path.join(os.tmpdir(), "cof-player-selector-"));
+const MK = `
+import json, os, sys, zipfile
+src, dst, code = sys.argv[1], sys.argv[2], sys.argv[3]
+if os.path.isdir(src):
+    files = {}
+    for d, _, fs in sorted(os.walk(src)):
+        for f in sorted(fs):
+            rel = os.path.relpath(os.path.join(d, f), src).replace(os.sep, "/")
+            files[rel] = open(os.path.join(d, f), "rb").read()
+else:
+    z = zipfile.ZipFile(src); files = {n: z.read(n) for n in z.namelist()}
+m = json.loads(files["manifest.json"]); exec(code, {"m": m}); files["manifest.json"] = json.dumps(m, ensure_ascii=False).encode("utf-8")
+files.pop("mimetype", None)
+with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as o:
+    o.writestr(zipfile.ZipInfo("mimetype"), "application/vnd.cof.character+zip", compress_type=zipfile.ZIP_STORED)
+    for n, b in files.items(): o.writestr(n, b)
+`;
+const packed = (src, name, code) => { const out = path.join(WORK, name + ".cof"); const r = spawnSync("python3", ["-c", MK, src, out, code || "pass"], { encoding: "utf-8" }); if (r.status !== 0) throw new Error(name + ": " + r.stdout + r.stderr); return out; };
 const GRP = { fr: "Scène de groupe", en: "Group scene", de: "Gruppenszene", es: "Escena de grupo", ja: "グループシーン", zh: "群组场景" };
 
 (async () => {
@@ -43,6 +69,8 @@ const GRP = { fr: "Scène de groupe", en: "Group scene", de: "Gruppenszene", es:
     return { pid: P.pid, iid: P.iid, group: P.group ? P.group.members : null, gate: JSON.stringify(P.gate), msgs: JSON.stringify(P.msgs.map(m => [m.role, m.content])),
       notes: document.getElementById("notices").textContent, sub: document.getElementById("charSub").textContent, name: document.getElementById("charName").textContent,
       pill: document.getElementById("pillSub").textContent, illu: document.getElementById("btnIllustrate").disabled, title: document.title, sys }; });
+    const guard = async (name, f) => { try { await f(); } catch (e) { check(false, name + ": the check could not run — " + String(e.message || e).split("\n")[0]); } };   // r40-barre3: one block's failure never hides the next
+  const openList = async p => { await p.evaluate(() => { if (document.getElementById("itemList").hidden) document.getElementById("itemPill").click(); }); await p.waitForTimeout(150); };
   const same = (a, b) => Object.keys(a).filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
   const list = p => p.evaluate(() => { const L = document.getElementById("itemList"), pill = document.getElementById("itemPill");
     return { open: !L.hidden, exp: pill.getAttribute("aria-expanded"), head: (L.querySelector(".grp") || {}).textContent || "", rows: [...L.querySelectorAll(".it")].map(r => ({ id: r.dataset.id, name: r.querySelector(".t > span").textContent,
@@ -127,6 +155,150 @@ const GRP = { fr: "Scène de groupe", en: "Group scene", de: "Gruppenszene", es:
     check(!r.notes || (r.note && pop), `the ⓘ notes: the mark in the bar next to the selector, its notes open (${r.notes} note(s))`);
     await ctx.close(); }
 
+  // ---- r40-barre3, B1: a file with no `identities` block (spec/examples 01 to 08): the root character's line, all its presets
+  await guard("B1", async () => {
+  { const MOD = packed(path.join(ROOT, "spec", "examples", "07-clara-modulaire"), "modulaire"), B = await open(MOD);
+    const { ctx, p } = await open(MOD);
+    const noIds = await p.evaluate(() => !window.__player.P.cof.manifest.identities);
+    await p.click("#itemPill"); await p.waitForTimeout(200); let L = await list(p);
+    const sel = await p.$$eval("#selPreset option", o => o.map(x => x.value));
+    check(noIds && L.head === "Dans ce fichier" && L.rows.length === 1 && L.rows[0].name === "Clara Mercier" && L.rows[0].cur && L.rows[0].tick && L.rows[0].box === null && JSON.stringify(L.rows[0].sel) === JSON.stringify(sel) && sel.length === 2 && L.rows[0].selV === "default" && !L.hint,
+      "B1: a file without identities — one line for its character, its presets on the line (the former list's " + sel.length + "), no box to tick, no group hint " + JSON.stringify(L.rows));
+    check(/34 ans/.test(L.line || "") && /personnage fictif/.test(L.line), `B1: the character's line in the list: « ${L.line} »`);
+    // the only other preset of this example is its 14-year-old one: through the selector, the same age gate as through the former list
+    await p.selectOption("#itemList .it.cur select", "young"); await p.waitForFunction(() => window.__player.P.pid === "young" && window.__player.P.gate); await p.waitForTimeout(500);
+    await B.p.selectOption("#selPreset", "young"); await B.p.waitForFunction(() => window.__player.P.pid === "young" && window.__player.P.gate); await B.p.waitForTimeout(500);
+    { const a = await state(p), b = await state(B.p), d = same(a, b); check(!d.length && JSON.parse(a.gate).minor === true, "B1: a preset chosen on that line gives the same state as the former list (minor gate included)" + (d.length ? " — differ: " + d.join(", ") : "")); }
+    const pill = await p.evaluate(() => [document.getElementById("pillSub").textContent, document.getElementById("itemList").hidden, document.activeElement && document.activeElement.id]);
+    check(pill[0] === "Clara à 14 ans (texte seul) — mineur", `S1: the closed pill says the preset is a minor's, as the list's options do: « ${pill[0]} »`);
+    check(pill[1] === true && pill[2] === "itemPill", "M3: a preset chosen in the list closes it, the focus back on the pill " + JSON.stringify(pill.slice(1)));
+    await B.ctx.close(); await ctx.close(); }
+  });
+
+  // ---- S1: a preset with no age at all — « sans âge » in the pill (treated as a minor's: never left to the ⚠ alone)
+  await guard("S1", async () => {
+  { const NA = packed(path.join(ROOT, "spec", "examples", "01-clara-text-only"), "sans-age", "def strip(x):\n    if isinstance(x, dict):\n        for k in ('age', 'age_override', 'birth_date', 'birthdate'): x.pop(k, None)\n        for v in x.values(): strip(v)\n    elif isinstance(x, list):\n        for v in x: strip(v)\nstrip(m)");
+    const { ctx, p } = await open(NA);
+    const r = await p.evaluate(() => ({ unk: window.__player.P.gate.ageUnknown, pill: document.getElementById("pillSub").textContent, tip: document.getElementById("itemPill").title }));
+    check(r.unk === true && r.pill === "Défaut — sans âge" && r.tip.includes("Défaut — sans âge"), `S1: a preset with no age — the pill reads « ${r.pill} » ` + JSON.stringify(r));
+    await ctx.close();
+    const E = await open(NA, { lang: "en" }); const pe = await E.p.evaluate(() => document.getElementById("pillSub").textContent);
+    check(pe === "Default — no age", `S1, en: « ${pe} »`); await E.ctx.close(); }
+  { const { ctx, p } = await open(CLARA, { lang: "en" });
+    await p.click("#itemPill"); await p.selectOption("#itemList .it.cur select", "en-12"); await p.waitForFunction(() => window.__player.P.pid === "en-12" && window.__player.P.gate); await p.waitForTimeout(400);
+    const r = await p.evaluate(() => document.getElementById("pillSub").textContent);
+    check(r === "Clara at 12 (EN) — minor", `S1, en: the minor preset in the closed pill « ${r} »`);
+    await p.selectOption("#selPreset", "en-65"); await p.waitForFunction(() => window.__player.P.pid === "en-65"); await p.waitForTimeout(400);
+    const a = await p.evaluate(() => [document.getElementById("pillSub").textContent, document.getElementById("itemPill").getAttribute("aria-haspopup")]);
+    check(a[0] === "Clara at 65 (EN)", `S1: an adult preset carries no word: « ${a[0]} »`);
+    check(a[1] === "true", "M5: the pill has aria-haspopup");
+    await ctx.close(); }
+  });
+
+  // ---- B2: the arrows move between the rows and never change a preset; no key on a closed preset list changes it
+  await guard("B2", async () => {
+  { const { ctx, p } = await open(CLARA);
+    await p.fill("#inp", "Bonjour Clara"); await p.click("#btnSend"); await p.waitForFunction(() => !window.__player.P.busy && window.__player.P.msgs.some(m => m.role === "assistant" && !m.greeting), null, { timeout: 30000 }); await p.waitForTimeout(400);
+    const before = await p.evaluate(() => [window.__player.P.pid, window.__player.P.msgs.length]);
+    await p.focus("#itemPill"); await p.keyboard.press("Enter"); await p.waitForTimeout(150);
+    const seen = [];
+    for (let i = 0; i < 5; i++) { await p.keyboard.press("ArrowDown"); await p.waitForTimeout(250); seen.push(await p.evaluate(() => [document.activeElement.tagName, window.__player.P.pid, window.__player.P.msgs.length])); }
+    for (let i = 0; i < 3; i++) { await p.keyboard.press("ArrowUp"); await p.waitForTimeout(250); seen.push(await p.evaluate(() => [document.activeElement.tagName, window.__player.P.pid, window.__player.P.msgs.length])); }
+    check(seen.every(x => x[1] === before[0] && x[2] === before[1]) && seen.some(x => x[0] === "SELECT") && seen.some(x => x[0] === "BUTTON"),
+      "B2: ↓ / ↑ through the list pass the preset list and come back, the preset and the conversation unchanged " + JSON.stringify(seen.map(x => x[0])));
+    const keys = ["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", "c", "e", "F"], changed = [];
+    for (const k of keys) {
+      await p.evaluate(() => { if (document.getElementById("itemList").hidden) document.getElementById("itemPill").click(); });
+      await p.focus("#itemList .it.cur select"); await p.keyboard.press(k); await p.waitForTimeout(250);
+      const r = await p.evaluate(() => [(document.querySelector("#itemList .it.cur select") || {}).value, window.__player.P.pid, window.__player.P.msgs.length]);
+      if (r[0] !== before[0] || r[1] !== before[0] || r[2] !== before[1]) changed.push(k + "→" + r.join("/"));
+    }
+    check(!changed.length, "B2: no key on the closed preset list changes it (arrows, Home, End, Page keys, a letter) " + (changed.length ? "— changed: " + changed.join(", ") : ""));
+    // a deliberate choice still changes it (the popup's option chosen)
+    await p.evaluate(() => { if (document.getElementById("itemList").hidden) document.getElementById("itemPill").click(); });
+    await p.selectOption("#itemList .it.cur select", "en-65"); await p.waitForFunction(() => window.__player.P.pid === "en-65"); check(true, "B2: an option chosen in the opened list still changes the preset");
+    await ctx.close(); }
+  { const { ctx, p } = await open(DUO);
+    await p.focus("#itemPill"); await p.keyboard.press("Enter"); await p.waitForTimeout(150);
+    const seen = new Set([await p.evaluate(() => { const e = document.activeElement, r = e.closest("[data-id]"); return (r ? r.dataset.id : "") + ":" + e.tagName + (e.type ? "/" + e.type : ""); })]);
+    for (let i = 0; i < 6; i++) { await p.keyboard.press("ArrowDown"); await p.waitForTimeout(150); seen.add(await p.evaluate(() => { const e = document.activeElement, r = e.closest("[data-id]"); return (r ? r.dataset.id : "") + ":" + e.tagName + (e.type ? "/" + e.type : ""); })); }
+    const pid = await p.evaluate(() => window.__player.P.pid);
+    const want = ["clara-mercier:BUTTON/button", "clara-mercier:SELECT/select-one", "clara-mercier:INPUT/checkbox", "martien:BUTTON/button", "martien:INPUT/checkbox"];
+    check(want.every(x => seen.has(x)) && pid === "default", "B2: in a two-character file the arrows reach every line and every box " + JSON.stringify([...seen]));
+    await ctx.close(); }
+  });
+
+  // ---- S2: a second character ticked — the current one joins with the preset the pill showed; back alone, it keeps it. M2.
+  await guard("S2", async () => {
+  { const D3 = packed(DUO, "duo-older", "import copy\nq = copy.deepcopy(m['presets']['default']); q['label'] = 'Clara older (EN)'; q['age_override'] = {'value': 50, 'unit': 'years', 'basis': 'canonical'}; m['presets']['en-old'] = q");
+    const { ctx, p } = await open(D3);
+    await p.click("#itemPill"); await p.selectOption("#itemList .it.cur select", "en-old"); await p.waitForFunction(() => window.__player.P.pid === "en-old"); await p.waitForTimeout(500);
+    await openList(p);
+    await p.check('#itemList .it[data-id="martien"] input[type=checkbox]'); await p.waitForSelector("#dlgGroup.on", { timeout: 8000 });
+    const dlg = await p.evaluate(() => [...document.querySelectorAll("#grpList .grow")].map(r => r.dataset.iid + "=" + r.querySelector("select").value + (r.querySelector("input").checked ? "✓" : "")));
+    check(dlg.join(",") === "clara-mercier=en-old✓,martien=m1-default✓", "S2: the group dialog proposes the current character with the preset the pill showed " + JSON.stringify(dlg));
+    await p.click("#btnGrpStart"); await p.waitForFunction(() => window.__player.P.group); await p.waitForTimeout(600);
+    const g = await p.evaluate(() => window.__player.P.group.members);
+    check(g.includes("en-old"), "S2: « Commencer » plays it in that preset " + JSON.stringify(g));
+    await openList(p);
+    await p.uncheck('#itemList .it[data-id="martien"] input[type=checkbox]'); await p.waitForFunction(() => !window.__player.P.group); await p.waitForTimeout(600);
+    const back = await p.evaluate(() => [window.__player.P.pid, document.getElementById("pillSub").textContent]);
+    check(back[0] === "en-old" && back[1] === "Clara older (EN)", "S2: back to one character, it keeps the preset it had in the group " + JSON.stringify(back));
+    // M2: the only box unticked — nothing happens, and the closed list keeps it ticked
+    await openList(p);
+    await p.click('#itemList .it[data-id="clara-mercier"] input[type=checkbox]'); await p.waitForTimeout(300);
+    const m2 = await p.evaluate(() => [document.getElementById("itemList").hidden, document.querySelector('#itemList .it[data-id="clara-mercier"] input').checked, window.__player.P.pid]);
+    check(m2[0] === true && m2[1] === true && m2[2] === "en-old", "M2: the only ticked character unticked — the list closes with its box still ticked, nothing changed " + JSON.stringify(m2));
+    await ctx.close(); }
+  });
+
+  // ---- M1: a licensed file in a group scene — each member's mark on its line, the marks under the closed bar
+  await guard("M1", async () => {
+  { const LIC = packed(DUO, "duo-licence", "m.setdefault('tags', {})['ip'] = {'original': False, 'franchise': 'Saga Imaginaire', 'based_on': None}; m['rights']['permissions']['avatarPermission'] = 'everyone'");
+    const { ctx, p } = await open(LIC);
+    const one = await p.evaluate(() => [document.getElementById("charMark").textContent, document.getElementById("charMark").hidden]);
+    check(one[0] === "personnage sous licence : Saga Imaginaire" && !one[1], "M1: one character — the licence mark under the bar, as before " + JSON.stringify(one));
+    await p.click("#itemPill"); await p.waitForTimeout(150);
+    await p.check('#itemList .it[data-id="martien"] input[type=checkbox]'); await p.waitForSelector("#dlgGroup.on", { timeout: 8000 });
+    await p.click("#btnGrpStart"); await p.waitForFunction(() => window.__player.P.group); await p.waitForTimeout(600);
+    const cm = await p.evaluate(() => { const e = document.getElementById("charMark"); return [e.textContent, e.hidden, e.getClientRects().length > 0]; });
+    check(cm[0] === "personnage sous licence : Saga Imaginaire" && !cm[1] && cm[2], "M1: a group scene — the members' licence mark stays under the closed bar " + JSON.stringify(cm));
+    await p.click("#itemPill"); await p.waitForTimeout(150);
+    const rows = await p.evaluate(() => [...document.querySelectorAll("#itemList .it")].map(r => r.querySelector(".t small").textContent));
+    check(rows.length === 2 && rows.every(x => x.includes("personnage sous licence : Saga Imaginaire")), "M1: in the open list, each licensed member's mark on its line " + JSON.stringify(rows));
+    await ctx.close(); }
+  });
+
+  // ---- M7: a 60-character name — two lines at most with « … », the whole name in its title, the preset list whole
+  await guard("M7", async () => {
+  { const LONG = packed(CLARA, "long-name", "n = 'Clara Mercier de la Haute-Vallée des Saules et des Grands Prés'[:60]\nfor i in m.get('identities', {}).values(): i['name'] = n\nm['name'] = n");
+    const sw = async f => { const { ctx, p } = await open(f); await p.click("#itemPill"); await p.waitForTimeout(200);
+      const r = await p.evaluate(() => { const row = document.querySelector("#itemList .it.cur"), nm = row.querySelector(".t > span"), s = row.querySelector("select"), lh = parseFloat(getComputedStyle(nm).lineHeight) || 20;
+        const R = row.getBoundingClientRect(), S = s.getBoundingClientRect();
+        return { lines: Math.round(nm.getBoundingClientRect().height / lh), title: nm.title, clamp: nm.scrollHeight > nm.clientHeight, selW: Math.round(S.width), inside: S.right <= R.right + 0.5 && S.left >= R.left }; });
+      await ctx.close(); return r; };
+    const a = await sw(LONG), b = await sw(CLARA);
+    check(a.lines <= 2 && a.clamp && a.title.length === 60 && a.inside && a.selW === b.selW, `M7: a 60-character name — ${a.lines} line(s) with « … », the whole name in its title, the preset list as wide as with a short name (${a.selW} / ${b.selW} px) ` + JSON.stringify(a));
+  }
+  });
+
+  // ---- M4: a real provider chosen — the bar keeps the model mark only when the model is refused or never tested
+  await guard("M4", async () => {
+    const { ctx, p } = await open(CLARA);
+    const ms = () => p.evaluate(() => { const m = document.getElementById("modelState"); return [m.getClientRects().length > 0, m.textContent]; });
+    const relang = () => p.evaluate(() => { const s = document.getElementById("selLang"); s.dispatchEvent(new Event("change")); });
+    await p.evaluate(() => COFAI.settings.save({ provider: "gemini", model: "gemini-test-model", key: "AIzaTEST-not-a-real-key-0002" })); await relang(); await p.waitForTimeout(150);
+    const a = await ms();
+    check(a[0] && /non testé/.test(a[1]), "M4: a model never tested — its mark stays in the bar: « " + a[1] + " »");
+    await p.evaluate(() => COFAI.settings._mark("gemini", true)); await relang(); await p.waitForTimeout(150);
+    const b = await ms();
+    check(!b[0], "M4: a model whose test worked — no mark in the bar (the mock-up's normal state) " + JSON.stringify(b));
+    await p.evaluate(() => COFAI.settings._mark("gemini", false)); await relang(); await p.waitForTimeout(150);
+    const c = await ms();
+    check(c[0], "M4: the test lost again — the warning back in the bar: « " + c[1] + " »");
+    await ctx.close();
+  });
+
   // ---- six languages and 400 px
   for (const l of ["fr", "en", "de", "es", "ja", "zh"]) {
     const { ctx, p } = await open(DUO, { lang: l });
@@ -149,5 +321,5 @@ const GRP = { fr: "Scène de groupe", en: "Group scene", de: "Gruppenszene", es:
     await ctx.close(); }
 
   check(errors.length === 0, "no page error" + (errors.length ? " — " + errors.slice(0, 3).join(" | ") : ""));
-  await browser.close(); server.close(); console.log(ok ? `ALL OK (${n} checks)` : "SOME CHECKS FAILED"); process.exit(ok ? 0 : 1);
+  await browser.close(); server.close(); fs.rmSync(WORK, { recursive: true, force: true }); console.log(ok ? `ALL OK (${n} checks)` : "SOME CHECKS FAILED"); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });
