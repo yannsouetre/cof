@@ -193,7 +193,7 @@ print(json.dumps({"mem":mem,"app":{k:v.get("label") for k,v in V("appearance").i
     check(/1 nœud de psyché nu perd ses images ; ses mots restent\.$/.test(note), "m-c: the whole line's note — « " + note + " »");
     /* 7a: the sentence says how the boxes stand once the author changed one */
     const dl = await p.evaluate(() => document.querySelector("#dlg.on [data-wdefault]").textContent);
-    check(/^Case cochée = gardé dans le fichier\. Avec vos choix — gardé : .*« Nœuds de psyché inappropriés ou dangereux ».*Laissé de côté : .*« Déclinaisons intimes ou nues, souvenirs explicites »/.test(dl) && !/Par défaut/.test(dl), "7a: the sentence follows the boxes — « " + dl + " »");
+    check(/^Case cochée = gardé dans le fichier\. Avec vos choix — gardé : .*« Nœuds de psyché inappropriés ou dangereux ».* ; laissé de côté : .*« Déclinaisons intimes ou nues, souvenirs explicites »\.$/.test(dl) && !/Par défaut|—\s*\.|: —/.test(dl.replace("Avec vos choix —", "")), "7a: the sentence follows the boxes — « " + dl + " »");
     await click(p, ".dx"); await p.waitForTimeout(200);
     /* 7b: reopened after « Annuler » with nothing changed from the defaults: no « repris » line */
     await openWin(p); let w = await W(p); check(w.restored.length === 1, "7b: a choice other than the defaults comes back, said once"); await p.evaluate(() => document.querySelector('#dlg.on [data-wkeep="intimate"]').click()); await click(p, ".dx"); await p.waitForTimeout(200);
@@ -205,6 +205,23 @@ print(json.dumps({"mem":mem,"app":{k:v.get("label") for k,v in V("appearance").i
     const dl2 = await p.evaluate(() => document.querySelector("#dlg.on [data-wdefault]").textContent);
     check(!/tout est gardé/.test(dl2), "7a: the sentence is not « tout est gardé » with a line in part — « " + dl2 + " »");
     await p.context().close(); }
+
+  /* ---------- r39: the boxes' sentence prints only the groups that hold something; « Le fichier contiendra » says a line kept in part ---------- */
+  { const CL = `$("#b_imgfmt").value="keep";$("#b_maxside").value="0";go("presets");P.default.label="Base";await presetAgeChoose("default","adult");const pe={visibility:"personal"};
+      const a=mem("moment","Le carnet",30,pe),b=mem("moment","La gare",31,pe),c=mem("moment","Le phare",32,pe);mem("moment","La lettre cachée",33,{disclosure:"secret"});
+      const iv=vari("appearance",{kind:"intimate",label:"Intime"},1,27);renderPresets();return {a,b,c,iv}`;
+    const { p, ids } = await r37setup(CL); await openWin(p); await click(p, '[data-wline="personal"] [data-wq="list"]');
+    await p.evaluate(k => document.querySelector(`#dlg.on [data-wrb="${k}"]`).click(), "memories:" + ids.a);   /* personal starts unticked: 1 of 3 kept */
+    const rd = () => p.evaluate(() => ({ dl: document.querySelector("#dlg.on [data-wdefault]").textContent, co: document.querySelector("#dlg.on [data-wcontains]").textContent.replace(/\s+/g, " ").trim() }));
+    let r = await rd();
+    check(r.dl === "Case cochée = gardé dans le fichier. Avec vos choix — gardé : « Déclinaisons intimes ou nues, souvenirs explicites » ; en partie : « Souvenirs et nœuds de psyché personnels (données d'un utilisateur) ».", "r39 the groups that hold something, no dash — « " + r.dl + " »");
+    check(/Avec : souvenirs et nœuds de psyché personnels \(données d'un utilisateur\) \(1 sur 3\) ; déclinaisons intimes ou nues, souvenirs explicites\.$/.test(r.co), "r39 « Le fichier contiendra » says the part kept — « " + r.co + " »");
+    await p.evaluate(() => document.querySelector('#dlg.on [data-wkeep="intimate"]').click()); r = await rd();
+    check(r.dl === "Case cochée = gardé dans le fichier. Avec vos choix — en partie : « Souvenirs et nœuds de psyché personnels (données d'un utilisateur) » ; laissé de côté : « Déclinaisons intimes ou nues, souvenirs explicites ».", "r39 one line in part, one left out — « " + r.dl + " »");
+    await p.evaluate(() => document.querySelector('#dlg.on [data-wkeep="personal"]').click()); await p.evaluate(() => document.querySelector('#dlg.on [data-wkeep="personal"]').click()); r = await rd();
+    check(/Sans : déclinaisons intimes ou nues, souvenirs explicites\. Avec : souvenirs et nœuds de psyché personnels \(données d'un utilisateur\)\.$/.test(r.co), "r39 the whole line kept: « Avec : … » as before — « " + r.co + " »");
+    const en = await p.evaluate(() => ["en", "de", "es", "zh", "ja"].every(l => ["gardé : {x}", "en partie : {x}", "laissé de côté : {x}", "Case cochée = gardé dans le fichier. Avec vos choix — {g}.", "{x} ({k} sur {n})"].every(k => I18N[l][k] && I18N[l][k] !== k)));
+    check(en, "r39 the new strings in the six languages"); await p.context().close(); }
 
   check(errors.length === 0, "no page errors " + errors.slice(0, 3).join(" | "));
   await browser.close(); srv.close();
