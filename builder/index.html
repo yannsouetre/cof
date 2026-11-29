@@ -5719,8 +5719,10 @@ function planPanel(P,box,st){box.querySelectorAll(".wpslot").forEach(s=>{s.inner
 function planLineState(P,box,st){try{planLoss(P,box,st)}catch(e){}for(const x of P.items){if(!(x.adj&&!x.block))continue;const c=box.querySelector(`[data-wkeep="${x.id}"]`);if(!c)continue;const n=(x.list||[]).length,u=(st.un[x.id]||new Set()).size;
   c.checked=n?u<n:c.checked;c.indeterminate=n>0&&u>0&&u<n;const ct=box.querySelector(`[data-witem="${x.id}"] [data-wcount]`);if(ct)ct.textContent=u>0&&u<n?(n-u===1?tp("1 gardé sur {n}",{n}):tp("{k} gardés sur {n}",{k:n-u,n})):(x.count||"")}}
 /* review r36 (S-1): what stays and loses a reference because a line removes something — one sentence with a count, no names */
+/* review r37 (m-a): what a line's box removes from the file whole — an explicit memory that keeps its entry (its picture goes) and a nude node (its pictures go) stay, and so do the links to them */
+function planLeaves(line,k){if(line!=="intimate")return true;const [c,...r]=k.split(":"),v=r.join(":");if(c==="psyche")return false;if(c==="memories"){const m=(S.memories||{})[v];return !!m&&!(m.media||[]).length&&!m.media_from}return true}
 function planLoss(P,box,st){for(const x of P.items){if(!(x.adj&&!x.block))continue;const host=box.querySelector(`[data-witem="${x.id}"]`),c=box.querySelector(`[data-wkeep="${x.id}"]`);if(!host||!c)continue;
-    const gone=new Set();const all=(x.list||[]).map(([cc,v])=>cc+":"+v),u=st.un[x.id]||new Set();for(const k of (c.checked?[...u]:all))gone.add(k);
+    const gone=new Set();const all=(x.list||[]).map(([cc,v])=>cc+":"+v),u=st.un[x.id]||new Set();for(const k of (c.checked?[...u]:all))if(planLeaves(x.id,k))gone.add(k);
     if(gone.size)for(const [cat,e] of Object.entries(S.elements||{}))for(const [vid,v] of Object.entries(e.variants||{})){let q=v.derives_from,seen=new Set();while(q&&!seen.has(q)){seen.add(q);if(gone.has(cat+":"+q)){gone.add(cat+":"+vid);break}q=(e.variants[q]||{}).derives_from}}
     let n=0;if(gone.size){const hit=r=>{const q=String(r||"").replace(/^elements\//,"").split("/");return q.length>1&&gone.has(q[0]+":"+q[1])};
       for(const [cc,st0] of [["memories",S.memories||{}],["psyche",S.psyche||{}]])for(const [v,o] of Object.entries(st0)){if(gone.has(cc+":"+v)||S._planOnly&&!S._planOnly.has(cc==="memories"?memOwner(v):psyOwner(v)))continue;const nd=(o&&o.node)||{};
