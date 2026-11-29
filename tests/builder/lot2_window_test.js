@@ -20,7 +20,8 @@
       (the published 1.2.3.1, `git archive 1e6142a`; skipped when absent): the owner's standing rule compares with what is published.
       Two differences are intended and named (earlier lot 2 commits, reviewed in r35): `metadata.dc:creator` written `[""]` by 1e6142a
       is no longer written (audit n° 25), and in a file of several characters each identity carries its own `tags` (audit n° 7). Any
-      other difference fails. (Against `7df01cf`, the commit before the window, only build times differ.)
+      other difference fails. (Against `7df01cf`, the commit before the window, only build times differ; with LOT2_BASE_SAME=1 and a base
+      from this lot, e.g. the previous pages, any difference but ids and build times fails.)
    Usage: node tests/builder/lot2_window_test.js [repo-root] [work-dir]. Exit code 1 on any failure. */
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os"), { execFileSync, spawnSync } = require("child_process");
 const { chromium } = require("playwright");
@@ -198,6 +199,7 @@ print(json.dumps({"mem":mem,"app":{k:v.get("label") for k,v in V("appearance").i
     const norm = m => Object.fromEntries(Object.entries(m.members).filter(([n]) => n !== "manifest.json"));
     /* the two intended differences with 1e6142a, and nothing else (review r36, S-2) */
     const intended = (nw, bs) => { const a = JSON.parse(JSON.stringify(nw)), b = JSON.parse(JSON.stringify(bs));
+      if (process.env.LOT2_BASE_SAME) return JSON.stringify(a) === JSON.stringify(b);   /* a base from this lot (LOT2_BASE_SAME=1): no difference at all but ids and build times */
       if (b.metadata && JSON.stringify(b.metadata["dc:creator"]) === '[""]' && !(a.metadata && "dc:creator" in a.metadata)) delete b.metadata["dc:creator"];
       if (Object.keys(a.identities || {}).length > 1) {
         /* review r37 (S-a): the per-character tags tolerated only as the builder writes them — each character's flags and manual tags a part of
