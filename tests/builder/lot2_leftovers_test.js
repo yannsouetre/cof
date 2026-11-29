@@ -53,6 +53,9 @@ print(json.dumps({"summary":m.get("summary"),"psy":{k:{"kind":v["kind"],"about":
   await p.evaluate(() => { document.activeElement && document.activeElement.blur(); });
   st = await p.evaluate(() => ({ c: !document.querySelector("[data-sumcount]").hidden, w: !document.querySelector("[data-sumwarn]").hidden }));
   check(!st.c && st.w, "3b. the counter only while typing; the warning stays");
+  /* review r36 (m-5): the same counter in the assisted creation's field (« text mode ») and the guided mode's summary */
+  const other = await p.evaluate(() => { const out = {}; for (const [k, h] of [["af", '<div class="af wide"><label>x</label><textarea data-af="identity.summary"></textarea></div>'], ["gq", '<div><input id="gq_summary" type="text"></div>']]) { const d = document.createElement("div"); d.innerHTML = h; document.body.appendChild(d); const el = d.querySelector("textarea,input"); el.value = "x".repeat(201); el.dispatchEvent(new Event("input", { bubbles: true })); const c = d.querySelector("[data-sumcount]"), w = d.querySelector("[data-sumwarn]"); out[k] = [c && c.textContent, w && !w.hidden]; d.remove(); } return out; });
+  check(other.af[0] === "201 caractères" && other.af[1] && other.gq[0] === "201 caractères" && other.gq[1], "3b (review r36, m-5). the counter and the warning in the assisted and guided fields too " + JSON.stringify(other));
   const F = read(await build(p));
   check(F.summary === long, "3b. never a refusal: the long summary is written");
   check(F.psy[ids.a] && F.psy[ids.a].kind === "mood" && F.psy[ids.a].about && F.psy[ids.a].about.user === true, "3a. a node of an unknown kind keeps its `about` " + JSON.stringify(F.psy[ids.a]));
@@ -75,6 +78,14 @@ print(json.dumps({"summary":m.get("summary"),"psy":{k:{"kind":v["kind"],"about":
   await r.evaluate(k => document.querySelector(`[data-agebox="${k}"] [data-ageundo]`).click(), k.k); await r.waitForTimeout(200);
   const aft = await r.evaluate(k => ({ l: JSON.stringify(S.memPresets[k]), undo: !!document.querySelector(`[data-agebox="${k}"] [data-ageundo]`) }), k.k);
   check(aft.l === before && !aft.undo, "3c. the lists are back as they were; the button leaves");
+  const said = await r.evaluate(k => (e => e ? e.textContent : null)(document.querySelector(`[data-agebox="${k}"] [data-ageundone]`)), k.k);
+  check(said === "1 case rétablie : la liste de ce preset est revenue comme avant « Les décocher ».", "3c (review r36, m-2). the undo says what it did, in a line that stays " + said);
+  await r.evaluate(k => { S.memPresets[k] = []; renderPresets(); }, k.k);
+  check(await r.evaluate(k => !document.querySelector(`[data-agebox="${k}"] [data-ageundone]`), k.k), "3c. the line leaves once the list is changed otherwise");
+  await r.evaluate(k => { S.memPresets[k] = JSON.parse(JSON.stringify([...memHeld("default")])); renderPresets(); }, k.k);
+  await r.evaluate(k => document.querySelector(`[data-agebox="${k}"] [data-ageuntick]`)?.click(), k.k); await r.waitForTimeout(150);
+  await r.evaluate(k => { S.memPresets[k] = []; renderPresets(); }, k.k);
+  check(await r.evaluate(k => !document.querySelector(`[data-agebox="${k}"] [data-ageundo]`), k.k), "3c. a list changed after « Les décocher »: no stale undo offered");
   await r.context().close();
   check(errors.length === 0, "no page errors " + errors.slice(0, 3).join(" | "));
   await browser.close(); srv.close(); console.log(ok ? "ALL OK" : "SOME FAILED"); process.exit(ok ? 0 : 1);
