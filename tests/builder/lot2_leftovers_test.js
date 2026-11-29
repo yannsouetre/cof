@@ -87,6 +87,14 @@ print(json.dumps({"summary":m.get("summary"),"psy":{k:{"kind":v["kind"],"about":
   await r.evaluate(k => { S.memPresets[k] = []; renderPresets(); }, k.k);
   check(await r.evaluate(k => !document.querySelector(`[data-agebox="${k}"] [data-ageundo]`), k.k), "3c. a list changed after « Les décocher »: no stale undo offered");
   await r.context().close();
+  /* review r37 (m-d): a period removed along with its red moment counts among the boxes restored */
+  { const q = await newPage(); const k2 = await q.evaluate(`(async([b64])=>{${R6.H}go("presets");P.default.label="Base";await presetAgeChoose("default","adult");mem("moment","Atelier",25);const ep=mem("period","Un été",26);const x=mem("moment","La nuit au port",26,{explicit:"intimate"},false,true);S.memories[x].node.links=[{type:"part-of",to:"memories/"+ep}];const k=add("Kid");typed(k,15);S.memPresets[k]=[...memHeld("default")];renderPresets();return {k,x,ep,list:[...S.memPresets[k]]}})(${JSON.stringify([PNG])})`);
+    await q.evaluate(k => document.querySelector(`[data-agebox="${k}"] [data-ageuntick]`).click(), k2.k); await q.waitForTimeout(150);
+    const after = await q.evaluate(k => [...memExpand(memPresetList(k, true).list, lifeAge(k), null)], k2.k);
+    await q.evaluate(k => document.querySelector(`[data-agebox="${k}"] [data-ageundo]`).click(), k2.k); await q.waitForTimeout(150);
+    const said = await q.evaluate(k => (e => e ? e.textContent : null)(document.querySelector(`[data-agebox="${k}"] [data-ageundone]`)), k2.k);
+    check(!after.includes(k2.ep) && !after.includes(k2.x) && said === "2 cases rétablies : la liste de ce preset est revenue comme avant « Les décocher ».", "m-d. the moment and its period: « " + said + " »");
+    await q.context().close(); }
   check(errors.length === 0, "no page errors " + errors.slice(0, 3).join(" | "));
   await browser.close(); srv.close(); console.log(ok ? "ALL OK" : "SOME FAILED"); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });
