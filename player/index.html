@@ -6452,10 +6452,14 @@ function intimateHint(text) {
    « **really** » → « really »), one line, and when it is longer than `max`, its end cut at a sentence boundary: it starts at the
    beginning of a sentence (after « . ! ? … » or their CJK forms), never in the middle of one; a single sentence longer than `max`
    is cut at a word, with « … » in front. */
+/* P34 (1.2.4): glued back together, the actions of a message (« *…the low embers.* he says, *a faint, dry tilt…* ») lost their capital after
+   a full stop — « …the low embers. he says, … »: a sentence that starts after « . », « ! » or « ? » (never after « … ») gets its capital back */
+function capSentences(s) { return String(s || "").replace(/^(\s*["«“‘(\[]*)(\p{Ll})/u, (m, a, b) => a + b.toUpperCase()).replace(/((?<!\.)[.!?]["»”’)\]]*\s+["«“‘(\[]*)(\p{Ll})/gu, (m, a, b) => a + b.toUpperCase()); }   // « (?<!\.) »: never after « ... » (cleanLine writes … so)
 function imageContext(text, max) {
   max = max || 600;
   let s = cleanLine(String(text || "").replace(/\*\*([^*\n]+)\*\*/g, "$1").replace(/\*([^*\n]+)\*/g, (m, a) => " " + a.trim() + (/[.!?…。！？]["»”’)\]]*$/.test(a.trim()) ? " " : ". "))
     .replace(/\*+/g, " ").replace(/_{2,}/g, " ")).replace(/\s+([,.;:!?…])/g, "$1").replace(/\s{2,}/g, " ").trim();
+  s = capSentences(s);   // P34
   if (s.length <= max) return s;
   const tail = s.slice(-max), re = /[.!?…。！？](?:["»”’)\]]*)\s+(?=\S)|[。！？](?=\S)/g;
   const m = re.exec(tail), cut = m ? m.index + m[0].length : -1;
@@ -6468,7 +6472,7 @@ function sceneLine() {                               // the moment, from the con
   if (!P.cof) return "";
   const last = [...P.msgs].reverse().find(x => x.role === "assistant" && !x.greeting);
   const acts = last ? (last.content.match(/\*([^*\n]+)\*/g) || []).map(s => s.replace(/\*/g, "")).join(" ") : "";
-  return cleanLine(acts || (last ? last.content.slice(0, 140) : "")).slice(0, 220);
+  return capSentences(cleanLine(acts || (last ? last.content.slice(0, 140) : ""))).slice(0, 220);   // P34
 }
 /* review of lot 2 (F-4): the character's own appearance, for the image request of a preset without an age — its species (or class) and the
    text of the appearance « description » variants the preset applies (never a nude or intimate one), one line, 400 characters at most */
@@ -8193,7 +8197,7 @@ async function benchZip() {   // stored entries only: the files are already comp
 }
 window.__bench = { get busy() { return BENCH.busy; }, get done() { return BENCH.done; }, get turns() { return BENCH.turns; }, get steps() { return BENCH.steps; }, get files() { return BENCH.files; }, report: () => benchReport() };
 window.__player = { updateButtons, livedConvHit, greetingOf, userIn, proposeLived, itemHtml, memMediaItems, renderPanel, P, participantKind, kindNotice, CONTEXT_BLOCKS, openCof, writeLived, transcriptMd, chatJsonl, parseTranscript, parseJsonl, resumeFrom, convExisting, savedConversations, prepareConv, selectionFor, designate, imageContext, livedYoung, livedHit, convWordScan, selCof, normaliseProposals, renderLived, buildSystem, gateFor, labelOne, intimateHint, mdEsc, boundary: () => BOUNDARY,
-  memMediaBlock, memMediaItems, nudeAssets, primaryImage, referenceImages, humanShaped, illuOff, turnMedia, evokedMedia, applyMode, currentMode, startGroup, I18N };   // tests
+  memMediaBlock, memMediaItems, nudeAssets, primaryImage, referenceImages, humanShaped, illuOff, capSentences, sceneLine, turnMedia, evokedMedia, applyMode, currentMode, startGroup, I18N };   // tests
 if (BENCH_ON) benchMount();   // L8: player/?bench
 
 </script>
