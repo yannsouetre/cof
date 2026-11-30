@@ -299,6 +299,8 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
  .acts #btnIllustrate{padding-left:14px;padding-right:14px}   /* « Illustrate » a little wider (owner, 22 Nov.) */
  .bar-top .mstate{max-width:120px}
 }
+/* K3 (1.2.4): on a touch screen, a field under 16 px makes iOS zoom the page at every focus — every text field, list and message box is 16 px there */
+@media (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea{font-size:16px!important}}
 </style>
 </head>
 <body>

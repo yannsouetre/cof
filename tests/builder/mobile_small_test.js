@@ -2,6 +2,8 @@
 /* Builder and player on a phone (1.2.4, small fixes from the browsers review).
    K1  iPhone / iPad: Safari ignores « beforeunload » and the builder keeps no draft — a line under the bar says « Rien n'est enregistré tant
        que vous n'avez pas construit le fichier… » on a touch screen (simple and advanced modes), never on a desktop.
+   K3  fields under 16 px make iOS zoom at every focus (the player's message box among them): on a touch screen every visible text field,
+       list and message box of the builder (simple and advanced modes) and of the player is 16 px; a desktop keeps its sizes.
    Phone: Chromium's iPhone-like emulation (touch, coarse pointer, 390 px). Network cut.
    Usage: node tests/builder/mobile_small_test.js [repo-root]. ONLY=K1|… runs one part. Exit code 1 on any failure. */
 "use strict";
@@ -41,6 +43,22 @@ delete PHONE.defaultBrowserType;
       check(n && n.text.startsWith("📱 Nichts wird gespeichert"), "K1: the line follows a change of language " + JSON.stringify(n && n.text)); await p.ctx.close(); }
     { const p = await open("/builder/?nowelcome", "fr", false); const n = await note(p);
       check(n && !n.shown, "K1 desktop: no line " + JSON.stringify(n)); await p.ctx.close(); }
+  }
+
+  if (part("K3")) {
+    const small = p => p.evaluate(() => [...document.querySelectorAll("input,select,textarea")].filter(e => { const t = (e.type || "").toLowerCase(); if (["checkbox", "radio", "range", "color", "file", "hidden"].includes(t)) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; })
+      .map(e => [e.id || e.className || e.tagName, parseFloat(getComputedStyle(e).fontSize)]).filter(x => x[1] < 16));
+    for (const [mode, set] of [["simple", "easy"], ["advanced", "advanced"]]) {
+      const p = await open("/builder/?nowelcome", "fr", true); await p.evaluate(m => setMode(m), set); await p.waitForTimeout(200);
+      if (set === "advanced") for (const st of ["identity", "elements", "presets", "rights", "build"]) { await p.evaluate(x => go(x), st); await p.waitForTimeout(150); const sm = await small(p); check(!sm.length, `K3 phone, advanced « ${st} »: every field is 16 px or more ${JSON.stringify(sm.slice(0, 6))}`); }
+      else { const sm = await small(p); check(!sm.length, `K3 phone, simple mode: every field is 16 px or more ${JSON.stringify(sm.slice(0, 6))}`); }
+      await p.ctx.close();
+    }
+    { const p = await open("/player/", "fr", true); const inp = await p.evaluate(() => parseFloat(getComputedStyle(document.getElementById("inp")).fontSize)); const sm = await small(p);
+      check(inp >= 16 && !sm.length, `K3 phone, player: the message box is ${inp} px, no field under 16 px ${JSON.stringify(sm.slice(0, 6))}`); await p.ctx.close(); }
+    { const p = await open("/player/", "fr", false); const inp = await p.evaluate(() => parseFloat(getComputedStyle(document.getElementById("inp")).fontSize));
+      const b = await open("/builder/?nowelcome", "fr", false); const nm = await b.evaluate(() => parseFloat(getComputedStyle(document.getElementById("e_name")).fontSize));
+      check(inp < 16 && nm < 16, `K3 desktop: sizes kept (player message box ${inp} px, builder name ${nm} px)`); await p.ctx.close(); await b.ctx.close(); }
   }
 
   await browser.close(); server.close();
