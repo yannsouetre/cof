@@ -331,6 +331,8 @@ main>div,.row>div,.easy-main>div,.easy-icons>div{min-width:0}fieldset{min-width:
 .origin-bar label{font-weight:700;display:flex;gap:8px;align-items:center;cursor:pointer}.origin-bar input{width:20px;height:20px}.origin-bar .hint{flex:1 1 320px;margin:0}.origin-bar .ox{margin-left:auto}
 /* K3 (1.2.4): on a touch screen, a field under 16 px makes iOS zoom the page at every focus — every text field, list and message box is 16 px there */
 @media (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea{font-size:16px!important}}
+/* K17 (1.2.4): a window's height in « vh » counts Safari's toolbars on iOS, so its row of buttons can sit under them — « dvh » (the visible height) where the browser has it */
+@supports (height:100dvh){#dlg .dbox{max-height:92dvh}#dlg .dbox.wide{max-height:88dvh}#guide .gbox{max-height:88dvh}#gzoom img{max-height:88dvh}main{min-height:calc(100dvh - 56px)}}
 </style>
 </head>
 <body>

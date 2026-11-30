@@ -4,6 +4,9 @@
        que vous n'avez pas construit le fichier… » on a touch screen (simple and advanced modes), never on a desktop.
    K3  fields under 16 px make iOS zoom at every focus (the player's message box among them): on a touch screen every visible text field,
        list and message box of the builder (simple and advanced modes) and of the player is 16 px; a desktop keeps its sizes.
+   K17 windows measured in « vh » (Safari counts its toolbars, the row of buttons can sit under them): the builder's windows (#dlg, the
+       guide), its zoomed picture and the player's windows take « dvh » where the browser has it — read from the page's own rules, since a
+       desktop Chromium has no moving toolbar to show the difference — and still fit a phone with their buttons visible.
    Phone: Chromium's iPhone-like emulation (touch, coarse pointer, 390 px). Network cut.
    Usage: node tests/builder/mobile_small_test.js [repo-root]. ONLY=K1|… runs one part. Exit code 1 on any failure. */
 "use strict";
@@ -59,6 +62,18 @@ delete PHONE.defaultBrowserType;
     { const p = await open("/player/", "fr", false); const inp = await p.evaluate(() => parseFloat(getComputedStyle(document.getElementById("inp")).fontSize));
       const b = await open("/builder/?nowelcome", "fr", false); const nm = await b.evaluate(() => parseFloat(getComputedStyle(document.getElementById("e_name")).fontSize));
       check(inp < 16 && nm < 16, `K3 desktop: sizes kept (player message box ${inp} px, builder name ${nm} px)`); await p.ctx.close(); await b.ctx.close(); }
+  }
+
+  if (part("K17")) {
+    const rules = p => p.evaluate(() => { const out = {}; const walk = (list, sup) => { for (const r of list) { if (r.cssRules && r.conditionText !== undefined) walk(r.cssRules, sup || /dvh/.test(r.conditionText)); else if (r.selectorText && r.style && /dvh/.test(r.style.maxHeight + r.style.height + r.style.minHeight)) out[r.selectorText] = (r.style.maxHeight || r.style.height || r.style.minHeight) + (sup ? " (if supported)" : ""); } };
+      for (const sh of document.styleSheets) { try { walk(sh.cssRules, false); } catch (e) { } } return { out, supported: CSS.supports("height", "100dvh") }; });
+    { const p = await open("/builder/?nowelcome", "fr", true); const r = await rules(p);
+      check(r.supported && ["#dlg .dbox", "#dlg .dbox.wide", "#guide .gbox", "#gzoom img"].every(k => /dvh/.test(r.out[k] || "")), "K17 builder: the windows, the guide and the zoomed picture use dvh " + JSON.stringify(r));
+      await p.evaluate(() => { askChoice("Titre", "<p>" + "Texte long. ".repeat(400) + "</p>", [{ label: "Annuler", value: false }, { label: "OK", value: true }]); }); await p.waitForTimeout(300);
+      const vis = await p.evaluate(() => { const b = document.querySelector("#dlg.on .dbtns .primary") || document.querySelector("#dlg.on .dbtns button"); const box = document.querySelector("#dlg.on .dbox"); if (!b || !box) return null; b.scrollIntoView({ block: "nearest" }); const r = b.getBoundingClientRect(), x = box.getBoundingClientRect(); return { btn: r.bottom, box: x.bottom, vh: innerHeight }; });
+      check(vis && vis.box <= vis.vh && vis.btn <= vis.vh, "K17 builder: a long window fits the phone, its button can be reached " + JSON.stringify(vis)); await p.ctx.close(); }
+    { const p = await open("/player/", "fr", true); const r = await rules(p);
+      check(r.supported && /dvh/.test(r.out[".dbox"] || ""), "K17 player: its windows use dvh " + JSON.stringify(r)); await p.ctx.close(); }
   }
 
   await browser.close(); server.close();

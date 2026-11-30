@@ -301,6 +301,8 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
 }
 /* K3 (1.2.4): on a touch screen, a field under 16 px makes iOS zoom the page at every focus — every text field, list and message box is 16 px there */
 @media (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea{font-size:16px!important}}
+/* K17 (1.2.4): a window's height in « vh » counts Safari's toolbars on iOS, so its row of buttons can sit under them — « dvh » (the visible height) where the browser has it */
+@supports (height:100dvh){.dbox{max-height:calc(100dvh - 32px)}@media (min-width:901px){body{height:100dvh}}}
 </style>
 </head>
 <body>
