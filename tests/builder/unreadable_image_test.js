@@ -2,6 +2,9 @@
 /* Builder — an image the browser cannot decode, in the three modes (1.2.4: P1, P2, P4, P5; P25 for an SVG).
    P1  the sentence advised « choisissez « conserver » pour la taille et le format des images », a choice of step 8 of the advanced mode only:
        the simple and guided modes now say « remplacez-la ou retirez-la » (the advanced mode keeps its sentence).
+   P2  simple mode: the banner of a failed image stayed as it was after the file was put right on disk, until the image was removed. A build
+       button now probes again what failed: a file changed on disk since it was chosen cannot be read by the browser any more, and the
+       sentence says so — « choisissez-la de nouveau » —; chosen again, it builds.
    Usage: node tests/builder/unreadable_image_test.js [repo-root] [work-dir]. ONLY=P1|P2|P4|P5|P25 runs one part. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os");
@@ -63,6 +66,30 @@ const SHORT = n => `L'image « ${n} » ne peut pas être lue (fichier abîmé ou
     { const p = await open("?nowelcome"); await p.evaluate(() => { localStorage.setItem("cof-lang", "es"); }); await p.reload(); await p.waitForTimeout(300); await simple(p, TEXT);
       const e = await unread(p);
       check(e.length === 1 && /reemplázala o quítala\.$/.test(e[0]), "P1 simple, in Spanish (tú): " + JSON.stringify(e)); await close(p); }
+  }
+
+  const nCof = p => p.evaluate(() => window.__dl.filter(b => b.type === "application/vnd.cof.character+zip").length);
+  const build = async (p, click) => { const n0 = await nCof(p); await p.evaluate(click); await p.waitForTimeout(400);
+    for (let i = 0; i < 120; i++) { if (await nCof(p) > n0) break; const d = await p.evaluate(() => { const d = document.querySelector("#dlg.on"); if (!d) return 0; const b = d.querySelector(".dbtns .primary"); if (b) b.click(); return 1; });
+      if (!d && !(await p.evaluate(() => !!document.querySelector("#busy.on") || _building))) { await p.waitForTimeout(300); if (!(await p.evaluate(() => !!document.querySelector("#dlg.on")))) break; } await p.waitForTimeout(200); }
+    return (await nCof(p)) > n0; };
+  const banner = p => p.evaluate(() => (document.querySelector("#e_log [data-ebanner]") || {}).textContent || "");
+
+  if (part("P2")) {
+    const disk = path.join(WORK, "photo.jpg"); fs.writeFileSync(disk, Buffer.from("ceci n'est pas une image\n".repeat(20)));
+    const p = await open("?nowelcome"); await p.evaluate(() => { if (MODE !== "easy") setMode("easy"); }); await p.fill("#e_name", "bip"); await W(p);
+    await p.setInputFiles("#e_file", disk); await p.waitForTimeout(400); await p.evaluate(() => { const a = document.getElementById("e_ageless"); if (a && !a.checked) a.click(); }); await probeIdle(p);
+    let built = await build(p, () => document.getElementById("e_build").click()); let b1 = await banner(p);
+    check(!built && b1.includes(SHORT("photo.jpg")), "P2: an unreadable photo → « Construire » → the banner names it " + JSON.stringify(b1.slice(0, 160)));
+    await p.waitForTimeout(1100); fs.writeFileSync(disk, JPG);                        // put right on disk — the browser will not read the chosen file again
+    built = await build(p, () => document.getElementById("e_build").click()); const b2 = await banner(p);
+    check(!built && b2.includes("L'image « photo.jpg » a changé sur le disque depuis que vous l'avez choisie : choisissez-la de nouveau") && !b2.includes(SHORT("photo.jpg")), "P2: put right on disk → « Construire » → the banner says what to do now (choose it again), not the old sentence " + JSON.stringify(b2.slice(0, 200)));
+    await p.evaluate(() => { const b = document.querySelector("#e_files [data-frm]"); if (b) b.click(); }); await p.waitForTimeout(300);   // the files table's own « remove »
+    await p.evaluate(() => { const d = document.querySelector("#dlg.on .dbtns .primary"); if (d) d.click(); }); await p.waitForTimeout(300);
+    await p.setInputFiles("#e_file", disk); await p.waitForTimeout(400); await p.evaluate(() => { const a = document.getElementById("e_ageless"); if (a && !a.checked) a.click(); }); await probeIdle(p);
+    built = await build(p, () => document.getElementById("e_build").click());
+    check(built, "P2: chosen again → built " + JSON.stringify((await banner(p)).slice(0, 120)));
+    check(!p.errs.length, "P2: no page error " + JSON.stringify(p.errs)); await close(p);
   }
 
   await browser.close(); server.close();
