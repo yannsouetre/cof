@@ -6,7 +6,9 @@ import json
 import os
 import re
 import shutil
+import lzma
 import zipfile
+import zlib
 from pathlib import Path, PurePosixPath
 
 from . import MIMETYPE
@@ -299,14 +301,18 @@ def _put(z: zipfile.ZipFile, path: Path, arcname: str, compress_type: int, when:
 
 def read_manifest(cof: str | os.PathLike) -> dict:
     with zipfile.ZipFile(cof) as z:
-        guard_archive(z, cof, members=False)
+        guard_archive(z, cof)                              # H1: duplicates, encrypted entries and unknown methods too (`cof info`)
         names = z.namelist()
         if not names or names[0] != "mimetype":
             raise ContainerError("the first entry must be 'mimetype'")
         info = z.getinfo("mimetype")
         if info.compress_type != zipfile.ZIP_STORED:
             raise ContainerError("'mimetype' must be stored uncompressed")
-        if z.read("mimetype").decode("ascii", "replace").strip() != MIMETYPE:
+        try:
+            mt = z.read("mimetype")
+        except MEMBER_ERRORS as e:
+            raise damaged("mimetype", e) from None
+        if mt.decode("ascii", "replace").strip() != MIMETYPE:
             raise ContainerError("unexpected 'mimetype' content")
         if "manifest.json" not in names:
             raise ContainerError("manifest.json missing")
@@ -315,7 +321,11 @@ def read_manifest(cof: str | os.PathLike) -> dict:
         def _nc(name):
             raise ContainerError(f"manifest.json: {name} is not valid JSON (RFC 8259) — write a number")
         try:
-            m = json.loads(z.read("manifest.json").decode("utf-8"), parse_constant=_nc)
+            raw = z.read("manifest.json")
+        except MEMBER_ERRORS as e:
+            raise damaged("manifest.json", e) from None
+        try:
+            m = json.loads(raw.decode("utf-8"), parse_constant=_nc)
         except ValueError as e:
             raise ContainerError(f"manifest.json unreadable: {e}") from e
         if not isinstance(m, dict):
@@ -387,6 +397,17 @@ def _archive_bytes(cof) -> int:
         return 0
 
 
+# H1: the compression methods zipfile reads (stored, deflate, bzip2, LZMA); SPEC § 1 names stored and deflate
+READABLE_METHODS = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED, zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA)
+# H1: what reading a damaged member raises (a bad CRC is a BadZipFile; zlib, LZMA and a cut stream have their own errors)
+MEMBER_ERRORS = (zipfile.BadZipFile, zlib.error, lzma.LZMAError, EOFError, NotImplementedError, RuntimeError)
+
+
+def damaged(name: str, e: BaseException) -> ContainerError:
+    """H1: one sentence for a member that cannot be read, instead of a traceback."""
+    return ContainerError(f"entry unreadable ({type(e).__name__}): {name} — the archive is damaged")
+
+
 def guard_archive(z: zipfile.ZipFile, cof, members: bool = True) -> None:
     """Raises ContainerError when the archive breaks the anti zip-bomb rules (expansion_errors) or, with `members`, the member rules
     that `inspect` makes errors and that unpacking would hide (a duplicate name, a symbolic link, an encrypted entry); called before any
@@ -403,6 +424,8 @@ def guard_archive(z: zipfile.ZipFile, cof, members: bool = True) -> None:
                 errs.append(f"symbolic link entry forbidden: {i.filename}")
             if i.flag_bits & 0x1:
                 errs.append(f"encrypted entry forbidden: {i.filename}")
+            if i.compress_type not in READABLE_METHODS:       # H1: zipfile would raise NotImplementedError half-way
+                errs.append(f"unsupported compression method {i.compress_type}: {i.filename}")
     if errs:
         raise ContainerError(errs[0] + " — the archive is not opened")
 
@@ -418,8 +441,14 @@ def inspect(cof: str | os.PathLike) -> dict:
         elif infos[0].compress_type != zipfile.ZIP_STORED:
             errors.append("'mimetype' compressed")
         else:
-            raw = z.read("mimetype")
-            if raw.decode("ascii", "replace").strip() != MIMETYPE:
+            try:
+                raw = z.read("mimetype")
+            except MEMBER_ERRORS as e:
+                raw = None
+                errors.append(str(damaged("mimetype", e)))
+            if raw is None:
+                pass
+            elif raw.decode("ascii", "replace").strip() != MIMETYPE:
                 errors.append("unexpected 'mimetype' content")
             elif raw != MIMETYPE.encode("ascii") or infos[0].extra or infos[0].header_offset != 0:
                 warnings.append("'mimetype' entry not byte-exact (extra field, offset or whitespace) — the media type is no longer at byte 38 for file-type sniffers (SPEC § 1)")
@@ -440,6 +469,8 @@ def inspect(cof: str | os.PathLike) -> dict:
                 errors.append(f"symbolic link entry forbidden: {n}")
             if i.flag_bits & 0x1:
                 errors.append(f"encrypted entry forbidden: {n}")
+            if i.compress_type not in READABLE_METHODS:
+                errors.append(f"unsupported compression method {i.compress_type}: {n}")
             total_u += i.file_size
             total_c += i.compress_size
             ext = Path(n).suffix.lower()
@@ -464,16 +495,19 @@ def unpack(cof: str | os.PathLike, dest: str | os.PathLike) -> Path:
             if not str(target).startswith(str(dest.resolve())):
                 raise ContainerError(f"zip-slip detected: {n}")
             target.parent.mkdir(parents=True, exist_ok=True)
-            with z.open(info) as s, open(target, "wb") as d:
-                left = info.file_size                       # never more than the central directory declared (the guard's sizes)
-                while True:
-                    chunk = s.read(min(1 << 20, left + 1))
-                    if not chunk:
-                        break
-                    left -= len(chunk)
-                    if left < 0:
-                        raise ContainerError(f"entry larger than declared: {n}")
-                    d.write(chunk)
+            try:
+                with z.open(info) as s, open(target, "wb") as d:
+                    left = info.file_size                   # never more than the central directory declared (the guard's sizes)
+                    while True:
+                        chunk = s.read(min(1 << 20, left + 1))
+                        if not chunk:
+                            break
+                        left -= len(chunk)
+                        if left < 0:
+                            raise ContainerError(f"entry larger than declared: {n}")
+                        d.write(chunk)
+            except MEMBER_ERRORS as e:
+                raise damaged(n, e) from None
     return dest
 
 
@@ -491,9 +525,13 @@ def verify_hashes(cof: str | os.PathLike, manifest: dict) -> list[str]:
                     errs.append(f"declared asset missing from archive: {rel}")
                 continue
             h, n = hashlib.sha256(), 0
-            with z.open(rel) as s:                          # streamed: a declared asset is never held whole in memory
-                for chunk in iter(lambda: s.read(1 << 20), b""):
-                    h.update(chunk); n += len(chunk)
+            try:
+                with z.open(rel) as s:                      # streamed: a declared asset is never held whole in memory
+                    for chunk in iter(lambda: s.read(1 << 20), b""):
+                        h.update(chunk); n += len(chunk)
+            except MEMBER_ERRORS as e:                      # H1: a damaged asset is an error line, not a traceback
+                errs.append(str(damaged(rel, e)))
+                continue
             if a.get("bytes") is not None and a["bytes"] != n:
                 errs.append(f"size mismatch: {rel} ({a['bytes']} declared, {n} actual)")
             if a.get("sha256") and a["sha256"] != h.hexdigest():

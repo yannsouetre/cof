@@ -242,7 +242,16 @@ def cmd_diff(a):
             return out
         with zipfile.ZipFile(p) as z:
             guard_archive(z, p)                                   # F-6 (review of lot 2): the bomb rules before any member is read
-            return {n: z.read(n) for n in z.namelist() if not n.endswith("/")}
+            from .container import MEMBER_ERRORS, damaged
+            got = {}
+            for n in z.namelist():
+                if n.endswith("/"):
+                    continue
+                try:
+                    got[n] = z.read(n)
+                except MEMBER_ERRORS as e:                        # H1: a damaged member, said — never a traceback
+                    raise damaged(n, e) from None
+            return got
     def flat(o, pre=""):
         if isinstance(o, dict):
             out = {}
@@ -341,9 +350,14 @@ def cmd_tokens(a):
                     rel = safe_rel(rel)
                 except ContainerError:
                     return None
+                from .container import MEMBER_ERRORS, damaged
                 try:
-                    return z.read(rel).decode("utf-8") if rel in names else None
-                except (OSError, UnicodeDecodeError, zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError):
+                    raw = z.read(rel) if rel in names else None
+                except MEMBER_ERRORS as e:                        # H1: a damaged card refuses the file, as every command does
+                    raise damaged(rel, e) from None
+                try:
+                    return raw.decode("utf-8") if raw is not None else None
+                except UnicodeDecodeError:
                     return None
             toks = card_tokens(manifest, read)
     print(json.dumps(toks, ensure_ascii=False, indent=2))
