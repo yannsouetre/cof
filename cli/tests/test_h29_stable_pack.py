@@ -112,3 +112,39 @@ def test_entries_carry_the_manifest_date_and_fixed_attributes(tmp_path):
             assert i.date_time == want, (i.filename, i.date_time, want)
             assert i.create_system == 3 and (i.external_attr >> 16) == 0o100644, (i.filename, i.create_system, oct(i.external_attr >> 16))
     assert validate_cof(out).ok
+
+
+def test_a_hand_edit_of_the_manifest_redates_the_file(tmp_path):
+    """Review of 30 Nov. (blocking): an edit already in the folder's manifest — a tag, a variant label — is compared with the
+    manifest of the previous archive, not only with the folder's own copy."""
+    d = tmp_path / "clara"
+    shutil.copytree(EX / "03-clara-photos", d)
+    out = tmp_path / "clara.cof"
+    first = _pack(d, out)
+    m1 = json.loads((d / "manifest.json").read_text("utf-8"))
+    time.sleep(1.1)
+    m = json.loads((d / "manifest.json").read_text("utf-8"))
+    m.setdefault("tags", {}).setdefault("manual", []).append("lighthouse")
+    vid = next(iter(m["elements"]["appearance"]["variants"]))
+    m["elements"]["appearance"]["variants"][vid]["label"] = "Renamed by hand"
+    (d / "manifest.json").write_text(json.dumps(m, ensure_ascii=False, indent=2), "utf-8")
+    second = _pack(d, out)
+    m2 = json.loads((d / "manifest.json").read_text("utf-8"))
+    assert second != first
+    assert m2["provenance"]["modified"] > m1["provenance"]["modified"]
+    with zipfile.ZipFile(out) as z:
+        assert json.loads(z.read("manifest.json"))["provenance"]["modified"] == m2["provenance"]["modified"]
+
+
+def test_large_entries_get_zip64_before_the_limit(tmp_path, monkeypatch):
+    """Review of 30 Nov.: the entry's size is declared, so zipfile switches to ZIP64 in time (an incompressible file just under
+    the limit, deflated, raised « Compressed size too large »). Checked with a lowered limit."""
+    import os
+    import cof_cli.container as C
+    monkeypatch.setattr(zipfile, "ZIP64_LIMIT", 100_000)
+    big = tmp_path / "noise.bin"
+    big.write_bytes(os.urandom(100_000 - 10))
+    with zipfile.ZipFile(tmp_path / "t.zip", "w") as z:
+        C._put(z, big, "noise.bin", zipfile.ZIP_DEFLATED, (2026, 1, 1, 0, 0, 0))
+    with zipfile.ZipFile(tmp_path / "t.zip") as z:
+        assert z.read("noise.bin") == big.read_bytes()

@@ -119,8 +119,11 @@ def cmd_pack(a):
                 y["provenance"].pop("modified", None)
             return y
         old_mod = (old.get("provenance") or {}).get("modified") if isinstance(old, dict) and isinstance(old.get("provenance"), dict) else None
-        from .container import same_files_as
-        if old_mod and _sans_date(manifest) == _sans_date(old) and same_files_as(src, out):   # H29: nothing changed — manifest kept byte for byte
+        from .container import previous_manifest, same_files_as
+        prev = previous_manifest(out)                              # H29: compared with the LAST PACK — an edit already in the folder's manifest counts
+        prev_mod = (prev.get("provenance") or {}).get("modified") if isinstance(prev, dict) and isinstance(prev.get("provenance"), dict) else None
+        if (old_mod and prev_mod == old_mod and _sans_date(manifest) == _sans_date(old) == _sans_date(prev)
+                and same_files_as(src, out)):                      # nothing changed — the folder's manifest stays byte for byte
             manifest.setdefault("provenance", {})["modified"] = old_mod
             _restore()
         else:

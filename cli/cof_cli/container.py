@@ -234,6 +234,14 @@ def pack(src: str | os.PathLike, dest: str | os.PathLike, *, refresh: bool = Tru
     return dest
 
 
+def previous_manifest(previous: str | os.PathLike) -> dict | None:
+    """H29: the manifest of the archive at `previous` (the last pack of this folder), or None when there is none to read."""
+    try:
+        return read_manifest(previous) if Path(previous).is_file() else None
+    except (OSError, zipfile.BadZipFile, ContainerError, ValueError):
+        return None
+
+
 def same_files_as(src: str | os.PathLike, previous: str | os.PathLike) -> bool:
     """H29: True when the archive `previous` (the last pack of this folder) holds exactly the files `pack(src, previous)` would
     write, manifest aside — same names, same sizes, same CRC-32 (read from its central directory, nothing decompressed)."""
@@ -284,7 +292,8 @@ def _put(z: zipfile.ZipFile, path: Path, arcname: str, compress_type: int, when:
     zi.create_system = 3
     zi.external_attr = 0o100644 << 16
     size = path.stat().st_size
-    with open(path, "rb") as src, z.open(zi, "w", force_zip64=size > 0x7FFFFFFF) as dst:
+    zi.file_size = size                                    # declared: zipfile then switches to ZIP64 in time (its 5 % margin)
+    with open(path, "rb") as src, z.open(zi, "w", force_zip64=size * 1.05 > zipfile.ZIP64_LIMIT) as dst:
         shutil.copyfileobj(src, dst, 1 << 20)
 
 
