@@ -303,6 +303,9 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
 @media (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea{font-size:16px!important}}
 /* K17 (1.2.4): a window's height in « vh » counts Safari's toolbars on iOS, so its row of buttons can sit under them — « dvh » (the visible height) where the browser has it */
 @supports (height:100dvh){.dbox{max-height:calc(100dvh - 32px)}@media (min-width:901px){body{height:100dvh}}}
+/* K16 (1.2.4, decision n° 19: shown to Yann with captures before and after): native controls (lists, check boxes, scroll bars, date fields)
+   follow the page's theme — light controls no longer flash in the dark theme */
+:root{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark}}
 </style>
 </head>
 <body>
