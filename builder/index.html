@@ -6399,12 +6399,14 @@ $("#e_build").onclick=async()=>{if(_building)return;buildLock(true);try{await im
 // Le mode simple ne gère qu'un personnage, un preset et au plus un élément personnalité, apparence (photos) et voix.
 // Au-delà, elle afficherait des fichiers qu'elle ne sait pas relier entre eux et son champ « âge » écraserait les âges de toutes les représentations : on n'y passe pas.
 function variantHasContent(v){return Object.entries(v).some(([k,x])=>!k.startsWith("_")&&Array.isArray(x)&&x.length)||!!(v.text||v.card||v.kind==="card"||v.model)}
+/* P33 (1.2.4, J4): the colon of the page's language — « : » with a space before it in French, « ： » in Chinese and Japanese, « : » elsewhere */
+function colonOf(){return LANG==="fr"?" : ":(LANG==="zh"||LANG==="ja")?"：":": "}
 function easyBlockers(){const r=[];const ni=Object.keys(S.identities).length,np=Object.keys(S.presets).length;
   if(ni>1)r.push(ni+" "+t("personnages"));if(np>1)r.push(np+" presets");const nm=Object.keys(S.memories||{}).length;if(nm)r.push(nm+" "+t("Souvenirs").toLowerCase());
   for(const [cat,e] of Object.entries(S.elements)){const vs=Object.values(e.variants||{}).filter(variantHasContent);if(!vs.length)continue;const lab=t(CAT_LABEL[cat]||cat);
     if(!["personality","appearance","voice"].includes(cat))r.push(lab);
-    else if(vs.length>1)r.push(lab+" : "+vs.length+" "+t("déclinaisons"));
-    else if(cat==="appearance"&&!["reference-set","face","body","character-sheet"].includes(vs[0].kind))r.push(lab+" : "+vs[0].kind)}
+    else if(vs.length>1)r.push(lab+colonOf()+vs.length+" "+t("déclinaisons"));
+    else if(cat==="appearance"&&!["reference-set","face","body","character-sheet"].includes(vs[0].kind))r.push(lab+colonOf()+vs[0].kind)}
   return r}
 $("#btnGuide").onclick=guideOpen;
 $("#btnMode").onclick=()=>{if(MODE==="easy"&&trySetMode("advanced")){try{localStorage.setItem(WHOW_KEY,"advanced")}catch(e){}}};   /* H7: the same for Simple → advanced (cof-mode already said so) */   /* the refusal window lives in trySetMode (welcome window too) */
