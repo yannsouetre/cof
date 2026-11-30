@@ -3750,7 +3750,7 @@ IDS AND LINKS (lot 7: links to undefined ids are removed by the tool): every id 
    COFITEMSEL.attach(rootEl, { render(listEl) — fill the open list (helpers below) ; onOpen() ; onClose() })
      → { open(), close(focusPill), isOpen(), refresh() }
    Keyboard: the pill is a real button with aria-expanded and aria-haspopup; ↓ / ↑ (and Home / End) move between the list's rows — a <select>
-   among them included, whose value they never change (it changes only from its opened popup) —, Enter or Space acts,
+   among them included, whose value they never change (it changes only from its opened popup: a click, Space, Enter or Alt+↓) —, Enter or Space acts,
    Escape closes and gives the focus back to the pill; a click outside closes. Tab leaves the list (it closes). */
 (function (root) {
   "use strict";
@@ -3780,11 +3780,12 @@ IDS AND LINKS (lot 7: links to undefined ids are removed by the tool): every id 
 .ilist .it-go:focus-visible{outline:2px solid var(--is-accent,#4cc2a8);outline-offset:3px;border-radius:6px}
 .ilist .it-go[aria-disabled=true]{cursor:default}
 .ilist .it .t{flex:1;min-width:0}
-.ilist .it .t>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.ilist .it .t>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:break-word}
 .ilist .it small{display:block;color:var(--is-muted2,#93a39e);font-size:12px;font-weight:400}
 .ilist .it .mk{flex:none;width:18px;text-align:center;color:var(--is-accent,#4cc2a8);font-weight:600}
 .ilist .it input[type=checkbox]{flex:none;width:16px;height:16px;margin:0 1px;accent-color:var(--is-accent,#4cc2a8)}
 .ilist .it select{flex:none;width:auto;max-width:200px;height:auto;padding:2px 6px;font:12.5px var(--body,system-ui);border:1px solid var(--is-line,#2a3533);border-radius:6px;background:var(--is-bg,#0d1312);color:inherit}
+.ilist .it.stack{flex-wrap:wrap;row-gap:4px}.ilist .it.stack .it-go{flex:1 1 calc(100% - 40px)}.ilist .it.stack select{order:3;max-width:calc(100% - 40px);margin-left:40px}   /* r40-barre4 (third look, S4): a long name keeps its row, the preset list goes under it */
 .ilist .hint{font-size:12.5px;color:var(--is-muted2,#93a39e);margin:4px 8px}
 .ilist .ibox{margin:2px 4px 4px;padding:6px 8px;border-radius:8px;font-size:12.5px;color:var(--is-muted2,#93a39e)}
 @media (max-width:600px){.ibtn{height:36px;gap:7px;padding:2px 10px 2px 3px}.isel .av{width:28px;height:28px}}
@@ -3819,7 +3820,17 @@ IDS AND LINKS (lot 7: links to undefined ids are removed by the tool): every id 
     pill.setAttribute("aria-expanded", "false"); pill.setAttribute("aria-haspopup", "true"); if (list.id) pill.setAttribute("aria-controls", list.id);
     const rows = () => [...list.querySelectorAll(".it-go:not([aria-disabled=true]), .it input:not([disabled]), .it select:not([disabled]), .it-act:not([disabled])")].filter(e => e.getClientRects().length);
     const isOpen = () => !list.hidden;
-    function refresh() { if (isOpen() && typeof opts.render === "function") { const f = doc.activeElement && list.contains(doc.activeElement) ? focusKey(doc.activeElement) : null; list.textContent = ""; opts.render(list, api); if (f) { const e = list.querySelector(f); if (e) e.focus(); } } }
+    function refresh() { if (isOpen() && typeof opts.render === "function") { const f = doc.activeElement && list.contains(doc.activeElement) ? focusKey(doc.activeElement) : null; list.textContent = ""; opts.render(list, api); fit(); if (f) { const e = list.querySelector(f); if (e) e.focus(); } } }
+    /* r40-barre4 (third look, S4): a line whose name would get less than the larger share of the row beside its <select> and does not hold on one
+       line there puts the select under the name (.stack): the name keeps the row's width, on two lines at most with « … » */
+    function fit() {
+      for (const row of list.querySelectorAll(".it")) {
+        const s = row.querySelector(":scope > select"), nm = row.querySelector(".t > span"); row.classList.remove("stack"); if (!s || !nm) continue;
+        const lh = parseFloat(doc.defaultView.getComputedStyle(nm).lineHeight) || 20, go = row.querySelector(".it-go");
+        if (go.getBoundingClientRect().width < row.clientWidth * 0.55 && nm.getBoundingClientRect().height > lh * 1.5) row.classList.add("stack");
+      }
+    }
+    doc.defaultView.addEventListener("resize", () => { if (isOpen()) fit(); });
     function focusKey(e) { const r = e.closest("[data-id]"); if (!r) return null; const kind = e.matches("select") ? "select" : e.matches("input") ? "input" : ".it-go"; return `[data-id="${CSS_ESC(r.dataset.id)}"] ${kind}`; }
     function open(focusFirst) {
       if (pill.disabled) return;
@@ -3841,6 +3852,8 @@ IDS AND LINKS (lot 7: links to undefined ids are removed by the tool): every id 
          on Linux and Windows) — each one a silent change of choice. Those keys never reach its native handling here: ↓ / ↑ / Home / End move
          between the rows like everywhere in the list, the others do nothing; the select changes only by a deliberate choice, its popup opened
          by a click, Space, Alt+↓ or Enter (opened here), then an option chosen. An open popup takes its keys before the page does. */
+      /* r40-barre4 (third look, S2): Alt+↓ / Alt+↑ on a preset list open its popup (the browser's own key) — never a move to another row */
+      if (e.target.matches("select") && e.altKey && (e.key === "ArrowDown" || e.key === "ArrowUp")) return;
       if (e.target.matches("select") && !e.altKey && !e.ctrlKey && !e.metaKey) {
         if (e.key === "Enter") { e.preventDefault(); try { e.target.showPicker(); } catch (x) { } return; }
         if (SELECT_KEYS.has(e.key) || (e.key.length === 1 && e.key !== " ")) { e.preventDefault(); if (!ROW_KEYS.has(e.key)) return; }
