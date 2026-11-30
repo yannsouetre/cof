@@ -80,3 +80,20 @@ def test_charx_with_a_corrupt_member_is_refused_cleanly(tmp_path):
     assert r.returncode != 0
     assert "unreadable" in r.stdout + r.stderr
     assert not (tmp_path / "out").exists()
+
+
+def test_a_corrupt_lzma_member_too(tmp_path):
+    """Review of 30 Nov.: the LZMA decompressor has its own error class (bz2 raises OSError, already caught)."""
+    bad = tmp_path / "lzma.zip"
+    with zipfile.ZipFile(bad, "w", zipfile.ZIP_LZMA) as d:
+        for n, b in _tavern_members().items():
+            d.writestr(n, b)
+    data = bytearray(bad.read_bytes())
+    i = zipfile.ZipFile(bad).infolist()[0]
+    off = i.header_offset + 30 + len(i.filename.encode()) + len(i.extra)
+    for k in range(off + 10, off + min(i.compress_size - 2, 60)):
+        data[k] ^= 0x5A
+    bad.write_bytes(bytes(data))
+    r = cof("import", bad, "-o", tmp_path / "out")
+    assert "Traceback" not in r.stderr and "LZMAError" not in r.stderr.replace("unreadable (LZMAError)", ""), r.stderr
+    assert "unreadable" in r.stdout + r.stderr

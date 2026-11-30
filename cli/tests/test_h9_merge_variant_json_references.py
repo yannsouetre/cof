@@ -71,3 +71,22 @@ def test_a_merged_voice_profile_names_its_own_sample(tmp_path):
     for ident, vid, asset, sample, v in mara:                     # Mara's samples are Mara's bytes, never Clara's
         assert (out / sample["path"]).read_bytes().endswith(b"\0other"), (vid, sample)
 
+
+
+def test_only_reference_fields_are_rewritten(tmp_path):
+    """Review of 30 Nov.: free text equal to a renamed id (an emotion « neutral », a bone « head ») is never rewritten."""
+    from cof_cli.ops import _remap_variant_json
+    prof = tmp_path / "profile.json"
+    prof.write_text(json.dumps({"samples": [{"id": "neutral", "path": "elements/voice/v1/s.mp3", "emotion": "neutral",
+                                             "transcript": "elements/voice/v1/s.txt"}], "emotion_range": ["neutral"],
+                                "engines": [{"files": ["neutral"]}], "fingerprint": {"path": "elements/voice/v1/s.mp3"}}), "utf-8")
+    skel = tmp_path / "skeleton.json"
+    skel.write_text(json.dumps({"joints": [{"name": "head", "canonical": "head"}]}), "utf-8")
+    ids = {"neutral": "m1-neutral", "head": "m1-head"}
+    paths = {"elements/voice/v1/s.mp3": "elements/voice/m1-v1/s.mp3", "elements/voice/v1/s.txt": "elements/voice/m1-v1/s.txt"}
+    _remap_variant_json(tmp_path, {"profile": "profile.json", "skeleton": "skeleton.json"}, ids, paths)
+    p = json.loads(prof.read_text("utf-8"))
+    assert p["samples"][0] == {"id": "m1-neutral", "path": "elements/voice/m1-v1/s.mp3", "emotion": "neutral", "transcript": "elements/voice/m1-v1/s.txt"}
+    assert p["emotion_range"] == ["neutral"] and p["engines"][0]["files"] == ["m1-neutral"]
+    assert p["fingerprint"]["path"] == "elements/voice/m1-v1/s.mp3"
+    assert json.loads(skel.read_text("utf-8")) == {"joints": [{"name": "head", "canonical": "head"}]}

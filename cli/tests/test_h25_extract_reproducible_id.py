@@ -60,3 +60,7 @@ def test_from_the_cof_file_or_the_folder_alike(tmp_path):
     assert main(["extract", str(d), "--preset", "fr", "-o", str(o1)]) == 0
     assert main(["extract", str(f), "--preset", "fr", "-o", str(o2)]) == 0
     assert json.loads((o1 / "manifest.json").read_text())["id"] == json.loads((o2 / "manifest.json").read_text())["id"]
+
+
+def test_a_tag_given_twice_is_the_same_selection(tmp_path):
+    assert _ex(tmp_path, "a", "--tag", "en")["id"] == _ex(tmp_path, "b", "--tag", "en", "--tag", "en")["id"]

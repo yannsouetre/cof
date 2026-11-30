@@ -116,3 +116,43 @@ def test_texts_are_not_looked_up_as_files(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "is_file", spy)
     V._ignored_refs(d, json.loads((d / "manifest.json").read_text("utf-8")))
     assert not [p for p in looked if " " in Path(p).name and not Path(p).exists()], [p for p in looked if " " in Path(p).name][:5]
+
+
+def test_a_reference_written_with_dot_slash_is_still_looked_up(tmp_path):
+    """Review of 30 Nov.: `./.git/card.json` names a file under a name `cof pack` leaves out — still found."""
+    d = tmp_path / "c"
+    shutil.copytree(EX / "01-clara-text-only", d)
+    (d / ".git").mkdir()
+    (d / ".git" / "card.json").write_text((d / "elements" / "personality" / "p1" / "card.json").read_text("utf-8"), "utf-8")
+    m = json.loads((d / "manifest.json").read_text("utf-8"))
+    m["elements"]["personality"]["variants"]["p1"]["card"] = "./.git/card.json"
+    found = V._ignored_refs(d, m)
+    assert any(rel == "./.git/card.json" for _, rel in found), found
+
+
+def test_tokens_skips_an_unreadable_card_as_validate_does(tmp_path, capsys):
+    d = tmp_path / "c"
+    shutil.copytree(EX / "10-clara-mercier", d)
+    from cof_cli.model import first, resolved
+    m = json.loads((d / "manifest.json").read_text("utf-8"))
+    cards = [x["card"] for x in (first(resolved(m, pid), "personality") for pid in m["presets"]) if x and x.get("card")]
+    card = d / cards[0]                                               # the card `cof tokens` would count first
+    card.write_bytes(b'\xff\xfe{"bad')
+    expected = _tokens_by_validation(d)
+    assert main(["tokens", str(d)]) == 0
+    assert json.loads(capsys.readouterr().out) == expected
+
+
+def test_tokens_falls_back_like_validate_when_the_default_card_counts_nothing(tmp_path, capsys):
+    d = tmp_path / "c"
+    shutil.copytree(EX / "10-clara-mercier", d)
+    m = json.loads((d / "manifest.json").read_text("utf-8"))
+    m["default_preset"] = "fr-agent"
+    (d / "manifest.json").write_text(json.dumps(m, ensure_ascii=False), "utf-8")
+    pv = m["presets"]["fr-agent"]["slots"].get("personality") or []
+    if pv:
+        cpath = d / m["elements"]["personality"]["variants"][pv[0]]["card"]
+        c = json.loads(cpath.read_text("utf-8")); c.pop("data", None); cpath.write_text(json.dumps(c), "utf-8")
+    expected = _tokens_by_validation(d)
+    assert main(["tokens", str(d)]) == 0
+    assert json.loads(capsys.readouterr().out) == expected

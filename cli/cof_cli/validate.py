@@ -334,13 +334,14 @@ HARD_UNCHECKED = ("hard rules (minors, real persons' consent) could not be check
 
 
 def card_tokens(manifest: dict, read) -> dict:
-    """H23: what `validate_dir` reports as `info["tokens"]` — the token counts of the default preset's card (else of the first preset
-    that has one) — without validating the file. `read(rel)` returns the text of a member, or None when it cannot be read."""
+    """H23: what `validate_dir` reports as `info["tokens"]` for a file it validates to the end — the token counts of the default
+    preset's card, else of the first preset whose card could be read — without validating the file (a file whose validation
+    stops early shows no figures in `cof validate`; here its card is still counted). `read(rel)` returns a member's text, or None."""
     lang = (manifest.get("languages") or ["en"])[0]
     pids = preset_ids(manifest)
     dp = default_preset_id(manifest)
-    order = ([dp] if dp in pids else []) + [p for p in pids if p != dp] if pids else [None]
-    for pid in order:
+    by_preset: dict = {}
+    for pid in (pids or [None]):                          # the same loop as validate_dir: every preset, in order
         p = first(resolved(manifest, pid), "personality")
         rel = p.get("card") if p else None
         text = read(rel) if isinstance(rel, str) else None
@@ -348,11 +349,16 @@ def card_tokens(manifest: dict, read) -> dict:
             continue
         try:
             card = json.loads(text)
-        except ValueError:
+            by_preset[pid or "(implicit)"] = validate_card(card, Report(), lang, rel)
+        except Exception:
             continue
-        if isinstance(card, dict):
-            return {**validate_card(card, Report(), lang, rel), "tokenizer": tokenizer_name()}
-    return {"tokenizer": tokenizer_name()}
+    return {**(by_preset.get(dp) or next(iter(by_preset.values()), {})), "tokenizer": tokenizer_name()}
+
+
+def _first_part(rel: str) -> str:
+    """The first component of a relative path, `.` parts dropped (`./x/y` → `x`)."""
+    parts = [x for x in rel.split("/") if x not in ("", ".")]
+    return parts[0] if parts else ""
 
 
 def _ignored_refs(src: Path, manifest: dict) -> list[tuple[str, str]]:
@@ -376,7 +382,7 @@ def _ignored_refs(src: Path, manifest: dict) -> list[tuple[str, str]]:
         elif isinstance(o, list):
             for i, v in enumerate(o):
                 walk(v, f"{where}[{i}]", depth)
-        elif ok_rel(o) and o not in seen and (top is None or o.split("/", 1)[0].casefold() in top):
+        elif ok_rel(o) and o not in seen and (top is None or _first_part(o).casefold() in top):
             f = src / o
             try:
                 is_file = f.is_file()

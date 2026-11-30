@@ -30,7 +30,7 @@ def test_out_ending_in_cof_is_a_folder_and_it_is_said(tmp_path, capsys):
     assert out.is_dir() and (out / "manifest.json").is_file()
     line = [x for x in said.splitlines() if LINE in x]
     assert len(line) == 1, said
-    assert line[0].startswith("note: duo.cof is a folder") and "cof pack duo.cof -o" in line[0]
+    assert line[0].startswith("note: duo.cof is a folder") and f"cof pack {out} -o" in line[0]   # the path as given to -o
 
 
 def test_upper_case_suffix_is_said_too(tmp_path, capsys):

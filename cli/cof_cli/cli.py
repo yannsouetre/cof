@@ -322,7 +322,10 @@ def cmd_tokens(a):
         manifest = json.loads((p / "manifest.json").read_text("utf-8"))
         def read(rel):
             f = inside_file(p, rel)
-            return f.read_text("utf-8") if f is not None else None
+            try:
+                return f.read_text("utf-8") if f is not None else None
+            except (OSError, UnicodeDecodeError):
+                return None
         toks = card_tokens(manifest, read)
     else:
         import zipfile
@@ -335,7 +338,10 @@ def cmd_tokens(a):
                     rel = safe_rel(rel)
                 except ContainerError:
                     return None
-                return z.read(rel).decode("utf-8") if rel in names else None
+                try:
+                    return z.read(rel).decode("utf-8") if rel in names else None
+                except (OSError, UnicodeDecodeError, zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError):
+                    return None
             toks = card_tokens(manifest, read)
     print(json.dumps(toks, ensure_ascii=False, indent=2))
     return 0
@@ -1134,7 +1140,7 @@ def cmd_merge(a):
         _place(work, out)
     print(f"merged into: {a.out}")
     if out.suffix.lower() == ".cof":                              # H11: `-o` always names a folder (README) — said where it surprises
-        notes.append(f"{out.name} is a folder, not an archive (`-o` always names a folder): `cof pack {out.name} -o <file>.cof` makes the .cof")
+        notes.append(f"{out.name} is a folder, not an archive (`-o` always names a folder): `cof pack {a.out} -o <file>.cof` makes the .cof")
     if a.json:
         rep.info["merge_notes"] = notes
     else:
@@ -1648,7 +1654,7 @@ def cmd_extract(a):
             gone = strip_risk(out)
             print(f"--no-risk: psyche nodes removed: {', '.join(gone) or 'none'} (inappropriate and dangerous, with the contradictions that lost a side); tags.content updated")
         from .ops import slice_id                                # H25: the same extraction, the same id
-        key = ("tags=" + "+".join(sorted(a.tag))) if a.tag else (f"identity={a.identity}" if getattr(a, "identity", None) else f"preset={a.preset}")
+        key = ("tags=" + "+".join(sorted(set(a.tag)))) if a.tag else (f"identity={a.identity}" if getattr(a, "identity", None) else f"preset={a.preset}")
         key += "".join(f";{f}" for f, on in (("all-audiences", getattr(a, "no_intimate", False)), ("keep-personal", getattr(a, "keep_personal", False)),
                                                ("no-risk", getattr(a, "no_risk", False))) if on)
         m_src = json.loads((d / "manifest.json").read_text("utf-8"))
