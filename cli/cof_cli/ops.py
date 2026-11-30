@@ -1,6 +1,7 @@
 """Merge several character directories into one (multi-identity), extract a preset into a lighter directory."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -62,8 +63,9 @@ def _copy_tree_assets(src: Path, dst: Path, m: dict, prefix: str, taken_assets: 
     pm = path_map if path_map is not None else {}
     for a in m.get("assets", []):
         old_id = a["id"]
-        dup = taken_assets.get(a.get("sha256"))
-        if dup and a.get("sha256", "0" * 64) != "0" * 64:
+        key = _bytes_key(src, a)                   # relevé 4 (30 Nov.): the bytes' own digest, never only the declared one
+        dup = taken_assets.get(key) if key else None
+        if dup:
             aid_map[old_id] = dup["id"]            # same bytes already present → reuse
             if a.get("path") and dup.get("path"):
                 pm[a["path"]] = dup["path"]
@@ -81,9 +83,25 @@ def _copy_tree_assets(src: Path, dst: Path, m: dict, prefix: str, taken_assets: 
                 copy_rel(src, a["transcript"], dst, t); pm[a["transcript"]] = t; a["transcript"] = t
             pm[a["path"]] = newp
             a["path"] = newp
-        taken_assets[a.get("sha256") or new_id] = a
+        taken_assets[key or new_id] = a
         aid_map[old_id] = new_id
     return aid_map
+
+
+def _bytes_key(src: Path, a: dict) -> str | None:
+    """The key under which two assets are « the same bytes » in a merge: the SHA-256 computed from the file when it is in the
+    folder (a declared `sha256` can be stale or false — two different images declaring the same digest were merged into one,
+    relevé 4 of 30 Nov.); the declared one only for an asset without a file (a `uri`); None for the all-zero placeholder."""
+    rel = a.get("path")
+    f = src / rel if isinstance(rel, str) and rel else None
+    if f is not None and f.is_file():
+        h = hashlib.sha256()
+        with open(f, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(chunk)
+        return h.hexdigest()
+    d = a.get("sha256")
+    return d if isinstance(d, str) and d and d != "0" * 64 else None
 
 
 _JSON_REF_FIELDS = ("profile", "params", "spec", "vec", "visemes", "skeleton")
