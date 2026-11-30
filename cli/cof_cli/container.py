@@ -121,7 +121,8 @@ def ignored_summary(rels) -> str:
     groups: dict[str, int] = {}
     for rel in rels:
         parts = PurePosixPath(rel).parts
-        key = next((p + "/" for p in parts[:-1] if p in IGNORED_VCS_DIRS or p in IGNORED_OS_DIRS), parts[-1] if parts else rel)
+        key = next((p + "/" for p in parts[:-1] if p in IGNORED_VCS_DIRS or p in IGNORED_OS_DIRS or p.startswith(".cof-pack-")),
+                   parts[-1] if parts else rel)
         if key.startswith(APPLEDOUBLE) and not key.endswith("/"):
             key = APPLEDOUBLE + "*"                                   # AppleDouble files counted together
 
@@ -217,12 +218,27 @@ def pack(src: str | os.PathLike, dest: str | os.PathLike, *, refresh: bool = Tru
     with tempfile.TemporaryDirectory(dir=dest.parent if str(dest.parent) else ".", prefix=".cof-pack-") as td:
         part = Path(td) / dest.name
         tmp_inside = output_inside(src, Path(td))                  # never pack the temporary folder either (H4)
-        _write_archive(src, mpath, manifest, part, out_inside, tmp_inside, skipped)
+        tmp_root = output_inside(src, Path(td).parent)             # … nor one left by an earlier pack that was killed (review of 30 Nov.)
+        _write_archive(src, mpath, manifest, part, out_inside, tmp_inside, skipped, tmp_root)
         os.replace(part, dest)
     return dest
 
 
-def _write_archive(src: Path, mpath: Path, manifest: dict, dest: Path, out_inside, tmp_inside, skipped) -> None:
+PACK_TMP_PREFIX = ".cof-pack-"
+
+
+def _pack_leftover(rel: str, tmp_root: str | None) -> bool:
+    """Review of 30 Nov.: a pack killed mid-way (power cut, kill -9) leaves its temporary folder `.cof-pack-*` beside the output,
+    with a partial archive inside. When the output lies inside the source folder, the next pack must not put that folder in
+    the .cof: it is never part of the character."""
+    if tmp_root is None:
+        return False
+    base = () if tmp_root in ("", ".") else PurePosixPath(tmp_root).parts
+    parts = PurePosixPath(rel).parts
+    return len(parts) > len(base) + 1 and parts[:len(base)] == base and parts[len(base)].startswith(PACK_TMP_PREFIX)
+
+
+def _write_archive(src: Path, mpath: Path, manifest: dict, dest: Path, out_inside, tmp_inside, skipped, tmp_root=None) -> None:
     with zipfile.ZipFile(dest, "w", allowZip64=True) as z:
         # 1) sentinel, stored, first
         zi = zipfile.ZipInfo("mimetype", date_time=(1980, 1, 1, 0, 0, 0))
@@ -243,6 +259,10 @@ def _write_archive(src: Path, mpath: Path, manifest: dict, dest: Path, out_insid
             if out_inside is not None and rel == out_inside:
                 continue
             if tmp_inside is not None and (rel == tmp_inside or rel.startswith(tmp_inside + "/")):
+                continue
+            if _pack_leftover(rel, tmp_root):                       # said in the « left out » line, as OS debris is
+                if skipped is not None:
+                    skipped.append(rel)
                 continue
             check_path(rel)
             ct = zipfile.ZIP_STORED if p.suffix.lower() in STORED_EXT else zipfile.ZIP_DEFLATED
