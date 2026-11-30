@@ -117,6 +117,9 @@ def cmd_pack(a):
         _restore()
         return 1
     _print_skipped(skipped)
+    from .container import output_inside
+    if output_inside(src, out):                                   # H4: said, as every file left out of the .cof
+        print(f"NOTE   the output file is inside the folder: {out.name} is not packed into itself")
     if ip_note:
         print(f"NOTE   {ip_note}")
     for w in rep.warnings:                                        # what touches a hard rule is said even when it does not stop the pack (1.2.3)

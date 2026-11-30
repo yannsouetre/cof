@@ -189,6 +189,14 @@ def refresh_asset_index(src: Path, manifest: dict, strict: bool = True) -> list[
     return notes
 
 
+def output_inside(src: str | os.PathLike, dest: str | os.PathLike) -> str | None:
+    """The path of `dest` relative to the folder `src` when the output file lies inside it (H4), else None."""
+    try:
+        return Path(os.path.realpath(dest)).relative_to(Path(os.path.realpath(src))).as_posix()
+    except ValueError:
+        return None
+
+
 def pack(src: str | os.PathLike, dest: str | os.PathLike, *, refresh: bool = True, aligned: int = 0, skipped: list | None = None) -> Path:
     """Folder → .cof. `skipped`, when given, receives the relative paths left out (version control, OS debris: H28)."""
     src, dest = Path(src), Path(dest)
@@ -200,6 +208,7 @@ def pack(src: str | os.PathLike, dest: str | os.PathLike, *, refresh: bool = Tru
         refresh_asset_index(src, manifest)
         mpath.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", "utf-8")
 
+    out_inside = output_inside(src, dest)
     with zipfile.ZipFile(dest, "w", allowZip64=True) as z:
         # 1) sentinel, stored, first
         zi = zipfile.ZipInfo("mimetype", date_time=(1980, 1, 1, 0, 0, 0))
@@ -211,9 +220,12 @@ def pack(src: str | os.PathLike, dest: str | os.PathLike, *, refresh: bool = Tru
         tp = src / THUMBNAIL_PATH
         if tp.is_file():
             z.write(tp, THUMBNAIL_PATH, compress_type=zipfile.ZIP_STORED)
-        # 4) everything else, deterministic order
+        # 4) everything else, deterministic order — never the archive being written (H4: `pack D -o D/x.cof` copied the
+        # growing archive into itself until the disk was full)
         for rel, p in iter_source_files(src, skipped):
             if rel in ("manifest.json", THUMBNAIL_PATH):
+                continue
+            if out_inside is not None and rel == out_inside:
                 continue
             check_path(rel)
             ct = zipfile.ZIP_STORED if p.suffix.lower() in STORED_EXT else zipfile.ZIP_DEFLATED

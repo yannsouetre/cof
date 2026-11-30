@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — command-line fixes (H4, H8, H9, H11, H14, H15, H18, H20, H22, H23, H25, H27, H29, O4, O7), to be placed by Development
+
+- **`cof pack` — the output file inside the folder is never packed into itself (H4).** `cof pack D -o D/x.cof` walked the folder, met the archive being written and copied it into itself: the archive grew without end until the disk was full (6 GB in two minutes on example 03). The output file is now left out, and said in one line (« NOTE   the output file is inside the folder: x.cof is not packed into itself »). Tests: new `cli/tests/test_h4_pack_output_inside_folder.py`.
+
 ## 1.2.3.2 — 2026-12-06 (an update of 1.2.3: an AI check that never blocks, characters that are not human-shaped, memories you name)
 
 **An AI check that never blocks, characters that are not human-shaped, and flagged conversations kept away from young presets.** An update of 1.2.3, tooling only, no change to the format: a 1.2.3.2 tool reads and writes exactly the files a 1.2.3 tool does.
