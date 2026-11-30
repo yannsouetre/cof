@@ -41,7 +41,7 @@
   "shownotes": "mostrar las notas bajo las marcas"
  },
  "feature": "Función",
- "hint": "Pase el cursor sobre una marca para leer su nota. Una marca verde significa que el formato <em>define</em> el elemento; que una aplicación concreta lo use es otra cuestión — la mayoría de las aplicaciones leen una parte de cada formato, COF incluido.",
+ "hint": "Pasa el cursor sobre una marca para leer su nota. Una marca verde significa que el formato <em>define</em> el elemento; que una aplicación concreta lo use es otra cuestión — la mayoría de las aplicaciones leen una parte de cada formato, COF incluido.",
  "cols": [
   {
    "n": "COF",

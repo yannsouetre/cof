@@ -24,7 +24,7 @@
  "cta": {
   "explore": "Explorar un .cof →",
   "talk": "Hablar con un personaje",
-  "build": "Crear uno en su navegador",
+  "build": "Crear uno en tu navegador",
   "comfy": "Nodos ComfyUI",
   "github": "Código fuente en GitHub"
  },
@@ -38,8 +38,8 @@
   },
   {
    "href": "import/",
-   "t": "Salve sus personajes de Character.AI",
-   "p": "COF 1.2.1: su personaje, y sus conversaciones como recuerdos privados del personaje, en un archivo abierto — y después apariencia, una voz, presets, una psique. Todo ocurre en su navegador."
+   "t": "Salva tus personajes de Character.AI",
+   "p": "COF 1.2.1: tu personaje, y tus conversaciones como recuerdos privados del personaje, en un archivo abierto — y después apariencia, una voz, presets, una psique. Todo ocurre en tu navegador."
   },
   {
    "href": "psyche/",
@@ -49,7 +49,7 @@
   {
    "href": "psyche/how-many.html",
    "t": "¿Cuántas convicciones hacen a una persona?",
-   "p": "Lo que la psicología ha contado en su lugar, un simulador para probar sus propias cifras, y lo que valen el Big Five, los tipos Myers-Briggs, el Enneagram y la astrología."
+   "p": "Lo que la psicología ha contado en su lugar, un simulador para probar tus propias cifras, y lo que valen el Big Five, los tipos Myers-Briggs, el Enneagram y la astrología."
   },
   {
    "href": "memories/",
@@ -62,7 +62,7 @@
    "p": "Cuántos recuerdos guarda una persona, cuántos bytes ocuparían, y una calculadora para probar las hipótesis."
   }
  ],
- "h_work": "Véalo en funcionamiento",
+ "h_work": "Míralo en funcionamiento",
  "work_intro": "Dos películas cortas hechas para la 1.2.2, con archivos reales y herramientas reales, sin montaje.",
  "films": [
   {
@@ -91,7 +91,7 @@
    "h": "Todas las versiones, un archivo",
    "img": "docs/img/cof-presets.jpg",
    "alt": "Clara Mercier a los 29, en estilo manga, a los 65 y como combatiente de un futuro cercano: cuatro presets de un archivo",
-   "p": "Un <b>preset</b> es una combinación lista para usar: una personalidad, una apariencia, una voz, una edad. Cambie el idioma o la edad, y el resto se adapta."
+   "p": "Un <b>preset</b> es una combinación lista para usar: una personalidad, una apariencia, una voz, una edad. Cambia el idioma o la edad, y el resto se adapta."
   },
   {
    "id": "memories",
@@ -123,10 +123,10 @@
   },
   {
    "id": "tools",
-   "h": "Créelo una vez. Úselo en todas partes.",
+   "h": "Créalo una vez. Úsalo en todas partes.",
    "img": "docs/img/cof-tools.png",
    "alt": "Crear con el builder, un agente de IA o una importación; usar en el explorador, ComfyUI, aplicaciones de chat y agentes",
-   "p": "Cree con el builder, un agente de IA o una importación; úselo en el explorador, ComfyUI, aplicaciones de chat y anfitriones de agentes. <code>cof validate</code> verifica edades, derechos, hashes y scripts."
+   "p": "Crea con el builder, un agente de IA o una importación; úsalo en el explorador, ComfyUI, aplicaciones de chat y anfitriones de agentes. <code>cof validate</code> verifica edades, derechos, hashes y scripts."
   }
  ],
  "tools_cards": [
@@ -135,7 +135,7 @@
    "img": "docs/img/cof-builder.jpg",
    "alt": "El builder de COF con Clara Mercier cargada",
    "t": "Builder",
-   "p": "Deposite fotos, una tarjeta y una muestra de voz; obtenga un <code>.cof</code>. Sin conexión, en su navegador."
+   "p": "Deposita fotos, una tarjeta y una muestra de voz; obtén un <code>.cof</code>. Sin conexión, en tu navegador."
   },
   {
    "href": "player/",
@@ -149,11 +149,11 @@
    "img": "docs/img/cof-explorer.jpg",
    "alt": "El explorador de COF mostrando los presets de Clara Mercier",
    "t": "Explorador",
-   "p": "Abra cualquier <code>.cof</code>: presets, apariencias, voces, poses, recuerdos, psique, derechos. Solo lectura."
+   "p": "Abre cualquier <code>.cof</code>: presets, apariencias, voces, poses, recuerdos, psique, derechos. Solo lectura."
   }
  ],
- "h_cai": "¿Viene de Character.AI?",
- "cai": "Deposite su exportación de CAI Tools o PersonaText, compruebe tres cosas y descargue un <code>.cof</code>: su personaje, y sus conversaciones como recuerdos del personaje, guardados en privado. Después, llévelo más allá de una copia de seguridad — apariencia, una voz, presets, una psique. Todo ocurre en su navegador. <a href=\"import/\">Salve sus personajes →</a>",
+ "h_cai": "¿Vienes de Character.AI?",
+ "cai": "Deposita tu exportación de CAI Tools o PersonaText, comprueba tres cosas y descarga un <code>.cof</code>: tu personaje, y tus conversaciones como recuerdos del personaje, guardados en privado. Después, llévalo más allá de una copia de seguridad — apariencia, una voz, presets, una psique. Todo ocurre en tu navegador. <a href=\"import/\">Salva tus personajes →</a>",
  "h_embrace": "Integrar, no reemplazar",
  "embrace": "Un <code>.cof</code> contiene una Character Card V3 válida y exporta una tarjeta PNG <code>ccv3</code>, un JSON de tarjeta, <code>SOUL.md</code> / <code>IDENTITY.md</code>, un espacio de trabajo de OpenClaw y un perfil de Hermes; un avatar VRM dentro es un archivo simple. Las herramientas existentes no tienen nada que reescribir. <a href=\"compare/\">Qué cabe en el archivo, comparado →</a>",
  "h_more": "Más información",
@@ -189,5 +189,5 @@
    "p": "Cada versión, qué cambió y por qué."
   }
  ],
- "footer": "Character Open File, de Yann Souetre — un formato abierto para personajes de IA, con sus derechos. Especificación CC BY 4.0 · esquemas y vocabularios CC0 · código MIT · <a href=\"https://github.com/yannsouetre/cof/blob/main/docs/brand.md\">Identidad visual</a> · <a href=\"https://github.com/yannsouetre/cof\">Código fuente en GitHub</a>. Un contador de visitas sin cookies (GoatCounter) cuenta las páginas vistas en este sitio, nunca los archivos que usted abre."
+ "footer": "Character Open File, de Yann Souetre — un formato abierto para personajes de IA, con sus derechos. Especificación CC BY 4.0 · esquemas y vocabularios CC0 · código MIT · <a href=\"https://github.com/yannsouetre/cof/blob/main/docs/brand.md\">Identidad visual</a> · <a href=\"https://github.com/yannsouetre/cof\">Código fuente en GitHub</a>. Un contador de visitas sin cookies (GoatCounter) cuenta las páginas vistas en este sitio, nunca los archivos que abres."
 }
