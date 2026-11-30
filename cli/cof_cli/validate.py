@@ -1054,6 +1054,11 @@ def validate_cof(cof: Path) -> Report:
     return rep
 
 
+def _flat(sig) -> bool:
+    """A uniform picture (one colour, a placeholder): its 24×24 thumbnail spans at most 4 grey levels — nothing to compare (H20)."""
+    return bool(sig and sig[0]) and max(sig[0]) - min(sig[0]) <= 4
+
+
 def _image_sig(path: Path):
     """24×24 grayscale thumbnail + aspect ratio + pixel size (None if Pillow is missing or the image is unreadable)."""
     try:
@@ -1128,6 +1133,8 @@ def _duplicate_images(src: Path, manifest: dict, rep: "Report") -> None:
         if not sig:
             continue
         for b, sb in seen:
+            if _flat(sig) and _flat(sb) and not (a.get("sha256") and a.get("sha256") == b.get("sha256")):
+                continue                                   # H20: two uniform pictures (placeholders) are the same image only as the same bytes
             if abs(sig[1] - sb[1]) <= 0.01 * max(sb[1], 1e-6) and sum(abs(x - y) for x, y in zip(sig[0], sb[0])) / len(sig[0]) <= 2:
                 small, big = (a, b) if sig[2][0] * sig[2][1] <= sb[2][0] * sb[2][1] else (b, a)
                 rep.warnings.append(f"assets {small['id']} and {big['id']} are the same image{' at two resolutions' if sig[2] != sb[2] else ''} ({small['path']}, {big['path']}) — keep one (the lighter one is usually enough)")
