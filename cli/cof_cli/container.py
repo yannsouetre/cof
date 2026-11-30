@@ -215,11 +215,12 @@ def pack(src: str | os.PathLike, dest: str | os.PathLike, *, refresh: bool = Tru
         zi.compress_type = zipfile.ZIP_STORED
         z.writestr(zi, MIMETYPE)
         # 2) manifest second
-        z.write(mpath, "manifest.json", compress_type=zipfile.ZIP_DEFLATED)
+        when = _entry_date(manifest)
+        _put(z, mpath, "manifest.json", zipfile.ZIP_DEFLATED, when)
         # 3) OS thumbnail third (reserved path, stored) so file-manager thumbnailers find it at once
         tp = src / THUMBNAIL_PATH
         if tp.is_file():
-            z.write(tp, THUMBNAIL_PATH, compress_type=zipfile.ZIP_STORED)
+            _put(z, tp, THUMBNAIL_PATH, zipfile.ZIP_STORED, when)
         # 4) everything else, deterministic order — never the archive being written (H4: `pack D -o D/x.cof` copied the
         # growing archive into itself until the disk was full)
         for rel, p in iter_source_files(src, skipped):
@@ -229,8 +230,62 @@ def pack(src: str | os.PathLike, dest: str | os.PathLike, *, refresh: bool = Tru
                 continue
             check_path(rel)
             ct = zipfile.ZIP_STORED if p.suffix.lower() in STORED_EXT else zipfile.ZIP_DEFLATED
-            z.write(p, rel, compress_type=ct)
+            _put(z, p, rel, ct, when)
     return dest
+
+
+def same_files_as(src: str | os.PathLike, previous: str | os.PathLike) -> bool:
+    """H29: True when the archive `previous` (the last pack of this folder) holds exactly the files `pack(src, previous)` would
+    write, manifest aside — same names, same sizes, same CRC-32 (read from its central directory, nothing decompressed)."""
+    import zlib
+    src, previous = Path(src), Path(previous)
+    if not previous.is_file():
+        return False
+    try:
+        with zipfile.ZipFile(previous) as z:
+            have = {i.filename: (i.file_size, i.CRC) for i in z.infolist() if i.filename not in ("mimetype", "manifest.json")}
+        out_inside = output_inside(src, previous)
+        want = {}
+        tp = src / THUMBNAIL_PATH
+        files = ([(THUMBNAIL_PATH, tp)] if tp.is_file() else []) + [(r, p) for r, p in iter_source_files(src)
+                                                                     if r not in ("manifest.json", THUMBNAIL_PATH) and r != out_inside]
+        if {r for r, _ in files} != set(have):
+            return False
+        for r, p in files:
+            size, crc = have[r]
+            if p.stat().st_size != size:
+                return False
+            c = 0
+            with open(p, "rb") as f:
+                for chunk in iter(lambda: f.read(1 << 20), b""):
+                    c = zlib.crc32(chunk, c)
+            if c != crc:
+                return False
+        return True
+    except (OSError, zipfile.BadZipFile, ContainerError, ValueError):
+        return False
+
+
+def _entry_date(manifest: dict) -> tuple:
+    """H29: the one date every entry of the archive carries — the manifest's provenance.modified (ZIP keeps even seconds), else
+    1980-01-01 — so that the archive's bytes depend on its content only, not on the files' times on disk."""
+    m = re.match(r"(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})", str(((manifest.get("provenance") or {}) if isinstance(manifest.get("provenance"), dict) else {}).get("modified") or ""))
+    if m:
+        y, mo, d, h, mi, se = (int(x) for x in m.groups())
+        if 1980 <= y <= 2107 and 1 <= mo <= 12 and 1 <= d <= 31 and h < 24 and mi < 60 and se < 62:
+            return (y, mo, d, h, mi, min(se, 59) // 2 * 2)
+    return (1980, 1, 1, 0, 0, 0)
+
+
+def _put(z: zipfile.ZipFile, path: Path, arcname: str, compress_type: int, when: tuple) -> None:
+    """One entry with fixed metadata (H29): the given date, Unix attributes rw-r--r--, streamed (assets may be large)."""
+    zi = zipfile.ZipInfo(arcname, date_time=when)
+    zi.compress_type = compress_type
+    zi.create_system = 3
+    zi.external_attr = 0o100644 << 16
+    size = path.stat().st_size
+    with open(path, "rb") as src, z.open(zi, "w", force_zip64=size > 0x7FFFFFFF) as dst:
+        shutil.copyfileobj(src, dst, 1 << 20)
 
 
 def read_manifest(cof: str | os.PathLike) -> dict:

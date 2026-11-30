@@ -1011,10 +1011,14 @@ def validate_dir(src: Path, rep: Report, *, recompute: bool = True, _schema: boo
     manifest = manifest_own                                   # F-2: the file's own manifest from here (recompute, pack)
     if recompute:
         now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        manifest["completeness"] = {**comp["file"], "computed_by": f"cof-cli/{__version__}", "computed_at": now}
+        def _stamped(old, figures):                        # H29: figures unchanged → the record as it was (no redating, no diff)
+            if isinstance(old, dict) and {k: v for k, v in old.items() if k not in ("computed_by", "computed_at")} == figures:
+                return old
+            return {**figures, "computed_by": f"cof-cli/{__version__}", "computed_at": now}
+        manifest["completeness"] = _stamped(manifest.get("completeness"), comp["file"])
         manifest["coverage"] = comp["coverage"]
         for pid, c in comp["presets"].items():
-            manifest["presets"][pid]["completeness"] = {**c, "computed_by": f"cof-cli/{__version__}", "computed_at": now}
+            manifest["presets"][pid]["completeness"] = _stamped(manifest["presets"][pid].get("completeness"), c)
         # thumbnail = thumbnail_source, else the default preset's primary_image, else head.front of its face, else first image of face / character-sheet / reference-set / body
         r = resolved(manifest, dp)
         cand = []

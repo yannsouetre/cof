@@ -100,15 +100,32 @@ def cmd_pack(a):
         if work:
             manifest["tags"]["ip"] = ip2
             ip_note = ip_original_note(work)
+    out = Path(a.out) if a.out else src.with_suffix(".cof")
     if manifest:
         make_thumbnail(src, manifest)
+        if not getattr(a, "no_readme", False):
+            from .selfdesc import write_self_description
+            write_self_description(src, manifest)                 # COF.md: the container describes itself (never normative)
         from datetime import datetime, timezone
-        manifest.setdefault("provenance", {})["modified"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        (src / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", "utf-8")
-    if manifest and not getattr(a, "no_readme", False):
-        from .selfdesc import write_self_description
-        write_self_description(src, manifest)                     # COF.md: the container describes itself (never normative)
-    out = Path(a.out) if a.out else src.with_suffix(".cof")
+        try:
+            old = json.loads(before.decode("utf-8")) if before is not None else None
+        except ValueError:
+            old = None
+        def _sans_date(x):
+            if not isinstance(x, dict):
+                return x
+            y = json.loads(json.dumps(x))
+            if isinstance(y.get("provenance"), dict):
+                y["provenance"].pop("modified", None)
+            return y
+        old_mod = (old.get("provenance") or {}).get("modified") if isinstance(old, dict) and isinstance(old.get("provenance"), dict) else None
+        from .container import same_files_as
+        if old_mod and _sans_date(manifest) == _sans_date(old) and same_files_as(src, out):   # H29: nothing changed — manifest kept byte for byte
+            manifest.setdefault("provenance", {})["modified"] = old_mod
+            _restore()
+        else:
+            manifest.setdefault("provenance", {})["modified"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            (src / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", "utf-8")
     skipped: list[str] = []
     try:
         pack(src, out, skipped=skipped)
