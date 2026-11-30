@@ -246,6 +246,8 @@ def read_manifest(cof: str | os.PathLike) -> dict:
             raise ContainerError("unexpected 'mimetype' content")
         if "manifest.json" not in names:
             raise ContainerError("manifest.json missing")
+        if names.count("manifest.json") > 1:           # H15: zipfile reads the last one, other readers the first — never guess which
+            raise ContainerError("duplicate entry: manifest.json — the archive is not opened")
         def _nc(name):
             raise ContainerError(f"manifest.json: {name} is not valid JSON (RFC 8259) — write a number")
         try:
