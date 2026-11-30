@@ -5,6 +5,8 @@
    P2  simple mode: the banner of a failed image stayed as it was after the file was put right on disk, until the image was removed. A build
        button now probes again what failed: a file changed on disk since it was chosen cannot be read by the browser any more, and the
        sentence says so — « choisissez-la de nouveau » —; chosen again, it builds.
+   P5  an unreadable image was accepted without a word when added (every mode): a line under the images now says it at once — the sentence
+       for one image, a count for several —, no window; a readable image draws no line.
    Usage: node tests/builder/unreadable_image_test.js [repo-root] [work-dir]. ONLY=P1|P2|P4|P5|P25 runs one part. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os");
@@ -90,6 +92,25 @@ const SHORT = n => `L'image « ${n} » ne peut pas être lue (fichier abîmé ou
     built = await build(p, () => document.getElementById("e_build").click());
     check(built, "P2: chosen again → built " + JSON.stringify((await banner(p)).slice(0, 120)));
     check(!p.errs.length, "P2: no page error " + JSON.stringify(p.errs)); await close(p);
+  }
+
+  if (part("P5")) {
+    const line = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel + " [data-imgunread]")].map(x => x.textContent), sel);
+    { const p = await open("?nowelcome"); await advanced(p, TEXT); const l = await line(p, "#elPanel");
+      check(l.length === 1 && l[0] === "✖ " + LONG("texte.jpg") && !p.dialogs.length, "P5 advanced: added → the line under the variant's images, no window " + JSON.stringify(l)); await close(p); }
+    { const p = await open("?nowelcome"); await advanced(p, GOOD); const l = await line(p, "#elPanel");
+      check(l.length === 0, "P5 advanced: a readable image → no line " + JSON.stringify(l)); await close(p); }
+    { const p = await open("?nowelcome"); await simple(p, TEXT); const l = await line(p, "#e_files");
+      check(l.length === 1 && l[0] === "✖ " + SHORT("texte.jpg") && !p.dialogs.length && !(await banner(p)), "P5 simple: added → the line under the files, before any « Construire », no window " + JSON.stringify(l));
+      await close(p); }
+    { const p = await open("?nowelcome"); await advanced(p, TEXT);                       // a second one in the same variant (the simple mode takes one image)
+      await p.evaluate(async () => { const vid = window.__vid, v = variants("appearance")[vid]; await onFiles("appearance", vid, v, "image", [new File(["pas une image non plus"], "autre.jpg", { type: "image/jpeg" })]); renderPanel(); }); await probeIdle(p);
+      const l2 = await line(p, "#elPanel");
+      check(l2.length === 1 && /^✖ 2 images ne peuvent pas être lues .* les Contrôles disent lesquelles\.$/.test(l2[0]) && !/texte\.jpg|autre\.jpg/.test(l2[0]), "P5 advanced: two of them → one line with a count, no names " + JSON.stringify(l2)); await close(p); }
+    { const p = await open("?guide"); await guided(p, TEXT); const l = await line(p, "#welcome");
+      check(l.length === 1 && l[0] === "✖ " + SHORT("texte.jpg") && !p.dialogs.length, "P5 guided: added → the line under the images of the question, no window " + JSON.stringify(l)); await close(p); }
+    { const p = await open("?guide"); await guided(p, GOOD); const l = await line(p, "#welcome");
+      check(l.length === 0, "P5 guided: a readable image → no line " + JSON.stringify(l)); await close(p); }
   }
 
   await browser.close(); server.close();
