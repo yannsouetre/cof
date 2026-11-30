@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import re
 import tempfile
 from dataclasses import dataclass, field
@@ -123,6 +124,9 @@ class Report:
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     info: dict = field(default_factory=dict)
+    # H23: (schema, sub-file path) → True when the file met its schema with no finding at all, filled by validate_subfile; lets the
+    # later rules (_memory_rules) skip a second schema pass over thousands of nodes. Never part of the report's output.
+    schema_clean: dict = field(default_factory=dict, repr=False, compare=False)
 
     def note(self, msg: str) -> None:
         """Information: neither an error nor a warning (RFC 0004 § 3 bis, § 7: "flag (information)"); kept in info["notes"]."""
@@ -165,10 +169,14 @@ def sub_validator(name: str) -> Draft202012Validator:
     return _sub_validators[name]
 
 
-def validate_subfile(obj: dict, schema: str, rep: "Report", where: str, newer: bool = False) -> None:
+def validate_subfile(obj: dict, schema: str, rep: "Report", where: str, newer: bool = False, rel: str | None = None) -> None:
     """Validate a sub-file (or inline object) against spec/schemas/<schema>.schema.json. Errors are errors: these files are
-    ours — except, in a file that declares a later 1.x minor, a value that a later version may have added to an enum (SPEC § 12)."""
-    for e in sorted(sub_validator(schema).iter_errors(obj), key=lambda e: list(e.path)):
+    ours — except, in a file that declares a later 1.x minor, a value that a later version may have added to an enum (SPEC § 12).
+    `rel`, the sub-file's path, records the verdict in rep.schema_clean (H23)."""
+    found = sorted(sub_validator(schema).iter_errors(obj), key=lambda e: list(e.path))
+    if rel is not None:
+        rep.schema_clean[(schema, rel)] = not found
+    for e in found:
         loc = "/".join(str(p) for p in e.path) or "(root)"
         if newer and e.validator in ("enum", "additionalProperties"):
             rep.warnings.append(f"{where} [{schema}.schema {loc}]: {_schema_msg(e)} (value from a later 1.x version — kept, not checked)")
@@ -325,10 +333,36 @@ HARD_UNCHECKED = ("hard rules (minors, real persons' consent) could not be check
                   "fix the errors above; until then nothing that needs those rules (pack --force, merge) goes ahead")
 
 
+def card_tokens(manifest: dict, read) -> dict:
+    """H23: what `validate_dir` reports as `info["tokens"]` — the token counts of the default preset's card (else of the first preset
+    that has one) — without validating the file. `read(rel)` returns the text of a member, or None when it cannot be read."""
+    lang = (manifest.get("languages") or ["en"])[0]
+    pids = preset_ids(manifest)
+    dp = default_preset_id(manifest)
+    order = ([dp] if dp in pids else []) + [p for p in pids if p != dp] if pids else [None]
+    for pid in order:
+        p = first(resolved(manifest, pid), "personality")
+        rel = p.get("card") if p else None
+        text = read(rel) if isinstance(rel, str) else None
+        if text is None:
+            continue
+        try:
+            card = json.loads(text)
+        except ValueError:
+            continue
+        if isinstance(card, dict):
+            return {**validate_card(card, Report(), lang, rel), "tokenizer": tokenizer_name()}
+    return {"tokenizer": tokenizer_name()}
+
+
 def _ignored_refs(src: Path, manifest: dict) -> list[tuple[str, str]]:
     """M2 (review of lot 1): the files the manifest references — any string value naming a file of the folder, and the same inside the JSON
     files it references (a memory node's transcript…) — that sit under a name `cof pack` leaves out (H28). `assets` has its own check."""
     out, seen = [], set()
+    try:                                                    # H23: a string whose first component is no entry of the folder names no file
+        top = {n.casefold() for n in os.listdir(src)}       # there — thousands of memory texts are not stat()ed one by one
+    except OSError:
+        top = None
     def ok_rel(v):
         if not isinstance(v, str) or not v or len(v) > 1024 or "\n" in v or "\\" in v or ":" in v or v.startswith("/"):
             return False
@@ -342,7 +376,7 @@ def _ignored_refs(src: Path, manifest: dict) -> list[tuple[str, str]]:
         elif isinstance(o, list):
             for i, v in enumerate(o):
                 walk(v, f"{where}[{i}]", depth)
-        elif ok_rel(o) and o not in seen:
+        elif ok_rel(o) and o not in seen and (top is None or o.split("/", 1)[0].casefold() in top):
             f = src / o
             try:
                 is_file = f.is_file()
@@ -606,7 +640,7 @@ def validate_dir(src: Path, rep: Report, *, recompute: bool = True, _schema: boo
                     schema = SUBFILE_SCHEMAS.get((etype, rv.get("kind"), fld)) or SUBFILE_SCHEMAS.get((etype, None, fld))
                     if schema:
                         try:
-                            validate_subfile(strict_json((src / rel).read_text("utf-8")), schema, rep, f"{where}.{fld} ({rel})", newer=_NEWER[0])
+                            validate_subfile(strict_json((src / rel).read_text("utf-8")), schema, rep, f"{where}.{fld} ({rel})", newer=_NEWER[0], rel=rel)
                         except Exception as ex:
                             rep.errors.append(f"{where}.{fld}: unreadable JSON ({ex})")
             if isinstance(rv.get("mesh"), dict) and not (src / rv["mesh"]["path"]).is_file():
@@ -1539,7 +1573,10 @@ def _memory_rules(manifest: dict, src: Path, rep: "Report") -> None:
         if not isinstance(node, dict):
             rep.errors.append(f"{where}: node file {rel} must hold a JSON object")
             continue
-        if any(True for _ in sub_validator("memory").iter_errors(node)):     # reported by the sub-file pass: the rules below read a valid shape only
+        clean = rep.schema_clean.get(("memory", rel))                       # H23: the sub-file pass already said it — no second pass
+        if clean is None:
+            clean = not any(True for _ in sub_validator("memory").iter_errors(node))
+        if not clean:                                                        # reported by the sub-file pass: the rules below read a valid shape only
             continue
         nodes[vid] = node
     if not nodes:

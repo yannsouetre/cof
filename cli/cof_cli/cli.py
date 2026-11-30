@@ -296,14 +296,31 @@ def cmd_info(a):
 
 
 def cmd_tokens(a):
+    """The default preset's card tokens. H23 (1.2.4): read from the manifest and that one card — never a whole validation nor an
+    unpacking (10 s on a file of 5 000 memories); an archive is read member by member, behind the same guard as every reader."""
+    from .container import inside_file, guard_archive, safe_rel
+    from .validate import card_tokens
     p = Path(a.path)
-    rep = Report()
     if p.is_dir():
-        validate_dir(p, rep, recompute=False)
+        manifest = json.loads((p / "manifest.json").read_text("utf-8"))
+        def read(rel):
+            f = inside_file(p, rel)
+            return f.read_text("utf-8") if f is not None else None
+        toks = card_tokens(manifest, read)
     else:
-        with tempfile.TemporaryDirectory() as td:
-            validate_dir(unpack(p, td), rep, recompute=False)
-    print(json.dumps(rep.info.get("tokens", {}), ensure_ascii=False, indent=2))
+        import zipfile
+        manifest = read_manifest(p)
+        with zipfile.ZipFile(p) as z:
+            guard_archive(z, p)
+            names = set(z.namelist())
+            def read(rel):
+                try:
+                    rel = safe_rel(rel)
+                except ContainerError:
+                    return None
+                return z.read(rel).decode("utf-8") if rel in names else None
+            toks = card_tokens(manifest, read)
+    print(json.dumps(toks, ensure_ascii=False, indent=2))
     return 0
 
 
