@@ -182,6 +182,8 @@ def cmd_draft(a):
     """`cof draft build draft.json -o out/`: a character draft (docs/draft-contract.md) → a COF folder that passes `cof validate`."""
     from .draft import build
     from .selfdesc import write_self_description
+    if (why := _exists_refusal(Path(a.out), a, folder=True)):   # H2
+        print(f"ERROR  {why}", file=sys.stderr); return 1
     try:
         out, notes = build(a.draft, a.out, audience=a.audience or "", adult_confirmed=bool(getattr(a, "confirm_adult", False)))
     except (OSError, ValueError) as e:
@@ -216,6 +218,8 @@ def cmd_draft(a):
 
 def cmd_unpack(a):
     out = Path(a.out) if a.out else Path(a.cof).with_suffix("")
+    if (why := _exists_refusal(out, a, folder=True)):           # H2: `cof unpack x.cof` wrote into x/, often the source folder
+        print(f"ERROR  not unpacked: {why}", file=sys.stderr); return 1
     unpack(a.cof, out)
     print(f"extracted to: {out}")
     return 0
@@ -368,7 +372,10 @@ def cmd_embed_text(a):
     from .convert import write_text_to_png
     png = Path(a.png).read_bytes(); text = Path(a.text).read_text("utf-8")
     out = Path(a.out) if a.out else Path(a.png).with_name(Path(a.png).stem + ".cof.png")
+    if (why := _exists_refusal(out, a, folder=False)):          # H2
+        print(f"ERROR  {why}", file=sys.stderr); return 1
     out.write_bytes(write_text_to_png(png, text)); print(f"{out} — {len(text)} characters in iTXt Description")
+    return 0
 
 
 def cmd_read_text(a):
@@ -795,6 +802,8 @@ def _import_card(a, src: Path, ages: dict):
     dest = Path(a.out) if a.out else Path(src.stem)
     if (why := _output_refusal(dest, [src])):
         print(f"ERROR  {why}", file=sys.stderr); return 1
+    if dest.exists() and (not dest.is_dir() or any(dest.iterdir())):   # H2: as the platform and CHARX imports already did
+        print(f"STOP   {dest}: exists and is not an empty folder — choose another -o. Nothing written.", file=sys.stderr); return 2
     with tempfile.TemporaryDirectory(prefix="cof-import-") as td:  # built and checked in a temporary folder: a refusal leaves -o as it was (F1)
         work = Path(td) / "x"
         card_to_cof_dir(card, work, png=png if a.keep_png else None, age=age, fictional=not a.real, language=a.lang or "en", removed=removed,
@@ -931,6 +940,8 @@ def cmd_export(a):
                 if not head_id:
                     print("WARN   this preset has no front head image nor primary image: the PNG card carries a grey placeholder")
             out = out or Path(f"{_fname(manifest)}.png")
+            if (why := _exists_refusal(out, a, folder=False)):   # H2
+                print(f"ERROR  not exported: {why}", file=sys.stderr); return 1
             out.write_bytes(write_card_to_png(png, card))
         elif fmt == "soul":
             sst: dict = {}
@@ -939,6 +950,9 @@ def cmd_export(a):
             if sst.get("inappropriate_dropped"):
                 print(f"WARN   left out: {sst['inappropriate_dropped']} inappropriate psyche node(s) (a minor or unknown-age preset: never)")
             out = out or Path(".")
+            for f_ in (out / "SOUL.md", out / "IDENTITY.md"):     # H2: the two files, not the folder (`.` by default)
+                if (why := _exists_refusal(f_, a, folder=False)):
+                    print(f"ERROR  not exported: {why}", file=sys.stderr); return 1
             out.mkdir(parents=True, exist_ok=True)
             (out / "SOUL.md").write_text(soul, "utf-8")
             (out / "IDENTITY.md").write_text(identity, "utf-8")
@@ -946,6 +960,8 @@ def cmd_export(a):
         elif fmt == "agent":
             from .convert import export_agent
             out = out or Path(f"{_fname(manifest)}-agent")
+            if (why := _exists_refusal(out, a, folder=True)):    # H2
+                print(f"ERROR  not exported: {why}", file=sys.stderr); return 1
             done = export_agent(d, out, pid, keep_personal=kp, keep_dangerous=kd, keep_secrets=ks, likeness=likeness, keep_intimate=ki)
             _print_agent_withheld(done)
             _print_lorebook_left_out(d, manifest, pid)
@@ -960,6 +976,8 @@ def cmd_export(a):
         elif fmt == "hermes":
             from .agents import export_hermes
             out = out or Path(f"{_fname(manifest)}-hermes")
+            if (why := _exists_refusal(out, a, folder=True)):    # H2
+                print(f"ERROR  not exported: {why}", file=sys.stderr); return 1
             done = export_hermes(d, out, pid, keep_personal=kp, keep_dangerous=kd, keep_secrets=ks, likeness=likeness, keep_intimate=ki)
             _print_agent_withheld(done)
             _print_lorebook_left_out(d, manifest, pid)
@@ -975,10 +993,14 @@ def cmd_export(a):
             _print_secrets(done)
         elif fmt == "card":
             out = out or Path(f"{_fname(manifest)}.card.json")
+            if (why := _exists_refusal(out, a, folder=False)):   # H2
+                print(f"ERROR  not exported: {why}", file=sys.stderr); return 1
             out.write_text(json.dumps(card, ensure_ascii=False, indent=2), "utf-8")
         elif fmt == "charx":
             from .convert import HardRule, export_charx
             out = out or Path(f"{_fname(manifest)}.charx")
+            if (why := _exists_refusal(out, a, folder=False)):   # H2
+                print(f"ERROR  not exported: {why}", file=sys.stderr); return 1
             try:
                 done = export_charx(d, out, pid, keep_personal=kp, keep_dangerous=kd, source_name=src.name, keep_secrets=ks, keep_intimate=ki)
             except HardRule as e:
@@ -1126,6 +1148,24 @@ def _output_refusal(out: Path, inputs) -> str | None:
     return None
 
 
+def _exists_refusal(out: Path, a, *, folder: bool) -> str | None:
+    """H2 (F7): an output that already exists is refused before anything is written — a file is never replaced, a folder
+    never receives new files beside old ones — unless `--overwrite` asks for it (the 1.2.3 behaviour: a file is written over,
+    a folder receives the new files and keeps the others). An empty folder is not refused: nothing in it can be lost."""
+    if getattr(a, "overwrite", False):
+        return None
+    try:
+        busy = out.exists() and (not folder or not out.is_dir() or any(out.iterdir()))
+    except OSError:
+        busy = False
+    if not busy:
+        return None
+    if folder and out.is_dir():
+        return (f"{out}: this folder already exists and is not empty — give another -o, or --overwrite to write into it "
+                "(the files already there stay beside the new ones). Nothing written.")
+    return f"{out}: already exists — give another -o, or --overwrite to write over it. Nothing written."
+
+
 def _place(work: Path, out: Path) -> None:
     """r31-B F1: the checked result, built in `work` (a temporary folder), goes into place only now: a new `-o` folder is created;
     an existing one receives the files, as before."""
@@ -1138,6 +1178,8 @@ def cmd_merge(a):
         print(f"ERROR  merge refused: {why}", file=sys.stderr); return 1
     if out.exists() and not out.is_dir():
         print(f"ERROR  merge refused: {out} exists and is not a folder — give another -o. Nothing written.", file=sys.stderr); return 1
+    if (why := _exists_refusal(out, a, folder=True)):           # H2: old files stayed beside the merged ones
+        print(f"ERROR  merge refused: {why}", file=sys.stderr); return 1
     dirs = []
     with tempfile.TemporaryDirectory(prefix="cof-merge-") as td:
         for i, src in enumerate(a.sources):
@@ -1437,6 +1479,8 @@ def cmd_psyche_propose(a):
         print(P.table(proposal, bundle, notes, a.accept if a.apply else None))
         if a.out and (why := _output_refusal(Path(a.out), [a.src])):  # F7: the proposal never replaces the file it was made for
             print(f"ERROR  {why}", file=sys.stderr); return 1
+        if a.out and (why := _exists_refusal(Path(a.out), a, folder=False)):   # H2
+            print(f"ERROR  {why}", file=sys.stderr); return 1
         if a.out:
             Path(a.out).write_text(json.dumps(proposal, ensure_ascii=False, indent=2) + "\n", "utf-8")
             print(f"proposal written: {a.out}")
@@ -1482,6 +1526,8 @@ def cmd_psyche_text(a):
     if not text:
         print("no psyche node to render for this preset", file=sys.stderr); return 1
     if a.out and (why := _output_refusal(Path(a.out), [src])):     # F7: the text never replaces the file it was read from
+        print(f"ERROR  {why}", file=sys.stderr); return 1
+    if a.out and (why := _exists_refusal(Path(a.out), a, folder=False)):       # H2
         print(f"ERROR  {why}", file=sys.stderr); return 1
     if a.out:
         Path(a.out).write_text(text, "utf-8"); print(f"written: {a.out} ({stats['rendered']} node(s))")
@@ -1614,6 +1660,8 @@ def cmd_extract(a):
         print(f"ERROR  extract refused: {why}", file=sys.stderr); return 1
     if final.exists() and not final.is_dir():
         print(f"ERROR  extract refused: {final} exists and is not a folder — give another -o. Nothing written.", file=sys.stderr); return 1
+    if (why := _exists_refusal(final, a, folder=True)):         # H2: old files stayed beside the extracted ones
+        print(f"ERROR  extract refused: {why}", file=sys.stderr); return 1
     with tempfile.TemporaryDirectory() as td:
         d = src if src.is_dir() else unpack(src, Path(td) / "in")
         out = Path(td) / "out"                                   # built and checked here; the user's -o is written only after the checks (F1)
@@ -1847,11 +1895,12 @@ def build_parser() -> argparse.ArgumentParser:
     pp.add_argument("--big-five", nargs="?", const="annex", metavar="O=80,C=35,E=20,A=70,N=60", help="Big Five scores 0–100 (70 or more proposes the high pole, 30 or less the low pole, in between nothing); without a value, the personality's psyche.json › traits annex (0–1) is read")
     pp.add_argument("--bundle-out", help="write the bundle and the prompt to this JSON file, to take to any model by hand")
     pp.add_argument("--out", help="save the validated proposal to this JSON file (reviewable later with --from-file)")
+    pp.add_argument("--overwrite", action="store_true", help="write over an existing --out file — refused by default")
     pp.add_argument("--apply", action="store_true", help="write the accepted candidates (requires --accept)"); pp.add_argument("--accept", metavar="ID,ID|all", help="the candidate ids to write (nothing is written otherwise)")
     pp.add_argument("--out-cof", help="output .cof when applying (default: in place)"); pp.set_defaults(fn=cmd_psyche_propose)
     pt = ps_.add_parser("text", help="psyche → text: the « Who she is » section rendered from the preset's nodes (the inverse of propose); --into-card appends it to the card's personality field")
     pt.add_argument("src"); pt.add_argument("--preset"); pt.add_argument("--keep-personal", action="store_true"); pt.add_argument("--keep-secrets", action="store_true", help="also render `disclosure: secret` nodes, in a « What she never tells » sub-section (left out by default)"); pt.add_argument("--keep-dangerous", action="store_true")
-    pt.add_argument("--out", help="write the markdown here instead of printing it"); pt.add_argument("--into-card", action="store_true", help="append the text to the personality field of the preset's card (never replaces it)")
+    pt.add_argument("--out", help="write the markdown here instead of printing it"); pt.add_argument("--overwrite", action="store_true", help="write over an existing --out file — refused by default"); pt.add_argument("--into-card", action="store_true", help="append the text to the personality field of the preset's card (never replaces it)")
     pt.add_argument("--out-cof", help="output .cof with --into-card (default: in place)"); pt.set_defaults(fn=cmd_psyche_text)
     s = sub.add_parser("select", help="what a host would inject for one moment (1.2.3, IMPLEMENTING § 7 quater): the preset's memories and psyche nodes, filtered (personal, secret, dangerous, explicit, time, consent), scored and picked under a budget — rendered text, or scores with --json")
     s.add_argument("src", nargs="?", help=".cof file or character folder (before --focus)"); s.add_argument("--preset"); s.add_argument("--context", help="free text of the current turn")
@@ -1868,15 +1917,15 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_select)
     s = sub.add_parser("draft", help="character drafts (1.2.3, docs/draft-contract.md): `draft build draft.json -o out/` turns the JSON a language model writes into a COF folder (hard rules applied: minors, real persons, licensed characters)")
     ds = s.add_subparsers(dest="draft_cmd", required=True)
-    db = ds.add_parser("build", help="draft.json → a COF folder that passes `cof validate`"); db.add_argument("draft"); db.add_argument("-o", "--out", required=True)
+    db = ds.add_parser("build", help="draft.json → a COF folder that passes `cof validate`"); db.add_argument("draft"); db.add_argument("-o", "--out", required=True); db.add_argument("--overwrite", action="store_true", help="write over an output that already exists (a folder: write into it, the files already there stay) — refused by default")
     db.add_argument("--audience", choices=["adult", "minor", "non-human"], help="what the author says the character is: `minor` applies hard rule 1 even without an age"); db.add_argument("--json", action="store_true")
     db.add_argument("--confirm-adult", action="store_true", help="identity.age « adult » despite a TEXT minor signal in the draft: kept, with a warning (your declaration); a lower apparent_age or --audience minor still refuses"); db.set_defaults(fn=cmd_draft)
-    s = sub.add_parser("unpack", help=".cof → folder"); s.add_argument("cof"); s.add_argument("-o", "--out"); s.set_defaults(fn=cmd_unpack)
+    s = sub.add_parser("unpack", help=".cof → folder (default: the .cof's name without .cof; an existing non-empty folder is refused)"); s.add_argument("cof"); s.add_argument("-o", "--out"); s.add_argument("--overwrite", action="store_true", help="write over an output that already exists (a folder: write into it, the files already there stay) — refused by default"); s.set_defaults(fn=cmd_unpack)
     s = sub.add_parser("info", help="summary of a .cof"); s.add_argument("cof"); s.set_defaults(fn=cmd_info)
     s = sub.add_parser("diff", help="what differs between two .cof files or folders (members, bytes, JSON keys); exit 1 when different"); s.add_argument("a"); s.add_argument("b")
     s.add_argument("--limit", type=int, default=40, help="lines shown per JSON member"); s.set_defaults(fn=cmd_diff)
     s = sub.add_parser("tokens", help="token estimate per block"); s.add_argument("path"); s.set_defaults(fn=cmd_tokens)
-    s = sub.add_parser("embed-text", help="write a text (.md/.txt) into a PNG as iTXt 'Description' — readable by the builder (personality + appearance)"); s.add_argument("png"); s.add_argument("text"); s.add_argument("-o", "--out"); s.set_defaults(fn=cmd_embed_text)
+    s = sub.add_parser("embed-text", help="write a text (.md/.txt) into a PNG as iTXt 'Description' — readable by the builder (personality + appearance)"); s.add_argument("png"); s.add_argument("text"); s.add_argument("-o", "--out"); s.add_argument("--overwrite", action="store_true", help="write over an output that already exists (a folder: write into it, the files already there stay) — refused by default"); s.set_defaults(fn=cmd_embed_text)
     s = sub.add_parser("read-text", help="show the descriptive text embedded in an image (PNG/JPEG: iTXt, XMP, EXIF)"); s.add_argument("image"); s.set_defaults(fn=cmd_read_text)
     s = sub.add_parser("import", help="a character card (PNG/JSON, V1/V2/V3), a CHARX (Character Card V3 container: card, icon, expressions, backgrounds, lorebook; the way back of `cof export --format charx`), or a platform export — Character.AI through CAI Tools or PersonaText, SillyTavern, Oobabooga, the official zip (RFC 0006): the character, and each conversation as one personal memory")
     s.add_argument("src", nargs="+", help="files, zips or folders; several files of one character make one COF")
@@ -1898,10 +1947,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--inspect", action="store_true", help="print the structure of the files with every value redacted (to share an unknown export's shape), write nothing")
     s.add_argument("--keep-png", action="store_true", help="plain card import: keep the PNG as the head.front view")
     s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_import)
-    s = sub.add_parser("export", help="folder/.cof → png | soul | card | charx (Character Card V3 container: card.json, icon, expressions, background, lorebook with the canon memories, x_cof.json) | agent (OpenClaw-style workspace: AGENTS.md, SOUL.md, IDENTITY.md, MEMORY.md, skills/, memories) | hermes (a Hermes Agent profile: SOUL.md, memories/MEMORY.md in § entries, skills/) — from the default preset or --preset; png, card and charx carry the psyche as « Who she is » in data.personality"); s.add_argument("src"); s.add_argument("--format", choices=["png", "soul", "card", "charx", "agent", "hermes"], required=True); s.add_argument("-o", "--out"); s.add_argument("--preset"); s.add_argument("--keep-personal", action="store_true", help="agent, hermes, png, card, charx: also export `visibility: personal` memories and psyche nodes (dropped by default)"); s.add_argument("--keep-dangerous", action="store_true", help="agent, hermes, png, card, charx: also render psyche nodes of risk `dangerous` (dropped by default: an agent acts — RFC 0004 § 3 septies)"); s.add_argument("--keep-secrets", action="store_true", help="agent / hermes: also write memories of `disclosure: secret` (left out by default: an agent talks); AGENTS.md (Hermes: SOUL.md) then says they are never revealed; png / card / charx: also render secret psyche nodes (and, charx, secret memories in the lorebook), marked `secret` with one line saying the character never reveals them"); s.add_argument("--keep-intimate", action="store_true", help="png, card, charx: also write images of an intimate variant or flagged nude, and (charx) explicit memories in the lorebook; agent, hermes: explicit memories (their gist, never their media) — left out by default, explicit memories also need allowSexualUsage in the author's rights; refused for a minor preset or one of unknown age (hard rule 1), whatever the flags"); s.add_argument("--strict", action="store_true", help="png, card, charx: refuse a file `cof validate` refuses (by default only hard-rule violations — minors, real persons' consent, licensed characters' rights — stop the export; other errors are warnings)"); s.set_defaults(fn=cmd_export)
+    s = sub.add_parser("export", help="folder/.cof → png | soul | card | charx (Character Card V3 container: card.json, icon, expressions, background, lorebook with the canon memories, x_cof.json) | agent (OpenClaw-style workspace: AGENTS.md, SOUL.md, IDENTITY.md, MEMORY.md, skills/, memories) | hermes (a Hermes Agent profile: SOUL.md, memories/MEMORY.md in § entries, skills/) — from the default preset or --preset; png, card and charx carry the psyche as « Who she is » in data.personality"); s.add_argument("src"); s.add_argument("--format", choices=["png", "soul", "card", "charx", "agent", "hermes"], required=True); s.add_argument("-o", "--out"); s.add_argument("--overwrite", action="store_true", help="write over an output that already exists (a folder: write into it, the files already there stay) — refused by default"); s.add_argument("--preset"); s.add_argument("--keep-personal", action="store_true", help="agent, hermes, png, card, charx: also export `visibility: personal` memories and psyche nodes (dropped by default)"); s.add_argument("--keep-dangerous", action="store_true", help="agent, hermes, png, card, charx: also render psyche nodes of risk `dangerous` (dropped by default: an agent acts — RFC 0004 § 3 septies)"); s.add_argument("--keep-secrets", action="store_true", help="agent / hermes: also write memories of `disclosure: secret` (left out by default: an agent talks); AGENTS.md (Hermes: SOUL.md) then says they are never revealed; png / card / charx: also render secret psyche nodes (and, charx, secret memories in the lorebook), marked `secret` with one line saying the character never reveals them"); s.add_argument("--keep-intimate", action="store_true", help="png, card, charx: also write images of an intimate variant or flagged nude, and (charx) explicit memories in the lorebook; agent, hermes: explicit memories (their gist, never their media) — left out by default, explicit memories also need allowSexualUsage in the author's rights; refused for a minor preset or one of unknown age (hard rule 1), whatever the flags"); s.add_argument("--strict", action="store_true", help="png, card, charx: refuse a file `cof validate` refuses (by default only hard-rule violations — minors, real persons' consent, licensed characters' rights — stop the export; other errors are warnings)"); s.set_defaults(fn=cmd_export)
     s = sub.add_parser("migrate", help="folder v0.2 … v0.5 → v1.0; --psyche converts the 1.0 lists (goals, fears, values, behaviours) into psyche nodes (1.2)"); s.add_argument("dir"); s.add_argument("--psyche", action="store_true", help="write psyche nodes from psyche.json goals / fears / values and the card's cof.goals / cof.fears / cof.behavior (the lists stay); idempotent"); s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_migrate)
-    s = sub.add_parser("merge", help="merge several .cof files/folders (same name, nickname, fictional status and morphology class ⇒ same identity, otherwise multiple identities)"); s.add_argument("sources", nargs="+"); s.add_argument("-o", "--out", required=True); s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_merge)
-    s = sub.add_parser("extract", help="extract a preset, a character (--identity), or the presets carrying one or more tags (intersection), into a lighter COF folder"); s.add_argument("src"); g = s.add_mutually_exclusive_group(required=True); g.add_argument("--preset"); g.add_argument("--identity", help="one character: all its presets, elements, files and rights"); g.add_argument("--tag", action="append", help="repeatable: --tag english --tag age-12"); s.add_argument("-o", "--out", required=True); s.add_argument("--json", action="store_true"); s.add_argument("--all-audiences", "--no-intimate", dest="no_intimate", action="store_true", help="all-audiences slice: drop intimate / nude variants and the media of explicit memories (gist kept), explicit memories without media whole; allowSexualUsage = false, nudity and sexual dropped from tags.content"); s.add_argument("--keep-personal", action="store_true", help="keep `visibility: personal` memories and psyche nodes (a user's data; dropped by default)"); s.add_argument("--no-risk", action="store_true", help="risk purge (RFC 0004 § 3 septies): drop psyche nodes of risk `inappropriate` and `dangerous` (and the contradictions that lose a side); separate from --all-audiences"); s.add_argument("-v", "--verbose", action="store_true", help="list the ids of the psyche nodes left out (no kept preset holds them), not only their count"); s.set_defaults(fn=cmd_extract)
+    s = sub.add_parser("merge", help="merge several .cof files/folders (same name, nickname, fictional status and morphology class ⇒ same identity, otherwise multiple identities)"); s.add_argument("sources", nargs="+"); s.add_argument("-o", "--out", required=True); s.add_argument("--overwrite", action="store_true", help="write over an output that already exists (a folder: write into it, the files already there stay) — refused by default"); s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_merge)
+    s = sub.add_parser("extract", help="extract a preset, a character (--identity), or the presets carrying one or more tags (intersection), into a lighter COF folder"); s.add_argument("src"); g = s.add_mutually_exclusive_group(required=True); g.add_argument("--preset"); g.add_argument("--identity", help="one character: all its presets, elements, files and rights"); g.add_argument("--tag", action="append", help="repeatable: --tag english --tag age-12"); s.add_argument("-o", "--out", required=True); s.add_argument("--overwrite", action="store_true", help="write over an output that already exists (a folder: write into it, the files already there stay) — refused by default"); s.add_argument("--json", action="store_true"); s.add_argument("--all-audiences", "--no-intimate", dest="no_intimate", action="store_true", help="all-audiences slice: drop intimate / nude variants and the media of explicit memories (gist kept), explicit memories without media whole; allowSexualUsage = false, nudity and sexual dropped from tags.content"); s.add_argument("--keep-personal", action="store_true", help="keep `visibility: personal` memories and psyche nodes (a user's data; dropped by default)"); s.add_argument("--no-risk", action="store_true", help="risk purge (RFC 0004 § 3 septies): drop psyche nodes of risk `inappropriate` and `dangerous` (and the contradictions that lose a side); separate from --all-audiences"); s.add_argument("-v", "--verbose", action="store_true", help="list the ids of the psyche nodes left out (no kept preset holds them), not only their count"); s.set_defaults(fn=cmd_extract)
     return ap
 
 
