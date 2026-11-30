@@ -2,6 +2,7 @@
 
 ## Unreleased — explorer and import page fixes by the conversation Prototypes (packet 3), to be placed by Development
 - **Explorer — the embed mode trusts only the page that framed it (K10, security review).** `?embed=graph | psyche` took « cof-embed-open » from any window and answered in `"*"`: a site that framed the explorer could feed it a file and read its answers. It now takes the file only from its parent frame and its own origin (a page opened as `file://` sends from the opaque origin `null`), and answers its own origin on the web (`"*"` only for a local page, which no site can frame). The builder's preview opens as before, from a local file and from the site. The builder still posts the file in `"*"` (M2): left to Development. Tests: `tests/viewer/embed_origin_test.js` (new); `viewer/character-ai/index.html` regenerated.
+- **Explorer — the tab icon is in the page (F6).** It pointed, written out, to `https://yannsouetre.github.io/cof/builder/icon/cof-icon-light.svg`: offline, on a fork or on a copy there was none. Now a `data:` URL, as in the builder and the player (the explorer and its Character.AI version). The `og:` addresses stay absolute (link cards need them). Tests: `tests/viewer/favicon_test.js` (new).
 
 ## Unreleased
 
