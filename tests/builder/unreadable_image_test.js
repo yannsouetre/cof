@@ -5,6 +5,8 @@
    P2  simple mode: the banner of a failed image stayed as it was after the file was put right on disk, until the image was removed. A build
        button now probes again what failed: a file changed on disk since it was chosen cannot be read by the browser any more, and the
        sentence says so — « choisissez-la de nouveau » —; chosen again, it builds.
+   P4  « Exporter un personnage (.cof)… » with an unreadable image answered « Export refusé : les contrôles signalent des erreurs… » without
+       naming it (20 Nov.): the refusal names the image (already so in the lot of 13 Dec. — « Première erreur : … », review 5 of r35 —; kept here).
    P5  an unreadable image was accepted without a word when added (every mode): a line under the images now says it at once — the sentence
        for one image, a count for several —, no window; a readable image draws no line.
    Usage: node tests/builder/unreadable_image_test.js [repo-root] [work-dir]. ONLY=P1|P2|P4|P5|P25 runs one part. Exit code 1 on any failure. */
@@ -92,6 +94,14 @@ const SHORT = n => `L'image « ${n} » ne peut pas être lue (fichier abîmé ou
     built = await build(p, () => document.getElementById("e_build").click());
     check(built, "P2: chosen again → built " + JSON.stringify((await banner(p)).slice(0, 120)));
     check(!p.errs.length, "P2: no page error " + JSON.stringify(p.errs)); await close(p);
+  }
+
+  if (part("P4")) {
+    const p = await open("?nowelcome"); await advanced(p, TEXT); p.dialogs.length = 0;
+    await p.evaluate(() => exportPresets(Object.keys(S.presets), "bip")); await p.waitForTimeout(800);
+    for (let i = 0; i < 20 && !p.dialogs.length; i++) { await p.evaluate(() => { const b = document.querySelector("#dlg.on .dbtns .primary"); if (b) b.click(); }); await p.waitForTimeout(250); }
+    check(p.dialogs.some(d => d.includes("texte.jpg") && /ne peut pas être lue/.test(d)), "P4: the export refusal names the image " + JSON.stringify(p.dialogs.map(d => d.slice(0, 220))));
+    check(!(await p.evaluate(() => window.__dl.some(b => b.type === "application/vnd.cof.character+zip"))), "P4: nothing exported"); await close(p);
   }
 
   if (part("P5")) {
