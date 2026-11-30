@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — command-line fixes by the conversation Prototypes (H4, H8, H9, H11, H15, H20, H23, H25, H27, H29, O4, O7), to be placed by Development
+## Unreleased — command-line fixes by the conversation Prototypes (H4, H8, H9, H11, H15, H20, H23, H25, H27, H29, O4, O7; packet 2: H1, H2, H7, I14, P9, P11, P14, relevés 1–4), to be placed by Development
 
 - **`cof pack` — the output file inside the folder is never packed into itself (H4).** `cof pack D -o D/x.cof` walked the folder, met the archive being written and copied it into itself: the archive grew without end until the disk was full (6 GB in two minutes on example 03). The output file is now left out, and said in one line (« NOTE   the output file is inside the folder: x.cof is not packed into itself »). Tests: new `cli/tests/test_h4_pack_output_inside_folder.py`.
 - **`cof import` — a platform export with a corrupt zip member is reported, not a traceback (H8).** A member whose deflate data was damaged ended the import on `zlib.error`: the reader of the members caught the zip errors, not the decompressor's own (`zlib.error`, `EOFError`). Such a member is now « unreadable » and skipped like any other unreadable entry; a CHARX is refused whole with that reason; `--inspect` lists what it can read. Tests: new `cli/tests/test_h8_import_corrupt_deflate.py`.
