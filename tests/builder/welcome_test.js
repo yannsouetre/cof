@@ -30,7 +30,7 @@ let r = py(["-m", "cof_cli.cli", "pack", src, "-o", clara]); if (r.status !== 0)
 
 const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png" };
 const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (!f.startsWith(ROOT)) { s.writeHead(403); return s.end(); } try { if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); const b = fs.readFileSync(f); s.writeHead(200, { "content-type": mime[path.extname(f)] || "application/octet-stream" }); s.end(b); } catch (e) { s.writeHead(404); s.end(); } });
-const TITLE = { fr: "Bienvenue dans le builder COF", en: "Welcome to the COF builder", de: "Willkommen im COF-Builder", es: "Bienvenido al builder de COF", zh: "欢迎使用 COF builder", ja: "COF Builder へようこそ" };
+const TITLE = { fr: "Bienvenue dans le builder COF", en: "Welcome to the COF builder", de: "Willkommen im COF-Builder", es: "Te damos la bienvenida al builder de COF", zh: "欢迎使用 COF builder", ja: "COF Builder へようこそ" };
 const UPMODE = { fr: "Passer au mode avancé", en: "Switch to advanced mode", de: "Zum erweiterten Modus", es: "Pasar al modo avanzado", zh: "切换到高级模式", ja: "詳細モードに切り替える" };   /* lot 13 F3: the header's only mode button (simple mode) */
 
 (async () => {

@@ -60,7 +60,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   if (want("S")) {
     const p = await newPage();
     const L = await p.evaluate(() => { const out = {}; for (const l of ["fr", "en", "de", "es", "zh", "ja"]) { setLang(l); out[l] = structErrText([{ sev: "error", msg: "E0" }]); } setLang("fr"); return out; });
-    const W = { fr: "Corrigez d'abord les erreurs (étape 7 · Contrôles) : E0", en: "Fix the errors first (step 7 · Checks): E0", de: "Beheben Sie zuerst die Fehler (Schritt 7 · Prüfungen): E0", es: "Corrija primero los errores (paso 7 · Controles): E0", zh: "请先修正错误（第 7 步 · 检查）： E0", ja: "まずエラーを修正してください（ステップ 7 · チェック）： E0" };
+    const W = { fr: "Corrigez d'abord les erreurs (étape 7 · Contrôles) : E0", en: "Fix the errors first (step 7 · Checks): E0", de: "Beheben Sie zuerst die Fehler (Schritt 7 · Prüfungen): E0", es: "Corrige primero los errores (paso 7 · Controles): E0", zh: "请先修正错误（第 7 步 · 检查）： E0", ja: "まずエラーを修正してください（ステップ 7 · チェック）： E0" };
     for (const l of Object.keys(W)) check(L[l] === W[l], `7 (${l}): ${L[l]}`);
     await p.context().close();
   }
