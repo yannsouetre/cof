@@ -361,7 +361,7 @@ released 1.2.2 CLI and with the player's gate on the built file. P2: « Mineur �
 refused (Checks and « Construire »), the nude check ignores memories' ages. P3: the recall in every window before writing and in Mode
 simple (cancel writes nothing, confirm clears the marks, the mark survives a change of mode). P4: photos' default age follows the
 default. P5: a real person never gets the default. M1: a child detached from a « Mineur » parent. M2: « 17,9 », « -3 », unreadable, by
-key events and by paste, in each age field. M3: the words, the new strings in five languages, the player's strings, Spanish « usted ».
+key events and by paste, in each age field. M3: the words, the new strings in five languages, the player's strings, Spanish « tú » (row J1; it was « usted » in lot 1).
 
 ## The last gate before writing (second review of lot 1)
 
