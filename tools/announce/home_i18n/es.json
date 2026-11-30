@@ -135,7 +135,7 @@
    "img": "docs/img/cof-builder.jpg",
    "alt": "El builder de COF con Clara Mercier cargada",
    "t": "Builder",
-   "p": "Deposita fotos, una tarjeta y una muestra de voz; obtén un <code>.cof</code>. Sin conexión, en tu navegador."
+   "p": "Arrastra fotos, una tarjeta y una muestra de voz; obtén un <code>.cof</code>. Sin conexión, en tu navegador."
   },
   {
    "href": "player/",
@@ -153,7 +153,7 @@
   }
  ],
  "h_cai": "¿Vienes de Character.AI?",
- "cai": "Deposita tu exportación de CAI Tools o PersonaText, comprueba tres cosas y descarga un <code>.cof</code>: tu personaje, y tus conversaciones como recuerdos del personaje, guardados en privado. Después, llévalo más allá de una copia de seguridad — apariencia, una voz, presets, una psique. Todo ocurre en tu navegador. <a href=\"import/\">Salva tus personajes →</a>",
+ "cai": "Suelta tu exportación de CAI Tools o PersonaText, comprueba tres cosas y descarga un <code>.cof</code>: tu personaje, y tus conversaciones como recuerdos del personaje, guardados en privado. Después, llévalo más allá de una copia de seguridad — apariencia, una voz, presets, una psique. Todo ocurre en tu navegador. <a href=\"import/\">Salva tus personajes →</a>",
  "h_embrace": "Integrar, no reemplazar",
  "embrace": "Un <code>.cof</code> contiene una Character Card V3 válida y exporta una tarjeta PNG <code>ccv3</code>, un JSON de tarjeta, <code>SOUL.md</code> / <code>IDENTITY.md</code>, un espacio de trabajo de OpenClaw y un perfil de Hermes; un avatar VRM dentro es un archivo simple. Las herramientas existentes no tienen nada que reescribir. <a href=\"compare/\">Qué cabe en el archivo, comparado →</a>",
  "h_more": "Más información",
