@@ -9,6 +9,9 @@
        naming it (20 Nov.): the refusal names the image (already so in the lot of 13 Dec. — « Première erreur : … », review 5 of r35 —; kept here).
    P5  an unreadable image was accepted without a word when added (every mode): a line under the images now says it at once — the sentence
        for one image, a count for several —, no window; a readable image draws no line.
+   P25 the kit's portraits are SVG and the builder refused an SVG given as an image: it is now drawn by the browser into a PNG (an <img> never
+       runs an SVG's script) and said so in a line; the file holds the PNG, never the SVG; an SVG that cannot be drawn is refused with its own
+       sentence.
    Usage: node tests/builder/unreadable_image_test.js [repo-root] [work-dir]. ONLY=P1|P2|P4|P5|P25 runs one part. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os");
@@ -121,6 +124,35 @@ const SHORT = n => `L'image « ${n} » ne peut pas être lue (fichier abîmé ou
       check(l.length === 1 && l[0] === "✖ " + SHORT("texte.jpg") && !p.dialogs.length, "P5 guided: added → the line under the images of the question, no window " + JSON.stringify(l)); await close(p); }
     { const p = await open("?guide"); await guided(p, GOOD); const l = await line(p, "#welcome");
       check(l.length === 0, "P5 guided: a readable image → no line " + JSON.stringify(l)); await close(p); }
+  }
+
+  if (part("P25")) {
+    const KIT = fs.readFileSync(path.join(ROOT, "kit", "portraits", "human-elder", "head.flat.slate.svg"));
+    const EVIL = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><script>parent.__pwned=1;window.__pwned=1</script><rect width="64" height="64" fill="#c33" onload="parent.__pwned=1"/><image href="http://example.com/x.png" width="10" height="10"/></svg>');
+    const BROKEN = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect');
+    const kept = p => p.evaluate(() => S.assets.filter(a => a.role === "view" || a.role === "reference").map(a => ({ name: a._name, path: a.path, mt: a.mediaType, png: S.files.get(a.path) instanceof Blob && S.files.get(a.path).type })));
+    { const p = await open("?nowelcome"); await advanced(p, F("head.flat.slate.svg", "image/svg+xml", KIT)); const k = await kept(p);
+      const note = await p.evaluate(() => [...document.querySelectorAll("#elPanel [data-imgsvg]")].map(x => x.textContent));
+      const e = await unread(p);
+      check(k.length === 1 && k[0].mt === "image/png" && /\.png$/.test(k[0].path) && k[0].png === "image/png" && !e.length, "P25 advanced: the kit's SVG portrait is kept as a PNG, no error " + JSON.stringify({ k, e }));
+      check(note.length === 1 && note[0] === "ℹ « head.flat.slate.svg » est un dessin SVG : il est gardé en PNG (l'image, jamais le code qu'un SVG peut contenir).", "P25 advanced: said in a line " + JSON.stringify(note));
+      const dims = await p.evaluate(async () => { const a = S.assets.find(x => x.role === "view"); const bm = await createImageBitmap(S.files.get(a.path)); return [bm.width, bm.height]; });
+      check(dims[0] === 1024 && dims[1] === 1024, "P25: drawn at the SVG's own size " + JSON.stringify(dims)); await close(p); }
+    { const p = await open("?nowelcome"); await simple(p, F("portrait.svg", "image/svg+xml", KIT)); const k = await kept(p);
+      const r = await build(p, () => document.getElementById("e_build").click());
+      const names = await p.evaluate(async () => { const b = window.__dl.filter(x => x.type === "application/vnd.cof.character+zip").pop(); if (!b) return null; const u = new Uint8Array(await b.arrayBuffer()); const z = await zipRead(u.buffer); return [...z.keys()]; }).catch(e => String(e));
+      check(k.length === 1 && k[0].mt === "image/png" && r && Array.isArray(names) && !names.some(n => /\.svg$/i.test(n)), "P25 simple: kept as a PNG, built, no SVG in the file " + JSON.stringify({ k, built: r, names: Array.isArray(names) ? names.filter(n => /appearance/.test(n)) : names })); await close(p); }
+    { const p = await open("?guide"); await guided(p, F("portrait.svg", "image/svg+xml", KIT)); const k = await kept(p);
+      const note = await p.evaluate(() => [...document.querySelectorAll("#welcome [data-imgsvg]")].map(x => x.textContent));
+      check(k.length === 1 && k[0].mt === "image/png" && note.length === 1, "P25 guided: kept as a PNG, said in a line " + JSON.stringify({ k, note })); await close(p); }
+    { const p = await open("?nowelcome"); await advanced(p, F("evil.svg", "image/svg+xml", EVIL)); const k = await kept(p);
+      const pw = await p.evaluate(() => !!window.__pwned);
+      check(k.length === 1 && k[0].mt === "image/png" && !pw, "P25: an SVG with a script and an outside picture → only its pixels (PNG), the script never ran " + JSON.stringify({ k, pw })); await close(p); }
+    { const p = await open("?nowelcome"); await advanced(p, F("cassé.svg", "image/svg+xml", BROKEN)); const k = await kept(p);
+      check(!k.length && p.dialogs.some(d => d === "« cassé.svg » est un dessin SVG que le builder n'a pas pu convertir en image : exportez-le en PNG ou en JPEG."), "P25: an SVG that cannot be drawn → refused, its own sentence " + JSON.stringify({ k, d: p.dialogs })); await close(p); }
+    { const p = await open("?guide"); await guided(p, F("cassé.svg", "image/svg+xml", BROKEN));
+      const err = await p.evaluate(() => (document.querySelector("#welcome .gcur p.gerr") || {}).textContent || "");
+      check(/« cassé\.svg » est un dessin SVG que le builder n'a pas pu convertir en image/.test(err) && !p.dialogs.length, "P25 guided: refused in the question's line, no window " + JSON.stringify({ err, d: p.dialogs })); await close(p); }
   }
 
   await browser.close(); server.close();
