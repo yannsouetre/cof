@@ -1679,77 +1679,91 @@ def cmd_extract(a):
     with tempfile.TemporaryDirectory() as td:
         d = src if src.is_dir() else unpack(src, Path(td) / "in")
         out = Path(td) / "out"                                   # built and checked here; the user's -o is written only after the checks (F1)
-        notes: list[str] = []
-        if a.tag:
-            extract_tag(d, out, a.tag)
-        elif getattr(a, "identity", None):
-            from .ops import extract_identity
-            extract_identity(d, out, a.identity, notes)
-        else:
-            extract_preset(d, out, a.preset)
-        psy_gone = _psyche_left_out(d, out)                      # H24 (1.2.4): said, never silent; what is removed is unchanged
-        if psy_gone:
-            held, lost = psy_gone
-            n = len(held) + len(lost)
-            print(f"NOTE   psyche nodes not carried: {n} — " + "; ".join(([f"{len(held)} held by no kept preset"] if held else [])
-                  + ([_plural(len(lost), "contradiction") + " that lost a side"] if lost else []))
-                  + ("" if getattr(a, "verbose", False) else " (--verbose lists them)"))
-            if getattr(a, "verbose", False):
-                print("NOTE     " + ", ".join(held + lost))
-        for n in notes:
-            print(f"WARN   {n}")
-        _extract_ip_lines(d, out)                                # H10 (1.2.3.2): the source file's licence mark, said
-        from .ops import strip_card_payloads_dir, unlist_lived_from_young
-        for n in strip_card_payloads_dir(out):
-            print(f"WARN   {n}")
-        from .ops import unlist_explicit_from_minors
-        gone = unlist_explicit_from_minors(out)           # hard rule 1, whatever the flags (1.2.3, matrix)
-        if gone:
-            print("WARN   hard rule 1: explicit memories unlisted from a preset under 18 or of unknown age: "
-                  + ", ".join(f"{v} from {p}" for p, v in gone) + " (never: no flag keeps them)")
-        from .ops import unlist_flagged_from_young_dir
-        fl = unlist_flagged_from_young_dir(out)           # hard rule 1, whatever the flags (1.2.3.1)
-        for line in fl:
-            print(f"WARN   hard rule 1: {line}")
-        young = unlist_lived_from_young(out)              # hard rule 1, whatever the flags (1.2.3)
-        if young:
-            print("WARN   lived memories lived with an adult preset, unlisted from a preset under 18 or of unknown age: "
-                  + ", ".join(f"{v} from {p}" for p, v in young) + " (never: no flag keeps them)")
-        if not getattr(a, "keep_personal", False):           # RFC 0002 § 5.7: personal memories never travel unasked; RFC 0004 § 3 ter: personal psyche nodes likewise
-            from .ops import drop_personal_memories
-            from .psyche import drop_personal_nodes
-            dropped = drop_personal_memories(out)
-            if dropped:
-                print(f"personal memories dropped: {', '.join(dropped)} (--keep-personal keeps them)")
-            dropped = drop_personal_nodes(out)
-            if dropped:
-                print(f"personal psyche nodes dropped: {', '.join(dropped)} (--keep-personal keeps them)")
-        if getattr(a, "no_intimate", False):
-            from .ops import strip_intimate
-            gone = strip_intimate(out)
-            print(f"--all-audiences: removed {', '.join(gone) or 'nothing'} (an explicit memory without media goes whole, one with media keeps its text); allowSexualUsage set to false; nudity and sexual dropped from tags.content")
-        if getattr(a, "no_risk", False):                      # RFC 0004 § 3 septies: the risk purge, separate from the all-audiences one
-            from .psyche import strip_risk
-            gone = strip_risk(out)
-            print(f"--no-risk: psyche nodes removed: {', '.join(gone) or 'none'} (inappropriate and dangerous, with the contradictions that lost a side); tags.content updated")
-        from .ops import slice_id                                # H25: the same extraction, the same id
-        key = ("tags=" + "+".join(sorted(set(a.tag)))) if a.tag else (f"identity={a.identity}" if getattr(a, "identity", None) else f"preset={a.preset}")
-        key += "".join(f";{f}" for f, on in (("all-audiences", getattr(a, "no_intimate", False)), ("keep-personal", getattr(a, "keep_personal", False)),
-                                               ("no-risk", getattr(a, "no_risk", False))) if on)
-        m_src = json.loads((d / "manifest.json").read_text("utf-8"))
-        m_out = json.loads((out / "manifest.json").read_text("utf-8"))
-        m_out["id"] = slice_id(m_src.get("id"), key)
-        (out / "manifest.json").write_text(json.dumps(m_out, ensure_ascii=False, indent=2) + "\n", "utf-8")
-        _refresh_auto_tags(out)
+        import contextlib, io
+        said = io.StringIO()                                     # --json: the lines go into the report (`info.extract_notes`), stdout stays one JSON document
+        with (contextlib.redirect_stdout(said) if a.json else contextlib.nullcontext()):
+            _extract_steps(a, d, out)
         rep = Report(); validate_dir(out, rep, recompute=True)
+        psy_gone = getattr(a, "_psy_gone", None)
         if psy_gone:
             rep.info["psyche_left_out"] = {"held_by_no_kept_preset": psy_gone[0], "contradictions_that_lost_a_side": psy_gone[1]}
+        if a.json:
+            rep.info["extract_notes"] = [x for x in said.getvalue().splitlines() if x.strip()]
+            rep.info["extracted_to"] = str(final)
         if _refuse_hard(rep, out, "extract", a.json):
             return 1
         _place(out, final)
     what = 'tags ' + '+'.join(a.tag) if a.tag else ('character ' + a.identity if getattr(a, "identity", None) else 'preset ' + a.preset)
-    print(f"{what} extracted to: {a.out}")
+    if not a.json:                                               # suite of relevé 3: with --json, stdout is one JSON document
+        print(f"{what} extracted to: {a.out}")
     return _print_report(rep, a.json)
+
+
+def _extract_steps(a, d: Path, out: Path) -> None:
+    """The extraction itself and the lines it says (cmd_extract)."""
+    notes: list[str] = []
+    if a.tag:
+        extract_tag(d, out, a.tag)
+    elif getattr(a, "identity", None):
+        from .ops import extract_identity
+        extract_identity(d, out, a.identity, notes)
+    else:
+        extract_preset(d, out, a.preset)
+    psy_gone = _psyche_left_out(d, out)                      # H24 (1.2.4): said, never silent; what is removed is unchanged
+    a._psy_gone = psy_gone
+    if psy_gone:
+        held, lost = psy_gone
+        n = len(held) + len(lost)
+        print(f"NOTE   psyche nodes not carried: {n} — " + "; ".join(([f"{len(held)} held by no kept preset"] if held else [])
+              + ([_plural(len(lost), "contradiction") + " that lost a side"] if lost else []))
+              + ("" if getattr(a, "verbose", False) else " (--verbose lists them)"))
+        if getattr(a, "verbose", False):
+            print("NOTE     " + ", ".join(held + lost))
+    for n in notes:
+        print(f"WARN   {n}")
+    _extract_ip_lines(d, out)                                # H10 (1.2.3.2): the source file's licence mark, said
+    from .ops import strip_card_payloads_dir, unlist_lived_from_young
+    for n in strip_card_payloads_dir(out):
+        print(f"WARN   {n}")
+    from .ops import unlist_explicit_from_minors
+    gone = unlist_explicit_from_minors(out)           # hard rule 1, whatever the flags (1.2.3, matrix)
+    if gone:
+        print("WARN   hard rule 1: explicit memories unlisted from a preset under 18 or of unknown age: "
+              + ", ".join(f"{v} from {p}" for p, v in gone) + " (never: no flag keeps them)")
+    from .ops import unlist_flagged_from_young_dir
+    fl = unlist_flagged_from_young_dir(out)           # hard rule 1, whatever the flags (1.2.3.1)
+    for line in fl:
+        print(f"WARN   hard rule 1: {line}")
+    young = unlist_lived_from_young(out)              # hard rule 1, whatever the flags (1.2.3)
+    if young:
+        print("WARN   lived memories lived with an adult preset, unlisted from a preset under 18 or of unknown age: "
+              + ", ".join(f"{v} from {p}" for p, v in young) + " (never: no flag keeps them)")
+    if not getattr(a, "keep_personal", False):           # RFC 0002 § 5.7: personal memories never travel unasked; RFC 0004 § 3 ter: personal psyche nodes likewise
+        from .ops import drop_personal_memories
+        from .psyche import drop_personal_nodes
+        dropped = drop_personal_memories(out)
+        if dropped:
+            print(f"personal memories dropped: {', '.join(dropped)} (--keep-personal keeps them)")
+        dropped = drop_personal_nodes(out)
+        if dropped:
+            print(f"personal psyche nodes dropped: {', '.join(dropped)} (--keep-personal keeps them)")
+    if getattr(a, "no_intimate", False):
+        from .ops import strip_intimate
+        gone = strip_intimate(out)
+        print(f"--all-audiences: removed {', '.join(gone) or 'nothing'} (an explicit memory without media goes whole, one with media keeps its text); allowSexualUsage set to false; nudity and sexual dropped from tags.content")
+    if getattr(a, "no_risk", False):                      # RFC 0004 § 3 septies: the risk purge, separate from the all-audiences one
+        from .psyche import strip_risk
+        gone = strip_risk(out)
+        print(f"--no-risk: psyche nodes removed: {', '.join(gone) or 'none'} (inappropriate and dangerous, with the contradictions that lost a side); tags.content updated")
+    from .ops import slice_id                                # H25: the same extraction, the same id
+    key = ("tags=" + "+".join(sorted(set(a.tag)))) if a.tag else (f"identity={a.identity}" if getattr(a, "identity", None) else f"preset={a.preset}")
+    key += "".join(f";{f}" for f, on in (("all-audiences", getattr(a, "no_intimate", False)), ("keep-personal", getattr(a, "keep_personal", False)),
+                                           ("no-risk", getattr(a, "no_risk", False))) if on)
+    m_src = json.loads((d / "manifest.json").read_text("utf-8"))
+    m_out = json.loads((out / "manifest.json").read_text("utf-8"))
+    m_out["id"] = slice_id(m_src.get("id"), key)
+    (out / "manifest.json").write_text(json.dumps(m_out, ensure_ascii=False, indent=2) + "\n", "utf-8")
+    _refresh_auto_tags(out)
 
 
 def cmd_migrate(a):

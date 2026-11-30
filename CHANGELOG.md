@@ -24,6 +24,7 @@
 - **I14** — `cof psyche add --kind contradiction` says at once that a contradiction carries exactly two `conflicts` links (with the count given), before anything is read or written, instead of printing the full validation report; `psyche propose` (`between`) and `draft build` (keeps the first two sides) already handled it. Test: `test_i14_contradiction_said_at_add.py`.
 - **P11** — `llms.txt` says, under its summary, the format version, the tools' version and the day it was last updated (`Format: COF 1.2 · tools: 1.2.3.2 (…) · this file: 2026-11-30`); a test ties the two versions to cof-cli's, so the release that bumps them updates the line. Test: `test_p11_llms_txt_version.py`.
 - **P9** — five public pages no longer overflow at phone width (390 px): `psyche/how-many.de`, `.fr`, `.es`, `psyche/index.fr`, `memories/index.de` — a long button label wraps and the tables break their long words (one CSS rule under 640 px, in those pages only). Test: `cli/tests/test_p9_site_pages_phone_width.py` (Playwright, skipped without it).
+- **Suite of relevé 3 — `cof extract --json`** writes one JSON document on stdout too: the lines it says (psyche nodes not carried, purges, hard-rule unlistings) go into `info.extract_notes`, the folder into `info.extracted_to`; without `--json` nothing changes. Test: `test_r5_extract_json_parseable.py`.
 
 ## 1.2.3.2 — 2026-12-06 (an update of 1.2.3: an AI check that never blocks, characters that are not human-shaped, memories you name)
 
