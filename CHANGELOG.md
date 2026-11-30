@@ -2,6 +2,7 @@
 
 ## Unreleased — builder and player small fixes by the conversation Prototypes (packet 4), to be placed by Development
 - **Builder — the graph preview sends the file to the explorer of its own origin only (K10, builder side).** `memGraphPreview` posted the whole file with targetOrigin `"*"` and took « ready » from whatever its frame held: a frame sent elsewhere got the character. It now posts to `location.origin` on the web (`"*"` only for a page opened as `file://`, whose frame is local too) and takes the frame's messages from that origin only. The preview opens as before from a local file and from the site. Tests: `tests/builder/embed_origin_builder_test.js` (new).
+- **`skills/cof-author/SKILL.md` — read again with H2 (suite of packet 3).** The first commands say that `work/` must be new or empty (`--overwrite` writes into it), that `cof pack` replaces its `.cof` (re-packing is the loop), and what `--force` really does (packs a folder with errors, never one that breaks a hard rule — the old comment said it was for overwriting); the « slice » recipe says the same of `extract`.
 
 ## Unreleased
 
