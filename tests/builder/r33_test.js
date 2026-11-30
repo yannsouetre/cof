@@ -40,6 +40,7 @@ const BAD = {
 };
 const JFIF = { jpeg: F("images.jfif", "image/jpeg", JPG), pjpeg: F("images.jfif", "image/pjpeg", JPG), empty: F("images.jfif", "", JPG) };
 const SENT = n => `L'image « ${n} » ne peut pas être lue (fichier abîmé ou format que ce navigateur ne décode pas) : remplacez-la, retirez-la, ou choisissez « conserver » pour la taille et le format des images.`;
+const SENTS = n => `L'image « ${n} » ne peut pas être lue (fichier abîmé ou format que ce navigateur ne décode pas) : remplacez-la ou retirez-la.`;   /* P1 (1.2.4): the simple and guided modes have no « conserver » */
 
 (async () => {
   await new Promise(res => server.listen(0, res)); const BASE = `http://localhost:${server.address().port}`;
@@ -122,7 +123,7 @@ const SENT = n => `L'image « ${n} » ne peut pas être lue (fichier abîmé ou 
   { const p = await open({ q: "?nowelcome" }); await simple(p, BAD.text);
     const r = await run(p, () => p.evaluate(() => document.getElementById("e_build").click()));
     const banner = await p.evaluate(() => (document.querySelector("#e_log [data-ebanner]") || {}).textContent || "");
-    check(!r.built && banner.includes(SENT("texte.jpg")) && await lockFree(p), "R1 simple: « Construire » → the banner of the simple mode names the image with the sentence (before any build) " + JSON.stringify({ banner: banner.slice(0, 120), alerts: r.alerts }));
+    check(!r.built && banner.includes(SENTS("texte.jpg")) && await lockFree(p), "R1 simple: « Construire » → the banner of the simple mode names the image with the sentence (before any build) " + JSON.stringify({ banner: banner.slice(0, 120), alerts: r.alerts }));
     await close(p); }
   { const p = await open({ q: "?nowelcome" }); await simple(p, JFIF.empty);
     const r = await run(p, () => p.evaluate(() => document.getElementById("e_build").click()));
@@ -143,7 +144,7 @@ const SENT = n => `L'image « ${n} » ne peut pas être lue (fichier abîmé ou 
   const gSummary = p => p.evaluate(() => ({ ok: (document.querySelector("#welcome .gchecks .gok") || {}).textContent || "", err: [...document.querySelectorAll("#welcome .gchecks .glist.err li")].map(x => x.textContent), dis: !!document.querySelector("#welcome [data-gbuild][disabled]") }));
   { const p = await open({ q: "?guide" }); const n = await guidedImg(p, BAD.text);
     const s = await gSummary(p);
-    check(n === 1 && !s.ok && s.err.some(x => x.includes(SENT("texte.jpg"))) && s.dis, "R1 guided: « 8. Fichier » lists the error (the sentence), no « Aucune erreur », « Construire le fichier » disabled " + JSON.stringify(s));
+    check(n === 1 && !s.ok && s.err.some(x => x.includes(SENTS("texte.jpg"))) && s.dis, "R1 guided: « 8. Fichier » lists the error (the sentence), no « Aucune erreur », « Construire le fichier » disabled " + JSON.stringify(s));
     await close(p); }
   { const p = await open({ q: "?guide" }); const n = await guidedImg(p, JFIF.empty);
     const s = await gSummary(p); const r = await run(p, () => p.click("#welcome [data-gbuild]"));
@@ -156,7 +157,7 @@ const SENT = n => `L'image « ${n} » ne peut pas être lue (fichier abîmé ou 
   { fs.writeFileSync(disk, JPG); const p = await open({ q: "?guide" }); const n = await guidedImg(p, disk);
     const s = await gSummary(p); stale();
     const r = await run(p, () => p.click("#welcome [data-gbuild]"));
-    check(n === 1 && /Aucune erreur/.test(s.ok) && !r.built && r.titles.some(t => t.h === "Construire le .cof ?") && r.alerts.some(a => a.includes("échec : " + SENT("images.jfif"))) && await lockFree(p), "R1 guided: the image changed on disk after it was chosen → « Confirmer et construire » → a window « échec : L'image « images.jfif » ne peut pas être lue … », buttons back " + JSON.stringify({ s: s.ok, alerts: r.alerts }));
+    check(n === 1 && /Aucune erreur/.test(s.ok) && !r.built && r.titles.some(t => t.h === "Construire le .cof ?") && r.alerts.some(a => a.includes("échec : " + SENTS("images.jfif"))) && await lockFree(p), "R1 guided: the image changed on disk after it was chosen → « Confirmer et construire » → a window « échec : L'image « images.jfif » ne peut pas être lue … », buttons back " + JSON.stringify({ s: s.ok, alerts: r.alerts }));
     await close(p); }
   const advDisk = async p => { fs.writeFileSync(disk, JPG); await p.evaluate(() => { if (MODE !== "advanced") setMode("advanced"); }); await p.fill("#identityList [data-i=name]", "bip"); await W(p);
     await p.evaluate(() => { const i = document.createElement("input"); i.type = "file"; i.id = "__fi"; document.body.appendChild(i); }); await p.setInputFiles("#__fi", disk);
@@ -177,7 +178,7 @@ const SENT = n => `L'image « ${n} » ne peut pas être lue (fichier abîmé ou 
     await p.evaluate(() => runChecks()); await probeIdle(p); stale();
     const r = await run(p, () => p.evaluate(() => document.getElementById("e_build").click()));
     const log = await p.evaluate(() => document.getElementById("e_log").textContent);
-    check(!r.built && r.alerts.some(a => a.includes("échec : " + SENT("images.jfif"))) && log.includes(SENT("images.jfif")) && await lockFree(p), "R1 simple: changed on disk → a window « échec : … » (and the log line) " + JSON.stringify({ alerts: r.alerts, log: log.slice(0, 80) }));
+    check(!r.built && r.alerts.some(a => a.includes("échec : " + SENTS("images.jfif"))) && log.includes(SENTS("images.jfif")) && await lockFree(p), "R1 simple: changed on disk → a window « échec : … » (and the log line) " + JSON.stringify({ alerts: r.alerts, log: log.slice(0, 80) }));
     await close(p); }
   try { fs.unlinkSync(disk); } catch (e) { }
 

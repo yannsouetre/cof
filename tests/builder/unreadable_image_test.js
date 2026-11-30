@@ -1,0 +1,70 @@
+#!/usr/bin/env node
+/* Builder — an image the browser cannot decode, in the three modes (1.2.4: P1, P2, P4, P5; P25 for an SVG).
+   P1  the sentence advised « choisissez « conserver » pour la taille et le format des images », a choice of step 8 of the advanced mode only:
+       the simple and guided modes now say « remplacez-la ou retirez-la » (the advanced mode keeps its sentence).
+   Usage: node tests/builder/unreadable_image_test.js [repo-root] [work-dir]. ONLY=P1|P2|P4|P5|P25 runs one part. Exit code 1 on any failure. */
+"use strict";
+const fs = require("fs"), path = require("path"), http = require("http"), os = require("os");
+const { chromium } = require("playwright");
+const ROOT = path.resolve(process.argv[2] || path.join(__dirname, "..", ".."));
+const WORK = path.resolve(process.argv[3] || fs.mkdtempSync(path.join(os.tmpdir(), "cof-unread-")));
+const OWN_WORK = !process.argv[3];
+process.on("exit", () => { if (OWN_WORK && !process.env.KEEP) try { fs.rmSync(WORK, { recursive: true, force: true }); } catch (e) { } });
+fs.mkdirSync(WORK, { recursive: true });
+let ok = true;
+const check = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); ok = ok && !!c; };
+const part = k => !process.env.ONLY || process.env.ONLY === k;
+const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg" };
+const server = http.createServer((q, s) => { const u = decodeURIComponent(q.url.split("?")[0].split("#")[0]); let f = path.join(ROOT, u); if (!f.startsWith(ROOT)) { s.writeHead(403); return s.end(); }
+  try { if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); const b = fs.readFileSync(f); s.writeHead(200, { "content-type": mime[path.extname(f)] || "application/octet-stream" }); s.end(b); } catch (e) { s.writeHead(404); s.end(); } });
+const JPG = fs.readFileSync(path.join(ROOT, "spec", "examples", "10-clara-mercier", "elements", "appearance", "a1", "body.front.jpg"));
+const F = (name, type, buf) => ({ name, type, b64: buf.toString("base64") });
+const TEXT = F("texte.jpg", "image/jpeg", Buffer.from("ceci n'est pas une image\n".repeat(20)));
+const GOOD = F("images.jfif", "image/jpeg", JPG);
+const LONG = n => `L'image « ${n} » ne peut pas être lue (fichier abîmé ou format que ce navigateur ne décode pas) : remplacez-la, retirez-la, ou choisissez « conserver » pour la taille et le format des images.`;
+const SHORT = n => `L'image « ${n} » ne peut pas être lue (fichier abîmé ou format que ce navigateur ne décode pas) : remplacez-la ou retirez-la.`;
+
+(async () => {
+  await new Promise(res => server.listen(0, "127.0.0.1", res)); const BASE = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch();
+  const open = async q => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+    await ctx.addInitScript(() => { try { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.clear(); localStorage.setItem("cof-lang", "fr"); } } catch (e) { }
+      window.__dl = []; const oc = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { window.__dl.push(b); return oc(b); }; HTMLAnchorElement.prototype.click = function () { }; });
+    const p = await ctx.newPage(); p.dialogs = []; p.errs = [];
+    p.on("pageerror", e => p.errs.push(e.message)); p.on("dialog", d => { p.dialogs.push(d.message()); d.accept().catch(() => { }); });
+    await p.goto(BASE + "/builder/" + q); await p.waitForTimeout(300); p.ctx = ctx; return p; };
+  const close = async p => { await p.ctx.close(); };
+  const W = p => p.waitForTimeout(80);
+  const probeIdle = async p => { for (let i = 0; i < 60; i++) { const b = await p.evaluate(() => (typeof _probeRun !== "undefined" && (_probeRun || _probeQ.length))); if (!b) break; await p.waitForTimeout(100); } await p.waitForTimeout(300); };
+  const fileIn = (p, sel, f) => p.evaluate(({ sel, f }) => { const i = document.querySelector(sel); const dt = new DataTransfer(); dt.items.add(new File([Uint8Array.from(atob(f.b64), c => c.charCodeAt(0))], f.name, { type: f.type })); i.files = dt.files; i.dispatchEvent(new Event("change", { bubbles: true })); }, { sel, f });
+  /* the three ways in */
+  const advanced = async (p, f) => { await p.evaluate(() => { if (MODE !== "advanced") setMode("advanced"); }); await p.fill("#identityList [data-i=name]", "bip"); await W(p);
+    await p.evaluate(() => { const vid = addVariant("appearance", { kind: "face", label: "Visage" }); variants("appearance")[vid].age = 30; window.__vid = vid; go("elements"); curCat = "appearance"; renderPanel(); }); await W(p);
+    await p.evaluate(async ({ f }) => { const vid = window.__vid, v = variants("appearance")[vid]; await onFiles("appearance", vid, v, "image", [new File([Uint8Array.from(atob(f.b64), c => c.charCodeAt(0))], f.name, { type: f.type })]); for (const a of S.assets) if (v.images.includes(a.id)) a.age = 30; renderPanel(); }, { f }); await probeIdle(p); };
+  const simple = async (p, f) => { await p.evaluate(() => { if (MODE !== "easy") setMode("easy"); }); await p.fill("#e_name", "bip"); await W(p); await fileIn(p, "#e_file", f); await p.waitForTimeout(400);
+    await p.evaluate(() => { const a = document.getElementById("e_ageless"); if (a && !a.checked) a.click(); }); await probeIdle(p); };
+  const guided = async (p, f) => { await p.fill("#gq_name", "bip"); await p.press("#gq_name", "Enter"); await W(p);
+    await p.click('#welcome .gcur [data-gch="human"]'); await W(p); await p.click("#welcome .gcur [data-gok]"); await W(p); await p.click('#welcome .gcur [data-gch="fiction"]'); await W(p);
+    const sec = await p.evaluate(() => GSECTIONS.findIndex(s_ => s_.qs && s_.qs.some(q => q.kind === "images"))); await p.evaluate(i => { G.sec = i; G.reached.add(i); gRender(); }, sec); await W(p);
+    await fileIn(p, "#welcome [data-gimgfile]", f); await p.waitForTimeout(500); await probeIdle(p); };
+  const unread = async p => { await p.evaluate(() => runChecks()); await probeIdle(p); return p.evaluate(() => runChecks().filter(i => i.code === "img-unreadable").map(i => i.msg)); };
+  const gFile = async p => { await p.evaluate(() => { G.sec = GSECTIONS.length - 1; G.reached.add(G.sec); gRender(); }); await probeIdle(p);
+    return p.evaluate(() => [...document.querySelectorAll("#welcome .gchecks .glist.err li")].map(x => x.textContent)); };
+
+  if (part("P1")) {
+    { const p = await open("?nowelcome"); await advanced(p, TEXT); const e = await unread(p);
+      check(e.length === 1 && e[0] === LONG("texte.jpg"), "P1 advanced: the sentence keeps « conserver » (step 8 has the choice) " + JSON.stringify(e)); await close(p); }
+    { const p = await open("?nowelcome"); await simple(p, TEXT); const e = await unread(p);
+      check(e.length === 1 && e[0] === SHORT("texte.jpg"), "P1 simple: « remplacez-la ou retirez-la » " + JSON.stringify(e)); await close(p); }
+    { const p = await open("?guide"); await guided(p, TEXT); const e = await gFile(p);
+      check(e.some(x => x.includes(SHORT("texte.jpg"))) && !e.some(x => x.includes("conserver")), "P1 guided: « 8. Fichier » says « remplacez-la ou retirez-la » " + JSON.stringify(e)); await close(p); }
+    { const p = await open("?nowelcome"); await p.evaluate(() => { localStorage.setItem("cof-lang", "es"); }); await p.reload(); await p.waitForTimeout(300); await simple(p, TEXT);
+      const e = await unread(p);
+      check(e.length === 1 && /reemplázala o quítala\.$/.test(e[0]), "P1 simple, in Spanish (tú): " + JSON.stringify(e)); await close(p); }
+  }
+
+  await browser.close(); server.close();
+  console.log(ok ? "ALL OK" : "SOME FAILED"); process.exit(ok ? 0 : 1);
+})().catch(e => { console.error(e); process.exit(1); });
