@@ -53,12 +53,12 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
 (async () => {
   await new Promise(r => server.listen(0, "127.0.0.1", r)); const BASE = `http://127.0.0.1:${server.address().port}/viewer/`;
   const browser = await chromium.launch();
-  const page0 = async lang => {
+  const page0 = async (lang, sub = "") => {
     const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
     await ctx.route("**/*", r => /^http:\/\/127\.0\.0\.1:/.test(r.request().url()) ? r.continue() : r.abort());
     const page = await ctx.newPage(); page.errors = []; page.dialogs = []; page.on("pageerror", e => page.errors.push(e.message)); page.on("dialog", d => { page.dialogs.push(d.message()); d.dismiss().catch(() => {}); });
     await page.addInitScript(l => { try { localStorage.setItem("cofv-lang", l) } catch (e) {} }, lang);
-    await page.goto(BASE); await page.waitForTimeout(300); return page;
+    await page.goto(BASE + sub); await page.waitForTimeout(300); return page;
   };
   const open = async (page, n) => { page.dialogs.length = 0;
     await page.evaluate(async b64 => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); await openBuffer(u.buffer, "x.cof"); }, B(n));
@@ -86,6 +86,8 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   check(!fr.errors.length, "fr: no page error (" + fr.errors.join(" | ") + ")");
   await fr.context().close();
 
+  { const p = await page0("fr", "character-ai/"); r = await open(p, "paths");               // the Character.AI version, made from the explorer
+    check(r.shown && r.text.includes("3 chemins dangereux") && !p.errors.length, `the Character.AI version says it too (${r.text}; ${p.errors.join(" | ")})`); await p.context().close(); }
   const heads = { en: "⚠ This file is not conformant:", de: "⚠ Diese Datei ist nicht konform:", es: "⚠ Este archivo no es conforme:", zh: "⚠ 此文件不合规：", ja: "⚠ このファイルは規格に適合していません：" };
   const one = { en: "3 unsafe paths", de: "3 unsichere Pfade", es: "3 rutas peligrosas", zh: "3 个不安全路径", ja: "危険なパス 3 件" };
   for (const [lang, h] of Object.entries(heads)) {

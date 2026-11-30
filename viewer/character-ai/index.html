@@ -613,7 +613,7 @@ async function confCheck(){const Zc=Z,m=M;if(!Zc||!m)return;const c={dup:(Zc.dup
 async function openBuffer(buf,name){
   const err=document.getElementById("loadErr");err.hidden=true;
   try{
-    const Z0=Z;Z=await zipRead(buf);await openZ(Z0,{tab:"memories",memView:"graph"});if(!(M&&M.elements&&M.elements.memories)){tab="look";await render()}window.scrollTo(0,0)confCheck();   /* F1: duplicates now in the conformity line (a count, no window) */
+    const Z0=Z;Z=await zipRead(buf);await openZ(Z0,{tab:"memories",memView:"graph"});if(!(M&&M.elements&&M.elements.memories)){tab="look";await render()}window.scrollTo(0,0);confCheck();   /* F1: duplicates now in the conformity line (a count, no window) */
     curFile={buf,name:String(name||"character.cof").replace(/[\\/]/g,"_").slice(0,120)};playerBtn();
   }catch(e){err.textContent=e&&e.code==="manifest"?tr("badManifest")+" ("+e.detail+")":tr("badFile")+e.message;err.hidden=false;if(document.getElementById("drop").hidden)alert(err.textContent)}
 }
