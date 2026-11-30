@@ -1846,6 +1846,37 @@ def _shape_stop(name: str, paths) -> str | None:
     return None
 
 
+def _hard_rule_lines(paths, export_preset: str | None = None) -> list[str]:
+    """The hard-rule errors `cof validate` reports for these inputs (minors, real persons' consent — or « could not be
+    checked ») and, for `export`, what forbids an export in any format (`convert.export_hard_rules`, as far as the mistyped
+    manifest lets it read): printed beside H7's structural stop of `merge` and `export`, which refuse anyway (review of
+    30 Nov.: the review of 18 Nov. wants a schema error never to hide the hard rules). Read-only."""
+    from .convert import export_hard_rules, hard_rule_errors
+    out: list[str] = []
+    for p in paths:
+        p = Path(p)
+        try:
+            if p.is_dir():
+                rep = Report()
+                validate_dir(p, rep, recompute=False)
+                m = json.loads((p / "manifest.json").read_text("utf-8"))
+            elif p.is_file():
+                rep = validate_cof(p)
+                m = read_manifest(p)
+            else:
+                continue
+        except Exception:                                          # the stop sentence is said anyway
+            continue
+        found = hard_rule_errors(rep.errors)
+        if export_preset is not None:
+            try:
+                found += export_hard_rules(m, export_preset or None, images=False)
+            except Exception:                                      # too malformed to read: validate's own line says so
+                pass
+        out += [e for e in found if e not in out]
+    return out
+
+
 def main(argv=None) -> int:
     for stream in (sys.stdout, sys.stderr):      # Windows consoles default to cp1252: never crash on « — ✔ é »
         try:
@@ -1857,6 +1888,9 @@ def main(argv=None) -> int:
     readers = _model_readers()
     try:
         if a.fn in readers and (why := _shape_stop(readers[a.fn][0], readers[a.fn][1](a))):
+            if a.fn in (cmd_merge, cmd_export):                    # review of 30 Nov.: a mistyped structure never hides the hard rules
+                for line in _hard_rule_lines(readers[a.fn][1](a), export_preset=(a.preset or "") if a.fn is cmd_export else None):
+                    print(f"ERROR  {line}", file=sys.stderr)
             print(f"ERROR  {why}", file=sys.stderr)
             return 1
         return a.fn(a)
