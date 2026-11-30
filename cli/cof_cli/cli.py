@@ -1082,6 +1082,8 @@ def cmd_merge(a):
         (work / "manifest.json").write_text(json.dumps(json.loads((work / "manifest.json").read_text("utf-8")) | {}, ensure_ascii=False, indent=2) + "\n", "utf-8")
         _place(work, out)
     print(f"merged into: {a.out}")
+    if out.suffix.lower() == ".cof":                              # H11: `-o` always names a folder (README) — said where it surprises
+        notes.append(f"{out.name} is a folder, not an archive (`-o` always names a folder): `cof pack {out.name} -o <file>.cof` makes the .cof")
     if a.json:
         rep.info["merge_notes"] = notes
     else:
