@@ -117,7 +117,7 @@ def _remap_variant_json(dst: Path, v: dict, aid_map: dict, path_map: dict) -> No
         return
 
     # only the fields that hold references (voice-profile.schema: samples[].id/path/transcript, fingerprint.path,
-    # engines[].files; weights.schema: file) — never free text that happens to equal an id (« neutral », a bone « head »)
+    # engines[].files, consent_asset; weights.schema: file) — never free text that happens to equal an id (« neutral », a bone « head »)
     def ref(k, x, sib):
         if not isinstance(x, str):
             return x
@@ -125,6 +125,8 @@ def _remap_variant_json(dst: Path, v: dict, aid_map: dict, path_map: dict) -> No
             return paths.get(x, ids.get(x, x) if k == "file" else x)
         if k == "id" and "path" in sib:
             return ids.get(x, x)
+        if k == "consent_asset":                       # voice-profile.schema: an asset id (review of 30 Nov., F1) — the speaker's
+            return ids.get(x, x)                       # consent record follows its own source, never another character's
         return x
 
     def walk(o):
