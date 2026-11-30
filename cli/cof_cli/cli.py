@@ -131,6 +131,20 @@ def cmd_pack(a):
     return 0
 
 
+def _print_lorebook_left_out(d: Path, manifest: dict, pid: str) -> None:
+    """H27 (1.2.4): the exports for agents (soul, agent, hermes) do not carry the preset's lorebook — said, with the count."""
+    try:
+        from .convert import _lorebook, preset_card
+        from .model import first, resolved
+        card, _ = preset_card(d, manifest, pid, False, False, False)
+        book = _lorebook(d, first(resolved(manifest, pid), "personality") or {}, card.get("data") or {})
+    except Exception:                                             # a note, never a reason to fail an export
+        return
+    n = len((book or {}).get("entries") or [])
+    if n:
+        print(f"NOTE   the preset's lorebook ({n} entr{'y' if n == 1 else 'ies'}) is not carried by this format — `--format charx` carries it")
+
+
 def _print_skipped(skipped: list[str]) -> None:
     """H28 (1.2.4): what `cof pack` left out of the .cof, in one line with the counts (nothing is done without a word)."""
     if skipped:
@@ -871,11 +885,13 @@ def cmd_export(a):
             out.mkdir(parents=True, exist_ok=True)
             (out / "SOUL.md").write_text(soul, "utf-8")
             (out / "IDENTITY.md").write_text(identity, "utf-8")
+            _print_lorebook_left_out(d, manifest, pid)
         elif fmt == "agent":
             from .convert import export_agent
             out = out or Path(f"{_fname(manifest)}-agent")
             done = export_agent(d, out, pid, keep_personal=kp, keep_dangerous=kd, keep_secrets=ks, likeness=likeness, keep_intimate=ki)
             _print_agent_withheld(done)
+            _print_lorebook_left_out(d, manifest, pid)
             print(f"skills: {', '.join(done['skills']) or '—'} · memory files: {len(done['memories'])} · memories (nodes): {done.get('memory_nodes', 0)} · psyche (nodes): {done.get('psyche_nodes', 0)} · documents: {len(done['documents'])}")
             if done.get("personal_dropped") or done.get("psyche_personal_dropped"):
                 print(f"personal memories not exported: {done.get('personal_dropped', 0)}, personal psyche nodes: {done.get('psyche_personal_dropped', 0)} (--keep-personal exports them)")
@@ -889,6 +905,7 @@ def cmd_export(a):
             out = out or Path(f"{_fname(manifest)}-hermes")
             done = export_hermes(d, out, pid, keep_personal=kp, keep_dangerous=kd, keep_secrets=ks, likeness=likeness, keep_intimate=ki)
             _print_agent_withheld(done)
+            _print_lorebook_left_out(d, manifest, pid)
             print(f"Hermes profile: SOUL.md · memories/MEMORY.md {done['hermes_memory_entries']} entries, {done['hermes_memory_chars']} chars"
                   + (f" ({done['hermes_memory_dropped']} memories left in the .cof: the host caps MEMORY.md)" if done['hermes_memory_dropped'] else "")
                   + f" · skills: {', '.join(done['skills']) or '—'} · psyche (nodes): {done.get('psyche_nodes', 0)}")
