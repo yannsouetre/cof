@@ -52,7 +52,7 @@ import os
 import pytest
 from cof_cli.container import ContainerError, EXPAND_BASE, EXPAND_PER_BYTE, TOTAL_FLOOR, unpack
 
-GALLERY = Path("/mnt/user-data/outputs/galerie-textes-v5")
+GALLERY = Path(os.environ["COF_GALLERY_DIR"]) if os.environ.get("COF_GALLERY_DIR") else None   # P14: the gallery's .cof files, when given
 
 
 def _bomb(tmp: Path, capsys, n: int, pad: int = 0) -> Path:
@@ -139,7 +139,7 @@ def test_legitimate_files_still_pass(tmp_path, capsys):
             assert main(["pack", str(c), "-o", str(o)]) == 0, d
             files.append(o)
     files += sorted((ROOT / "viewer" / "samples").glob("*.cof"))
-    if GALLERY.is_dir():
+    if GALLERY and GALLERY.is_dir():
         g = sorted(GALLERY.glob("*.cof"))
         assert len(g) == 25
         files += g

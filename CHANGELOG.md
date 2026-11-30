@@ -20,6 +20,7 @@
 - **Relevés 1 and 2 (30 Nov.)** — a pack that fails on a system error (full disk, unreadable file) no longer redates the folder's manifest, and no longer truncates the previous `.cof`: the archive is written beside it under a temporary name and moved into place at the end (`nothing packed` is said, exit 1). Test: `test_r5_pack_failure_keeps_previous.py`.
 - **Relevé 3 (30 Nov.)** — `cof merge --json` writes one JSON document on stdout (the folder is in `info.merged_into`; « merged into: … » is printed without `--json` only). Test: `test_r5_merge_json_parseable.py`.
 - **Relevé 4 (30 Nov.)** — `cof merge` keeps one copy of two assets only when their bytes are the same: the SHA-256 is computed from the file (the declared one is used only for an asset without a file); a stale or false declared digest no longer replaces another character's image. Test: `test_r5_merge_checks_the_bytes.py`.
+- **P14** — no test of the command line names a folder of one machine any more: the released 1.2.2 CLI comes only from `COF_REL_CLI` and the gallery's files from `COF_GALLERY_DIR` (both optional, said in `cli/README.md`; the checks that need them are skipped otherwise). Three builder tests (`tests/builder/create4_test.js`, `r32_merge_test.js`, `r32f_merge_test.js`) still default to the old folder: outside the command line, left to Development. Test: `test_p14_no_machine_paths.py`.
 
 ## 1.2.3.2 — 2026-12-06 (an update of 1.2.3: an AI check that never blocks, characters that are not human-shaped, memories you name)
 

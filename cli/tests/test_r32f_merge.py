@@ -21,7 +21,7 @@ from cof_cli.validate import Report, validate_dir
 ROOT = Path(__file__).resolve().parents[2]
 HARD = ROOT / "tests" / "fixtures" / "hardrules"
 SAMPLES = ROOT / "viewer" / "samples"
-CLI_122 = Path(os.environ.get("COF_REL_CLI") or "/home/claude/cof-work/cof-psyche/cli")   # COF_REL_CLI: where the released 1.2.2 CLI is
+CLI_122 = Path(os.environ["COF_REL_CLI"]) if os.environ.get("COF_REL_CLI") else None   # COF_REL_CLI: where the released 1.2.2 CLI is (P14: no machine path by default)
 
 
 def _manifest(d: Path) -> dict:
@@ -73,7 +73,7 @@ def _validates(out: Path, tmp: Path) -> None:
     rep = Report()
     validate_dir(out, rep, recompute=True)
     assert rep.ok, rep.errors
-    if not (CLI_122 / "cof_cli").is_dir():
+    if not (CLI_122 and (CLI_122 / "cof_cli").is_dir()):
         return
     env = dict(os.environ, PYTHONPATH=str(CLI_122))
     r = subprocess.run([sys.executable, "-m", "cof_cli.cli", "validate", str(out.resolve())], capture_output=True, text=True, env=env, cwd=tmp)
