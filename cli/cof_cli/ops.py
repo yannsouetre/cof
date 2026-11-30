@@ -636,6 +636,24 @@ def _relocate_files(dst: Path, out: dict) -> None:
         _remap_variant_json(dst, out["elements"][cat]["variants"][vid], {}, pm)
 
 
+def slice_id(parent_id, key: str) -> str:
+    """H25: the id of an extracted slice, derived from what defines it — the source file's id and `key` (the selection and the
+    options that change the content) — so that the same extraction gives the same id, and another one another id. A ULID:
+    the source's time part when its id is one (so the slice sorts with its parent), then 16 characters from a SHA-256."""
+    import hashlib
+    alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+    pid = str(parent_id or "")
+    digest = int.from_bytes(hashlib.sha256(f"cof-slice\0{pid}\0{key}".encode("utf-8")).digest(), "big")
+    head = pid[:10] if re.fullmatch(r"[0-9A-HJKMNP-TV-Z]{26}", pid) else ""
+    if not head:
+        t = digest >> 200
+        head = "".join(alphabet[(t >> (5 * i)) & 31] for i in range(9, -1, -1))
+        head = "0" + head[1:]                            # a ULID's first character is at most 7
+    tail = "".join(alphabet[(digest >> (5 * i)) & 31] for i in range(15, -1, -1))
+    out = head + tail
+    return out if out != pid else out[:-1] + alphabet[(alphabet.index(out[-1]) + 1) % 32]
+
+
 def extract_preset(src: Path, dst: Path, pid: str) -> dict:
     """Keep only what preset `pid` references (variants, their parents, assets, identity)."""
     return extract_presets(src, dst, [pid])
