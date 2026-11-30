@@ -1787,6 +1787,47 @@ def _placeholder_png(image_path: Path | None) -> bytes:
     return png_build([(b"IHDR", ihdr), (b"IDAT", zlib.compress(raw)), (b"IEND", b"")])
 
 
+def _model_readers():
+    """H7 (F11): the commands that read the character model (presets, elements, assets…) — name and the paths they read."""
+    return {cmd_export: ("export", lambda a: [a.src]), cmd_extract: ("extract", lambda a: [a.src]), cmd_merge: ("merge", lambda a: a.sources),
+            cmd_select: ("select", lambda a: [a.src] if a.src else []), cmd_tokens: ("tokens", lambda a: [a.path]),
+            cmd_psyche_text: ("psyche text", lambda a: [a.src]), cmd_info: ("info", lambda a: [a.cof])}
+
+
+def _shape_stop(name: str, paths) -> str | None:
+    """H7 (F11): a manifest whose fields have the wrong JSON type (a list where an object is expected, a string for the
+    presets…) is refused before the model is read — one sentence instead of a traceback. Only type errors stop here: other
+    schema errors stay what they were for each command (a warning for export, a refusal at `pack`)."""
+    from .validate import _schema_msg, manifest_validator
+    for p in paths:
+        p = Path(p)
+        if p.is_dir():
+            f = p / "manifest.json"
+            if not f.is_file():
+                continue
+            try:
+                m = json.loads(f.read_text("utf-8"))
+            except (OSError, ValueError):
+                continue                                          # said by the command itself, as before
+        elif p.is_file():
+            try:
+                m = read_manifest(p)
+            except (ContainerError, ValueError, OSError, zipfile.BadZipFile):
+                continue                                          # the archive's own refusal comes from the command
+        else:
+            continue
+        where = f" ({p.name})" if len(paths) > 1 else ""
+        if not isinstance(m, dict):
+            return f"{name}: the file is not conformant{where} — manifest.json is not a JSON object; `cof validate` says why. Nothing written."
+        bad = sorted((e for e in manifest_validator().iter_errors(m) if e.validator == "type"), key=lambda e: list(e.path))
+        if bad:
+            loc = "/".join(str(x) for x in bad[0].path) or "(root)"
+            more = f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""
+            return (f"{name}: the file is not conformant{where} — manifest.json [{loc}]: {_schema_msg(bad[0])}{more}; "
+                    "`cof validate` says why. Nothing written.")
+    return None
+
+
 def main(argv=None) -> int:
     for stream in (sys.stdout, sys.stderr):      # Windows consoles default to cp1252: never crash on « — ✔ é »
         try:
@@ -1795,7 +1836,11 @@ def main(argv=None) -> int:
             pass
     ap = build_parser()
     a = ap.parse_args(argv)
+    readers = _model_readers()
     try:
+        if a.fn in readers and (why := _shape_stop(readers[a.fn][0], readers[a.fn][1](a))):
+            print(f"ERROR  {why}", file=sys.stderr)
+            return 1
         return a.fn(a)
     except (ContainerError, ValueError) as e:                    # ValueError covers JSONDecodeError
         print(f"ERROR  {e}", file=sys.stderr)
@@ -1806,10 +1851,10 @@ def main(argv=None) -> int:
     except OSError as e:
         print(f"ERROR  {e.strerror or e}: {e.filename or ''}".rstrip(": "), file=sys.stderr)
         return 1
-    except (TypeError, AttributeError, KeyError) as e:           # two regressions vs 1.2.2 (review 18 Nov., F11): a mistyped field read by the model
-        if a.fn not in (cmd_export, cmd_psyche_text):
+    except (TypeError, AttributeError, KeyError) as e:           # F11 / H7: a mistyped field read by the model (a sub-file: the manifest is checked first)
+        if a.fn not in readers:
             raise
-        print(f"ERROR  {'export' if a.fn is cmd_export else 'psyche text'}: the file is not conformant (a field of an unexpected type: {type(e).__name__}) — `cof validate` says why", file=sys.stderr)
+        print(f"ERROR  {readers[a.fn][0]}: the file is not conformant (a field of an unexpected type: {type(e).__name__}) — `cof validate` says why", file=sys.stderr)
         return 1
 
 
