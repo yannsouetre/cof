@@ -74,6 +74,14 @@ def cmd_pack(a):
             except OSError:
                 pass
     try:
+        return _pack_steps(a, src, mpath, before, _restore)
+    except BaseException:                                          # relevé of 30 Nov.: a system error (disk full, unreadable file…)
+        _restore()                                                 # redated the folder's manifest though nothing was packed
+        raise
+
+
+def _pack_steps(a, src: Path, mpath: Path, before, _restore):
+    try:
         m0 = json.loads(mpath.read_text("utf-8"))
         refresh_asset_index(src, m0, strict=False)
         mpath.write_text(json.dumps(m0, ensure_ascii=False, indent=2) + "\n", "utf-8")
@@ -134,6 +142,10 @@ def cmd_pack(a):
         pack(src, out, skipped=skipped)
     except ContainerError as e:
         print(f"ERROR  {e}", file=sys.stderr)
+        _restore()
+        return 1
+    except OSError as e:                                          # the previous archive is whole (written aside, then moved)
+        print(f"ERROR  {e.strerror or e}: {e.filename or ''}".rstrip(": ") + " — nothing packed", file=sys.stderr)
         _restore()
         return 1
     _print_skipped(skipped)

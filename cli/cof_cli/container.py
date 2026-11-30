@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shutil
+import tempfile
 import lzma
 import zipfile
 import zlib
@@ -211,6 +212,17 @@ def pack(src: str | os.PathLike, dest: str | os.PathLike, *, refresh: bool = Tru
         mpath.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", "utf-8")
 
     out_inside = output_inside(src, dest)
+    # written beside `dest` under a temporary name, then moved into place: a write that fails (disk full, a file that cannot
+    # be read) leaves the previous archive whole (relevé of 30 Nov.: it was truncated)
+    with tempfile.TemporaryDirectory(dir=dest.parent if str(dest.parent) else ".", prefix=".cof-pack-") as td:
+        part = Path(td) / dest.name
+        tmp_inside = output_inside(src, Path(td))                  # never pack the temporary folder either (H4)
+        _write_archive(src, mpath, manifest, part, out_inside, tmp_inside, skipped)
+        os.replace(part, dest)
+    return dest
+
+
+def _write_archive(src: Path, mpath: Path, manifest: dict, dest: Path, out_inside, tmp_inside, skipped) -> None:
     with zipfile.ZipFile(dest, "w", allowZip64=True) as z:
         # 1) sentinel, stored, first
         zi = zipfile.ZipInfo("mimetype", date_time=(1980, 1, 1, 0, 0, 0))
@@ -230,10 +242,11 @@ def pack(src: str | os.PathLike, dest: str | os.PathLike, *, refresh: bool = Tru
                 continue
             if out_inside is not None and rel == out_inside:
                 continue
+            if tmp_inside is not None and (rel == tmp_inside or rel.startswith(tmp_inside + "/")):
+                continue
             check_path(rel)
             ct = zipfile.ZIP_STORED if p.suffix.lower() in STORED_EXT else zipfile.ZIP_DEFLATED
             _put(z, p, rel, ct, when)
-    return dest
 
 
 def previous_manifest(previous: str | os.PathLike) -> dict | None:
