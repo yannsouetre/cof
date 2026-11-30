@@ -68,7 +68,8 @@ label.l{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
 .cb.cb-measure>.cb-l,.cb.cb-measure>.cb-r{width:max-content;justify-self:start;flex-wrap:nowrap}.cb.cb-measure>.cb-l>*,.cb.cb-measure>.cb-r>*{flex-shrink:0}
 [data-cb-min]{min-width:min(100%,var(--cbmin,0px))}
 .bar-top.cb-wrap>.cb-l{display:contents}.bar-top.cb-wrap .isel{flex:0 1 auto}   /* the player's last resort: its items wrap one by one (the selector first) */
-.cb-m-cap .ibtn .nm,.cb-m-cap .tagl{max-width:120px}.cb-m-zero .ibtn .nm,.cb-m-zero .tagl{max-width:60px}   /* the player's elastic text: the name and preset in the pill (the tagline on the empty page) — 120 px kept before the title gives way, 60 px before the row wraps */
+.cb-m-cap .ibtn .nm>b,.cb-m-cap .ibtn .ps-n,.cb-m-cap .tagl{max-width:120px}.cb-m-zero .ibtn .nm>b,.cb-m-zero .ibtn .ps-n,.cb-m-zero .tagl{max-width:60px}   /* the player's elastic text: the name and preset in the pill (the tagline on the empty page) — 120 px kept before the title gives way, 60 px before the row wraps; r40-barre4: the age word comes on top, never counted in the elastic part */
+.ibtn .nm>small#pillSub{display:flex;min-width:0}.ibtn .ps-n{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ibtn .ps-age{flex:none;white-space:pre}   /* r40-barre4 (third look, S1): the preset's name shrinks with « … », the age word keeps its place */
 /* lot 3 (owner's review of 29 Nov.): the item selector in the player's colours (tools/shared/cofitemsel.js); its list in the page's theme */
 .bar-top .isel{flex:0 1 auto;--is-accent:var(--teal);--is-pill:#0d1312;--is-ink:#f0ede6;--is-muted:#a9b8b3}
 .isel .ilist{--is-accent:var(--accent);--is-panel:var(--panel);--is-ink2:var(--ink);--is-line:var(--line);--is-muted2:var(--muted);--is-bg:var(--bg)}
@@ -249,6 +250,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
 .mhelp{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:4px}.mhelp .bad{color:var(--err)}.linkbtn{background:none;border:0;padding:0;color:var(--teal,#4cc3b5);text-decoration:underline;cursor:pointer;font:inherit;font-size:12px}
 .btn.btntest{background:#1e8e3e;border-color:#1e8e3e;color:#fff}.btn.btntest:hover{background:#23a047}
 .mstate.failed{border-color:#d9443a;color:#ff8a80}.mstate.ok{border-color:#2fa84f}
+.mstate .ms-ic{font-weight:600}@media (max-width:1099px){.mstate .ms-lbl{display:none}}   /* r40-barre4 (third look, S3): a refused or never-tested model — « ✗ » / « ⚠ » and a short word, the mark alone under 1100 px (the sentence in its tooltip) */
 .demobox{margin-top:14px;padding:10px 12px;border:1px dashed color-mix(in srgb,var(--warn) 60%,var(--line));border-radius:10px}.demobox .hint{margin:6px 0 0}
 .m.err .acts2,.m.note .acts2{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;justify-content:center}.m.err .acts2{justify-content:flex-start}
 .spkbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.spkl{font-size:13px;font-weight:600}.spks{color:var(--muted)}
@@ -5654,7 +5656,11 @@ function gateMinorLabel(p) { const a = SI.presetAge(M(), p); return a !== null &
 async function renderHeader() {
   const m = M(), iv = identityView(P.pid), name = iv.name || m.name || "?";
   $("#charName").textContent = P.group ? P.group.members.map(speakerName).join(", ") : name;
-  $("#pillSub").textContent = P.group ? t("grpScene") : presetName(P.pid) + pillAgeWord();   // lot 3 (29 Nov.): the preset under the name (mock-up), « Scène de groupe »
+  /* lot 3 (29 Nov.): the preset under the name (mock-up), « Scène de groupe ». r40-barre4 (third look, S1): two pieces — the preset's name,
+     which shrinks with « … », and the age word (« — mineur », « — sans âge »), an element of its own that never shrinks (template.html) */
+  { const ps = $("#pillSub"), age = P.group ? "" : pillAgeWord(); ps.textContent = "";
+    const n = document.createElement("span"); n.className = "ps-n"; n.textContent = P.group ? t("grpScene") : presetName(P.pid); ps.appendChild(n);
+    if (age) { const a = document.createElement("span"); a.className = "ps-age"; a.textContent = age; ps.appendChild(a); } }
   const age = P.gate.age !== null ? Math.floor(P.gate.age) : null;
   const ageless = age === 18 && SI.presetAgeless(m, P.pid);       // « adult, no specific age » (1.2.3): never « 18 »
   /* audit n° 5: a non-original character with no work named says so, in the tools' one term; A4 (lot 15): the licence named in the header line
@@ -5741,8 +5747,15 @@ function renderModelState() {                       // always visible next to �
   const failed = !demo && AI_LAST[s.provider] === false && !COFAI.settings.tested();
   const tested = !demo && COFAI.settings.tested();     // settings inherited from the builder or the explorer, not tested here: no mark
   b.classList.toggle("failed", failed); b.classList.toggle("ok", tested);
-  b.textContent = demo ? t("stDemo") : `${failed ? "✗ " : tested ? "✓ " : ""}${short} · ${s.model || p.defaultModel || ""}${failed ? " · " + t("testRefused") : untested ? " · " + t("testNever") : ""}`;
-  b.title = demo ? t("stDemoTip") : t("stTip") + "\n" + b.textContent;   // lot 1: the line is capped on a computer — its full text here
+  const full = demo ? t("stDemo") : `${failed ? "✗ " : tested ? "✓ " : ""}${short} · ${s.model || p.defaultModel || ""}${failed ? " · " + t("testRefused") : untested ? " · " + t("testNever") : ""}`;
+  /* r40-barre4 (third look, S3): a refused or never-tested model shows its warning first, in short — « ✗ Connexion refusée », « ⚠ non testé »
+     (a model's name could push it out of the capped line) —; the whole sentence, provider and model, in the tooltip and the accessible name.
+     Under 1100 px the mark alone (template.html: .ms-lbl) */
+  if (failed || untested) { b.textContent = ""; const ic = document.createElement("span"); ic.className = "ms-ic"; ic.setAttribute("aria-hidden", "true"); ic.textContent = failed ? "✗" : "⚠";
+    const lb = document.createElement("span"); lb.className = "ms-lbl"; lb.textContent = " " + t(failed ? "testRefused" : "testNever"); b.append(ic, lb);
+    b.setAttribute("aria-label", full.replace(/^✗ /, "") + " — " + t("stTip")); }
+  else { b.textContent = full; b.removeAttribute("aria-label"); }
+  b.title = demo ? t("stDemoTip") : t("stTip") + "\n" + full;   // lot 1: the line is capped on a computer — its full text here
   b.hidden = !demo && !failed && !untested;   // M4 (r40-barre3): a refused or never-tested model keeps its warning in the bar; lot 3 (owner's review of 29 Nov., mock-up): the « Démonstration » pill without a model; none once one is chosen (« Ouvrir un .cof » stays put)
 }
 function renderInputHint() {

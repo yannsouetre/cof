@@ -1680,7 +1680,11 @@ function gateMinorLabel(p) { const a = SI.presetAge(M(), p); return a !== null &
 async function renderHeader() {
   const m = M(), iv = identityView(P.pid), name = iv.name || m.name || "?";
   $("#charName").textContent = P.group ? P.group.members.map(speakerName).join(", ") : name;
-  $("#pillSub").textContent = P.group ? t("grpScene") : presetName(P.pid) + pillAgeWord();   // lot 3 (29 Nov.): the preset under the name (mock-up), « Scène de groupe »
+  /* lot 3 (29 Nov.): the preset under the name (mock-up), « Scène de groupe ». r40-barre4 (third look, S1): two pieces — the preset's name,
+     which shrinks with « … », and the age word (« — mineur », « — sans âge »), an element of its own that never shrinks (template.html) */
+  { const ps = $("#pillSub"), age = P.group ? "" : pillAgeWord(); ps.textContent = "";
+    const n = document.createElement("span"); n.className = "ps-n"; n.textContent = P.group ? t("grpScene") : presetName(P.pid); ps.appendChild(n);
+    if (age) { const a = document.createElement("span"); a.className = "ps-age"; a.textContent = age; ps.appendChild(a); } }
   const age = P.gate.age !== null ? Math.floor(P.gate.age) : null;
   const ageless = age === 18 && SI.presetAgeless(m, P.pid);       // « adult, no specific age » (1.2.3): never « 18 »
   /* audit n° 5: a non-original character with no work named says so, in the tools' one term; A4 (lot 15): the licence named in the header line
@@ -1767,8 +1771,15 @@ function renderModelState() {                       // always visible next to �
   const failed = !demo && AI_LAST[s.provider] === false && !COFAI.settings.tested();
   const tested = !demo && COFAI.settings.tested();     // settings inherited from the builder or the explorer, not tested here: no mark
   b.classList.toggle("failed", failed); b.classList.toggle("ok", tested);
-  b.textContent = demo ? t("stDemo") : `${failed ? "✗ " : tested ? "✓ " : ""}${short} · ${s.model || p.defaultModel || ""}${failed ? " · " + t("testRefused") : untested ? " · " + t("testNever") : ""}`;
-  b.title = demo ? t("stDemoTip") : t("stTip") + "\n" + b.textContent;   // lot 1: the line is capped on a computer — its full text here
+  const full = demo ? t("stDemo") : `${failed ? "✗ " : tested ? "✓ " : ""}${short} · ${s.model || p.defaultModel || ""}${failed ? " · " + t("testRefused") : untested ? " · " + t("testNever") : ""}`;
+  /* r40-barre4 (third look, S3): a refused or never-tested model shows its warning first, in short — « ✗ Connexion refusée », « ⚠ non testé »
+     (a model's name could push it out of the capped line) —; the whole sentence, provider and model, in the tooltip and the accessible name.
+     Under 1100 px the mark alone (template.html: .ms-lbl) */
+  if (failed || untested) { b.textContent = ""; const ic = document.createElement("span"); ic.className = "ms-ic"; ic.setAttribute("aria-hidden", "true"); ic.textContent = failed ? "✗" : "⚠";
+    const lb = document.createElement("span"); lb.className = "ms-lbl"; lb.textContent = " " + t(failed ? "testRefused" : "testNever"); b.append(ic, lb);
+    b.setAttribute("aria-label", full.replace(/^✗ /, "") + " — " + t("stTip")); }
+  else { b.textContent = full; b.removeAttribute("aria-label"); }
+  b.title = demo ? t("stDemoTip") : t("stTip") + "\n" + full;   // lot 1: the line is capped on a computer — its full text here
   b.hidden = !demo && !failed && !untested;   // M4 (r40-barre3): a refused or never-tested model keeps its warning in the bar; lot 3 (owner's review of 29 Nov., mock-up): the « Démonstration » pill without a model; none once one is chosen (« Ouvrir un .cof » stays put)
 }
 function renderInputHint() {
