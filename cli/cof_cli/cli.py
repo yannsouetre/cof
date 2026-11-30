@@ -1809,9 +1809,10 @@ def _model_readers():
 
 
 def _shape_stop(name: str, paths) -> str | None:
-    """H7 (F11): a manifest whose fields have the wrong JSON type (a list where an object is expected, a string for the
-    presets…) is refused before the model is read — one sentence instead of a traceback. Only type errors stop here: other
-    schema errors stay what they were for each command (a warning for export, a refusal at `pack`)."""
+    """H7 (F11): a manifest whose structure has the wrong JSON type (a list or a string where an object is expected — the
+    presets, a preset, its slots, the elements, the variants, the identities, the rights, the tags —, or no list of assets) is
+    refused before the model is read: one sentence instead of a traceback. Other schema errors, a mistyped leaf included,
+    stay what they were for each command (a warning for export; merge still reports the hard rules — review of 18 Nov.)."""
     from .validate import _schema_msg, manifest_validator
     for p in paths:
         p = Path(p)
@@ -1833,7 +1834,10 @@ def _shape_stop(name: str, paths) -> str | None:
         where = f" ({p.name})" if len(paths) > 1 else ""
         if not isinstance(m, dict):
             return f"{name}: the file is not conformant{where} — manifest.json is not a JSON object; `cof validate` says why. Nothing written."
-        bad = sorted((e for e in manifest_validator().iter_errors(m) if e.validator == "type"), key=lambda e: list(e.path))
+        def _structural(e):                                       # an object (or the assets list) read as a container by the model;
+            want = e.validator_value if isinstance(e.validator_value, list) else [e.validator_value]   # a mistyped leaf (`summary: 5`)
+            return "object" in want or list(e.path) == ["assets"]  # is left to the command: merge still checks the hard rules then
+        bad = sorted((e for e in manifest_validator().iter_errors(m) if e.validator == "type" and _structural(e)), key=lambda e: list(e.path))
         if bad:
             loc = "/".join(str(x) for x in bad[0].path) or "(root)"
             more = f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""
