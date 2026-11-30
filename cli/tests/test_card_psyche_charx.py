@@ -99,13 +99,13 @@ def test_card_warns_what_it_leaves_out_and_what_it_carries_on_request(tmp_path):
     when the user forces inclusion; --keep-secrets is honoured, secrets rendered marked, with one line saying so."""
     d = clara(tmp_path)
     out = tmp_path / "c.json"
-    r = cof("export", d, "--preset", "en-agent", "--format", "card", "-o", out)
+    r = cof("export", d, "--preset", "en-agent", "--format", "card", "--overwrite", "-o", out)
     assert r.returncode == 0, r.stdout + r.stderr
     left = [l for l in r.stdout.splitlines() if l.startswith("WARN   left out:")]
     assert len(left) == 1 and "personal 1 psyche node (--keep-personal)" in left[0] and "dangerous 1 psyche node (--keep-dangerous)" in left[0] \
         and "secret 1 psyche node (--keep-secrets)" in left[0], r.stdout
     assert "included on request" not in r.stdout
-    r = cof("export", d, "--preset", "en-agent", "--format", "card", "--keep-secrets", "--keep-personal", "-o", out)
+    r = cof("export", d, "--preset", "en-agent", "--format", "card", "--keep-secrets", "--keep-personal", "--overwrite", "-o", out)
     assert r.returncode == 0, r.stdout + r.stderr
     forced = [l for l in r.stdout.splitlines() if l.startswith("WARN   included on request:")]
     assert len(forced) == 1 and "personal 1 psyche node" in forced[0] and "secret 1 psyche node (marked: the character never reveals them)" in forced[0], r.stdout
@@ -252,22 +252,22 @@ def test_real_person_and_licensed_character(tmp_path):
     d = tmp_path / "c"; shutil.copytree(CLARA, d)
     m = load(d); m["fictional"] = False; m["identities"]["id1"]["fictional"] = False; save(d, m)
     out = tmp_path / "c.json"
-    r = cof("export", d, "--format", "card", "-o", out)
+    r = cof("export", d, "--format", "card", "--overwrite", "-o", out)
     assert r.returncode == 1 and "hard rule 2" in r.stderr and "conversational-persona" in r.stderr and not out.exists(), r.stdout + r.stderr
     m["identities"]["id1"]["consent"] = {"subject_is_real_person": True, "scope": ["conversational-persona"], "granted": "2026-01-01"}
     m["rights"]["consent"] = m["identities"]["id1"]["consent"]; save(d, m)
-    assert cof("export", d, "--format", "card", "-o", out).returncode == 0
+    assert cof("export", d, "--format", "card", "--overwrite", "-o", out).returncode == 0
     r = cof("export", d, "--format", "charx", "-o", tmp_path / "c.charx")           # an image goes with a CHARX: likeness-image too
     assert r.returncode == 1 and "likeness-image" in r.stderr
     m["identities"]["id1"]["consent"]["expires"] = "2020-01-01"; m["rights"]["consent"] = m["identities"]["id1"]["consent"]; save(d, m)
-    r = cof("export", d, "--format", "card", "-o", out)
+    r = cof("export", d, "--format", "card", "--overwrite", "-o", out)
     assert r.returncode == 1 and "expired" in r.stderr
     d2 = tmp_path / "l"; shutil.copytree(CLARA, d2)
     m = load(d2); m["tags"]["ip"] = {"original": False, "franchise": "The Glass Orchard (an invented saga)", "based_on": None}; save(d2, m)
-    r = cof("export", d2, "--format", "card", "-o", out)
+    r = cof("export", d2, "--format", "card", "--overwrite", "-o", out)
     assert r.returncode == 1 and "hard rule 3" in r.stderr, r.stdout + r.stderr
     m["rights"]["permissions"]["modification"] = "allowModification"; save(d2, m)
-    r = cof("export", d2, "--format", "card", "-o", out)
+    r = cof("export", d2, "--format", "card", "--overwrite", "-o", out)
     assert r.returncode == 0 and "the rights holder's terms apply" in r.stdout, r.stdout + r.stderr
 
 
@@ -279,13 +279,13 @@ def test_keep_intimate_images_and_explicit_memories(tmp_path):
     m["tags"]["content"] = sorted(set(m["tags"]["content"]) - {"none"} | {"nudity"}); save(d, m)
     rep = Report(); validate_dir(d, rep, recompute=False); assert rep.ok, rep.errors
     out = tmp_path / "a.charx"
-    r = cof("export", d, "--format", "charx", "-o", out)
+    r = cof("export", d, "--format", "charx", "--overwrite", "-o", out)
     assert r.returncode == 0 and "1 intimate or nude image (--keep-intimate)" in r.stdout, r.stdout + r.stderr
     assert not any(n.startswith("assets/background/") for n in zipfile.ZipFile(out).namelist())
-    r = cof("export", d, "--format", "charx", "--keep-intimate", "-o", out)      # r31 R12: the author does not allow sexual usage — still out
+    r = cof("export", d, "--format", "charx", "--keep-intimate", "--overwrite", "-o", out)      # r31 R12: the author does not allow sexual usage — still out
     assert r.returncode == 0 and not any(n.startswith("assets/background/") for n in zipfile.ZipFile(out).namelist()), r.stdout + r.stderr
     m = load(d); m["presets"]["default"]["permissions_override"] = dict(m["presets"]["default"].get("permissions_override") or {}, allowSexualUsage=True); save(d, m)
-    r = cof("export", d, "--format", "charx", "--keep-intimate", "-o", out)
+    r = cof("export", d, "--format", "charx", "--keep-intimate", "--overwrite", "-o", out)
     assert r.returncode == 0 and "WARN   included on request: 1 intimate or nude image" in r.stdout, r.stdout + r.stderr
     x = json.loads(zipfile.ZipFile(out).read("x_cof.json"))
     assert x["intimate_images"] == ["assets/background/images/e1.jpg"] and x["kept_on_request"] == {"intimate_images": 1}

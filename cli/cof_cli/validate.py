@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import re
 import tempfile
 from dataclasses import dataclass, field
@@ -123,6 +124,9 @@ class Report:
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     info: dict = field(default_factory=dict)
+    # H23: (schema, sub-file path) → True when the file met its schema with no finding at all, filled by validate_subfile; lets the
+    # later rules (_memory_rules) skip a second schema pass over thousands of nodes. Never part of the report's output.
+    schema_clean: dict = field(default_factory=dict, repr=False, compare=False)
 
     def note(self, msg: str) -> None:
         """Information: neither an error nor a warning (RFC 0004 § 3 bis, § 7: "flag (information)"); kept in info["notes"]."""
@@ -165,10 +169,14 @@ def sub_validator(name: str) -> Draft202012Validator:
     return _sub_validators[name]
 
 
-def validate_subfile(obj: dict, schema: str, rep: "Report", where: str, newer: bool = False) -> None:
+def validate_subfile(obj: dict, schema: str, rep: "Report", where: str, newer: bool = False, rel: str | None = None) -> None:
     """Validate a sub-file (or inline object) against spec/schemas/<schema>.schema.json. Errors are errors: these files are
-    ours — except, in a file that declares a later 1.x minor, a value that a later version may have added to an enum (SPEC § 12)."""
-    for e in sorted(sub_validator(schema).iter_errors(obj), key=lambda e: list(e.path)):
+    ours — except, in a file that declares a later 1.x minor, a value that a later version may have added to an enum (SPEC § 12).
+    `rel`, the sub-file's path, records the verdict in rep.schema_clean (H23)."""
+    found = sorted(sub_validator(schema).iter_errors(obj), key=lambda e: list(e.path))
+    if rel is not None:
+        rep.schema_clean[(schema, rel)] = not found
+    for e in found:
         loc = "/".join(str(p) for p in e.path) or "(root)"
         if newer and e.validator in ("enum", "additionalProperties"):
             rep.warnings.append(f"{where} [{schema}.schema {loc}]: {_schema_msg(e)} (value from a later 1.x version — kept, not checked)")
@@ -325,10 +333,42 @@ HARD_UNCHECKED = ("hard rules (minors, real persons' consent) could not be check
                   "fix the errors above; until then nothing that needs those rules (pack --force, merge) goes ahead")
 
 
+def card_tokens(manifest: dict, read) -> dict:
+    """H23: what `validate_dir` reports as `info["tokens"]` for a file it validates to the end — the token counts of the default
+    preset's card, else of the first preset whose card could be read — without validating the file (a file whose validation
+    stops early shows no figures in `cof validate`; here its card is still counted). `read(rel)` returns a member's text, or None."""
+    lang = (manifest.get("languages") or ["en"])[0]
+    pids = preset_ids(manifest)
+    dp = default_preset_id(manifest)
+    by_preset: dict = {}
+    for pid in (pids or [None]):                          # the same loop as validate_dir: every preset, in order
+        p = first(resolved(manifest, pid), "personality")
+        rel = p.get("card") if p else None
+        text = read(rel) if isinstance(rel, str) else None
+        if text is None:
+            continue
+        try:
+            card = json.loads(text)
+            by_preset[pid or "(implicit)"] = validate_card(card, Report(), lang, rel)
+        except Exception:
+            continue
+    return {**(by_preset.get(dp) or next(iter(by_preset.values()), {})), "tokenizer": tokenizer_name()}
+
+
+def _first_part(rel: str) -> str:
+    """The first component of a relative path, `.` parts dropped (`./x/y` → `x`)."""
+    parts = [x for x in rel.split("/") if x not in ("", ".")]
+    return parts[0] if parts else ""
+
+
 def _ignored_refs(src: Path, manifest: dict) -> list[tuple[str, str]]:
     """M2 (review of lot 1): the files the manifest references — any string value naming a file of the folder, and the same inside the JSON
     files it references (a memory node's transcript…) — that sit under a name `cof pack` leaves out (H28). `assets` has its own check."""
     out, seen = [], set()
+    try:                                                    # H23: a string whose first component is no entry of the folder names no file
+        top = {n.casefold() for n in os.listdir(src)}       # there — thousands of memory texts are not stat()ed one by one
+    except OSError:
+        top = None
     def ok_rel(v):
         if not isinstance(v, str) or not v or len(v) > 1024 or "\n" in v or "\\" in v or ":" in v or v.startswith("/"):
             return False
@@ -342,7 +382,7 @@ def _ignored_refs(src: Path, manifest: dict) -> list[tuple[str, str]]:
         elif isinstance(o, list):
             for i, v in enumerate(o):
                 walk(v, f"{where}[{i}]", depth)
-        elif ok_rel(o) and o not in seen:
+        elif ok_rel(o) and o not in seen and (top is None or _first_part(o).casefold() in top):
             f = src / o
             try:
                 is_file = f.is_file()
@@ -606,7 +646,7 @@ def validate_dir(src: Path, rep: Report, *, recompute: bool = True, _schema: boo
                     schema = SUBFILE_SCHEMAS.get((etype, rv.get("kind"), fld)) or SUBFILE_SCHEMAS.get((etype, None, fld))
                     if schema:
                         try:
-                            validate_subfile(strict_json((src / rel).read_text("utf-8")), schema, rep, f"{where}.{fld} ({rel})", newer=_NEWER[0])
+                            validate_subfile(strict_json((src / rel).read_text("utf-8")), schema, rep, f"{where}.{fld} ({rel})", newer=_NEWER[0], rel=rel)
                         except Exception as ex:
                             rep.errors.append(f"{where}.{fld}: unreadable JSON ({ex})")
             if isinstance(rv.get("mesh"), dict) and not (src / rv["mesh"]["path"]).is_file():
@@ -977,10 +1017,14 @@ def validate_dir(src: Path, rep: Report, *, recompute: bool = True, _schema: boo
     manifest = manifest_own                                   # F-2: the file's own manifest from here (recompute, pack)
     if recompute:
         now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        manifest["completeness"] = {**comp["file"], "computed_by": f"cof-cli/{__version__}", "computed_at": now}
+        def _stamped(old, figures):                        # H29: figures unchanged → the record as it was (no redating, no diff)
+            if isinstance(old, dict) and {k: v for k, v in old.items() if k not in ("computed_by", "computed_at")} == figures:
+                return old
+            return {**figures, "computed_by": f"cof-cli/{__version__}", "computed_at": now}
+        manifest["completeness"] = _stamped(manifest.get("completeness"), comp["file"])
         manifest["coverage"] = comp["coverage"]
         for pid, c in comp["presets"].items():
-            manifest["presets"][pid]["completeness"] = {**c, "computed_by": f"cof-cli/{__version__}", "computed_at": now}
+            manifest["presets"][pid]["completeness"] = _stamped(manifest["presets"][pid].get("completeness"), c)
         # thumbnail = thumbnail_source, else the default preset's primary_image, else head.front of its face, else first image of face / character-sheet / reference-set / body
         r = resolved(manifest, dp)
         cand = []
@@ -1052,6 +1096,11 @@ def validate_cof(cof: Path) -> Report:
     # an older minor (a 1.0 file read by the 1.1 tool) is fully valid and gets no warning (SPEC § 12: 1.x only adds optional
     # things); a newer minor than the tool is warned about by validate_dir ("newer than this validator")
     return rep
+
+
+def _flat(sig) -> bool:
+    """A uniform picture (one colour, a placeholder): its 24×24 thumbnail spans at most 4 grey levels — nothing to compare (H20)."""
+    return bool(sig and sig[0]) and max(sig[0]) - min(sig[0]) <= 4
 
 
 def _image_sig(path: Path):
@@ -1128,6 +1177,8 @@ def _duplicate_images(src: Path, manifest: dict, rep: "Report") -> None:
         if not sig:
             continue
         for b, sb in seen:
+            if _flat(sig) and _flat(sb) and not (a.get("sha256") and a.get("sha256") == b.get("sha256")):
+                continue                                   # H20: two uniform pictures (placeholders) are the same image only as the same bytes
             if abs(sig[1] - sb[1]) <= 0.01 * max(sb[1], 1e-6) and sum(abs(x - y) for x, y in zip(sig[0], sb[0])) / len(sig[0]) <= 2:
                 small, big = (a, b) if sig[2][0] * sig[2][1] <= sb[2][0] * sb[2][1] else (b, a)
                 rep.warnings.append(f"assets {small['id']} and {big['id']} are the same image{' at two resolutions' if sig[2] != sb[2] else ''} ({small['path']}, {big['path']}) — keep one (the lighter one is usually enough)")
@@ -1532,7 +1583,10 @@ def _memory_rules(manifest: dict, src: Path, rep: "Report") -> None:
         if not isinstance(node, dict):
             rep.errors.append(f"{where}: node file {rel} must hold a JSON object")
             continue
-        if any(True for _ in sub_validator("memory").iter_errors(node)):     # reported by the sub-file pass: the rules below read a valid shape only
+        clean = rep.schema_clean.get(("memory", rel))                       # H23: the sub-file pass already said it — no second pass
+        if clean is None:
+            clean = not any(True for _ in sub_validator("memory").iter_errors(node))
+        if not clean:                                                        # reported by the sub-file pass: the rules below read a valid shape only
             continue
         nodes[vid] = node
     if not nodes:

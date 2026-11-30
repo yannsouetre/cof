@@ -2248,7 +2248,7 @@ def test_psyche_propose_profiles_mbti_enneagram_big_five(tmp_path):
     assert main(["psyche", "propose", str(ex1), "--big-five", "--out", str(out)]) == 0
     assert sorted({n["tags"][0] for n in json.loads(out.read_text("utf-8"))["nodes"]}) == ["bigfive:agreeableness-high", "bigfive:conscientiousness-high", "bigfive:openness-high"]
     # the CLI: combinable with --zodiac and --rules; unknown values refused with a clear error and no proposal
-    assert main(["psyche", "propose", str(ex1), "--rules", "--zodiac", "virgo", "--mbti", "INFJ", "--enneagram", "4w5", "--big-five", "O=80,E=10", "--out", str(out)]) == 0
+    assert main(["psyche", "propose", str(ex1), "--rules", "--zodiac", "virgo", "--mbti", "INFJ", "--enneagram", "4w5", "--big-five", "O=80,E=10", "--out", str(out), "--overwrite"]) == 0
     saved = json.loads(out.read_text("utf-8"))
     ids = [n["id"] for n in saved["nodes"]]
     assert len(ids) == len(set(ids)) and {n["source"].split(" ")[0] for n in saved["nodes"]} == {"list", "zodiac", "mbti", "enneagram", "big-five"}

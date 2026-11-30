@@ -2,6 +2,8 @@
 
 > Open container format (.cof, ZIP) for AI characters: identity, personality (Character Card V3 or free text), appearance, identity weights (LoRA), 3D, voice, poses, motion, agent files (skills, a host memory file), and since 1.1 the character's memories as a graph of moments and periods (RFC 0002) and cast fields (gender, archetype, relations — RFC 0003), and since 1.2 the character's psyche as a graph of short nodes (values, beliefs, wants, fears, wounds, stances, tastes, habits, contradictions) tied to its memories (RFC 0004), with people, places and objects named the same way in both (RFC 0005), with rights, organised as elements → variants → presets. Every packed file carries a COF.md that describes it in plain language.
 
+Format: COF 1.2 · tools: 1.2.3.2 (cof-cli, builder, explorer, player) · this file: 2026-11-30
+
 - [Specification (normative, EN)](https://github.com/yannsouetre/cof/blob/main/spec/SPEC.md)
 - [Implementer's guide](https://github.com/yannsouetre/cof/blob/main/docs/IMPLEMENTING.md)
 - [Agent Skill for authoring .cof files](https://github.com/yannsouetre/cof/blob/main/skills/cof-author/SKILL.md)

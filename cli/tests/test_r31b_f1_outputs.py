@@ -35,7 +35,7 @@ def test_refused_merge_leaves_an_existing_output_folder_byte_identical(tmp_path,
     src, _ = RULES["r1-declared"][1](tmp_path)
     doc = precious(tmp_path)
     before, before_src = tree(doc), tree(src)
-    assert main(["merge", str(src), str(EX04), "-o", str(doc)]) == 1
+    assert main(["merge", str(src), str(EX04), "-o", str(doc), "--overwrite"]) == 1
     err = capsys.readouterr().err
     assert "merge refused" in err and "hard rule 1" in err and "nothing written" in err
     assert tree(doc) == before and tree(src) == before_src
@@ -62,7 +62,7 @@ def test_refused_extract_leaves_an_existing_output_folder_byte_identical(tmp_pat
     src, pid = RULES["r2-under18"][1](tmp_path)
     doc = precious(tmp_path)
     before, before_src = tree(doc), tree(src)
-    assert main(["extract", str(src), "--preset", pid, "-o", str(doc)]) == 1
+    assert main(["extract", str(src), "--preset", pid, "-o", str(doc), "--overwrite"]) == 1
     err = capsys.readouterr().err
     assert "extract refused" in err and "nothing written" in err
     assert tree(doc) == before and tree(src) == before_src
@@ -83,7 +83,7 @@ def test_accepted_extract_into_an_existing_folder_still_adds_its_files(tmp_path,
     d = Path(shutil.copytree(EX04, tmp_path / "d"))
     pid = json.loads((d / "manifest.json").read_text("utf-8")).get("default_preset") or "default"
     doc = precious(tmp_path)
-    assert main(["extract", str(d), "--preset", pid, "-o", str(doc)]) == 0
+    assert main(["extract", str(d), "--preset", pid, "-o", str(doc), "--overwrite"]) == 0
     assert (doc / "precious.txt").read_text("utf-8") == "my thesis"
     assert json.loads((doc / "manifest.json").read_text("utf-8"))["name"]
 

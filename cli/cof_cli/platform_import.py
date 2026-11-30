@@ -20,7 +20,9 @@ import re
 import shutil
 import tempfile
 import unicodedata
+import lzma
 import zipfile
+import zlib
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
@@ -505,7 +507,7 @@ def _zip_entries(path: Path, rep: Report, skip_account: bool = True):
             try:
                 with z.open(i) as f:
                     data = f.read(MAX_ZIP_ENTRY + 1)
-            except (zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError) as e:
+            except (zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError, zlib.error, lzma.LZMAError, EOFError) as e:   # H8: the decompressors' own errors
                 rep.alerts.append(f"{path.name}: entry {_redact_name(n)} unreadable ({type(e).__name__})"); continue
             if len(data) > MAX_ZIP_ENTRY:
                 rep.alerts.append(f"{path.name}: entry {_redact_name(n)} larger than declared, skipped"); continue
@@ -873,7 +875,7 @@ def read_file(path: Path, rep: Report, depth: int = 0) -> Bundle:
         return _read_file(path, rep, depth, b)
     except ImportStop:
         raise
-    except (ValueError, TypeError, KeyError, AttributeError, RecursionError, OSError, zipfile.BadZipFile) as e:
+    except (ValueError, TypeError, KeyError, AttributeError, RecursionError, OSError, zipfile.BadZipFile, zlib.error, lzma.LZMAError, EOFError) as e:
         rep.alerts.append(f"{where}: could not be read ({type(e).__name__}) — skipped")
         return Bundle(report=rep)
 

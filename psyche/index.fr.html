@@ -222,6 +222,8 @@ table.cmp td.y{color:var(--mint)}table.cmp td.n{color:#d9a0a0}table.cmp thead .h
 .orders li{display:grid;grid-template-columns:150px 1fr;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
 .orders b{font:700 24px Bricolage,Plex,sans-serif;color:var(--mint)}
 @media (max-width:640px){figure.node .facts{grid-template-columns:90px 1fr}.orders li{grid-template-columns:1fr;gap:2px}table.cmp{font-size:13px}table.cmp th,table.cmp td{padding:7px 5px}}
+/* P9 (1.2.4): at phone width a long button label wraps, and the tables break their long words, instead of widening the page */
+@media (max-width:640px){.btns.row3 .btn{white-space:normal;max-width:100%}table.prof th,table.prof td,table.cmp th,table.cmp td{overflow-wrap:anywhere;hyphens:auto}}
 </style>
 </head>
 <body>

@@ -26,3 +26,8 @@ include = ["cof_cli*"]
 
 [tool.setuptools.package-data]
 cof_cli = ["schemas/*.json"]
+
+[tool.pytest.ini_options]
+# O4 (1.2.4): keep the temporary folders of failed tests only (the suite writes many .cof files); tests/conftest.py fails the
+# session when a test writes into spec/examples or viewer/samples (copy before packing)
+tmp_path_retention_policy = "failed"

@@ -418,6 +418,10 @@ def psyche_add(src: Path, *, identity: str | None, kind: str, gists: dict[str, s
         if to.startswith("identities/"):
             raise ValueError(f"--link {ln!r}: links target memories and psyche nodes — a person goes in --who identity={to.partition('/')[2]} (RFC 0005)")
         L.append({"to": to, "type": ty})
+    n_conf = sum(1 for x in L if x["type"] == "conflicts")
+    if kind == "contradiction" and n_conf != 2:                         # I14: said here, before anything is read or written — not only
+        raise ValueError(f"a contradiction carries exactly two `conflicts` links (given: {n_conf}) — "   # at the full validation
+                         "it owns a tension between two nodes: --link conflicts=psyche/<id> twice")
     if self_shown and image_age is None:
         raise ValueError("--self-shown needs --age: an image showing the character carries the character's age (RFC 0004 § 3 decies)")
     if image_age is not None and not (math.isfinite(image_age) and image_age >= 0):   # no upper bound, as the format's age (H32, 1.2.4)

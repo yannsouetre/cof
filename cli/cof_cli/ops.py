@@ -1,6 +1,7 @@
 """Merge several character directories into one (multi-identity), extract a preset into a lighter directory."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -54,14 +55,22 @@ def _free_path(dst: Path, rel: str, prefix: str) -> str:
     return "/".join(parts)
 
 
-def _copy_tree_assets(src: Path, dst: Path, m: dict, prefix: str, taken_assets: dict[str, dict]) -> dict:
-    """Copy files of `m` from src to dst, renaming paths under a prefix to avoid collisions; returns id remap."""
+def _copy_tree_assets(src: Path, dst: Path, m: dict, prefix: str, taken_assets: dict[str, dict],
+                      path_map: dict | None = None) -> dict:
+    """Copy files of `m` from src to dst, renaming paths under a prefix to avoid collisions; returns id remap. `path_map`,
+    when given, receives old path → new path for this file's asset paths and transcripts (H9)."""
     aid_map = {}
+    pm = path_map if path_map is not None else {}
     for a in m.get("assets", []):
         old_id = a["id"]
-        dup = taken_assets.get(a.get("sha256"))
-        if dup and a.get("sha256", "0" * 64) != "0" * 64:
+        key = _bytes_key(src, a)                   # relevé 4 (30 Nov.): the bytes' own digest, never only the declared one
+        dup = taken_assets.get(key) if key else None
+        if dup:
             aid_map[old_id] = dup["id"]            # same bytes already present → reuse
+            if a.get("path") and dup.get("path"):
+                pm[a["path"]] = dup["path"]
+            if a.get("transcript") and dup.get("transcript"):
+                pm[a["transcript"]] = dup["transcript"]
             continue
         new_id = _free_id(old_id, prefix, {x["id"] for x in taken_assets.values()})
         a = dict(a); a["id"] = new_id
@@ -71,11 +80,79 @@ def _copy_tree_assets(src: Path, dst: Path, m: dict, prefix: str, taken_assets: 
                 copy_rel(src, a["path"], dst, newp)
             if a.get("transcript") and (src / a["transcript"]).is_file():
                 t = _free_path(dst, a["transcript"], prefix)
-                copy_rel(src, a["transcript"], dst, t); a["transcript"] = t
+                copy_rel(src, a["transcript"], dst, t); pm[a["transcript"]] = t; a["transcript"] = t
+            pm[a["path"]] = newp
             a["path"] = newp
-        taken_assets[a.get("sha256") or new_id] = a
+        taken_assets[key or new_id] = a
         aid_map[old_id] = new_id
     return aid_map
+
+
+def _bytes_key(src: Path, a: dict) -> str | None:
+    """The key under which two assets are « the same bytes » in a merge: the SHA-256 computed from the file when it is in the
+    folder (a declared `sha256` can be stale or false — two different images declaring the same digest were merged into one,
+    relevé 4 of 30 Nov.); the declared one only for an asset without a file (a `uri`); None for the all-zero placeholder."""
+    rel = a.get("path")
+    f = src / rel if isinstance(rel, str) and rel else None
+    if f is not None and f.is_file():
+        h = hashlib.sha256()
+        with open(f, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(chunk)
+        return h.hexdigest()
+    d = a.get("sha256")
+    return d if isinstance(d, str) and d and d != "0" * 64 else None
+
+
+_JSON_REF_FIELDS = ("profile", "params", "spec", "vec", "visemes", "skeleton")
+
+
+def _remap_variant_json(dst: Path, v: dict, aid_map: dict, path_map: dict) -> None:
+    """H9: a variant's own JSON file (a voice `profile.json` names its samples by asset id and path) follows the renames of
+    ITS source, as the manifest's lists do — a merged profile must never name another character's sample. Only strings equal
+    to an id or a path of this source that was renamed are rewritten; the file is left untouched otherwise."""
+    ids = {k: x for k, x in aid_map.items() if k != x}
+    paths = {k: x for k, x in path_map.items() if k != x}
+    if not ids and not paths:
+        return
+
+    # only the fields that hold references (voice-profile.schema: samples[].id/path/transcript, fingerprint.path,
+    # engines[].files; weights.schema: file) — never free text that happens to equal an id (« neutral », a bone « head »)
+    def ref(k, x, sib):
+        if not isinstance(x, str):
+            return x
+        if k in ("path", "transcript", "file"):
+            return paths.get(x, ids.get(x, x) if k == "file" else x)
+        if k == "id" and "path" in sib:
+            return ids.get(x, x)
+        return x
+
+    def walk(o):
+        if isinstance(o, dict):
+            out = {}
+            for k, x in o.items():
+                if k == "files" and isinstance(x, list):
+                    out[k] = [ids.get(i, paths.get(i, i)) if isinstance(i, str) else walk(i) for i in x]
+                elif isinstance(x, (dict, list)):
+                    out[k] = walk(x)
+                else:
+                    out[k] = ref(k, x, o)
+            return out
+        if isinstance(o, list):
+            return [walk(x) for x in o]
+        return o
+
+    for fld in _JSON_REF_FIELDS:
+        rel = v.get(fld)
+        if not (isinstance(rel, str) and rel.lower().endswith(".json") and (dst / rel).is_file()):
+            continue
+        try:
+            data = json.loads((dst / rel).read_text("utf-8"))
+        except (ValueError, OSError):
+            continue                                   # not JSON after all: copied as it was (the validator says what it thinks of it)
+        new = walk(data)
+        if new != data:
+            (dst / rel).write_text(json.dumps(new, ensure_ascii=False, indent=2) + "\n", "utf-8")
 
 
 def _copy_variant_files(src: Path, dst: Path, v: dict, prefix: str):
@@ -232,7 +309,8 @@ def merge_dirs(sources: list[Path], dst: Path, notes: list[str] | None = None) -
         if n == 0:
             out["default_identity"] = id_map.get(m.get("default_identity") or next(iter(src_ids)))
         before = {id(a) for a in taken_assets.values()}
-        aid_map = _copy_tree_assets(src, dst, m, prefix, taken_assets)
+        path_map: dict = {}
+        aid_map = _copy_tree_assets(src, dst, m, prefix, taken_assets, path_map)
         for a in [a for a in taken_assets.values() if id(a) not in before]:   # remap cross-asset references of THIS file's assets only (r32-F M2)
             for fld in ("source", "derived_from"):
                 if a.get(fld) in aid_map:
@@ -251,6 +329,7 @@ def merge_dirs(sources: list[Path], dst: Path, notes: list[str] | None = None) -
                 elif nv.get("identity"):
                     nv["identity"] = id_map.get(nv["identity"], nv["identity"])
                 _copy_variant_files(src, dst, nv, prefix)
+                _remap_variant_json(dst, nv, aid_map, path_map)   # H9: ids and paths inside its own JSON file follow the renames too
                 out["elements"].setdefault(cat, {"variants": {}})["variants"][new_vid] = nv
                 if cat == "memories":
                     mem_src[new_vid] = n
@@ -561,6 +640,7 @@ def _relocate_files(dst: Path, out: dict) -> None:
     import re
     from .model import variant_asset_ids
     users: dict[str, list[tuple[str, str]]] = {}
+    moved: dict[tuple[str, str], dict] = {}
     for cat, e in (out.get("elements") or {}).items():
         for vid, v in (e.get("variants") or {}).items():
             for aid in variant_asset_ids(v):
@@ -586,6 +666,27 @@ def _relocate_files(dst: Path, out: dict) -> None:
             (dst / new).parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(dst / old), str(dst / new))
             a[fld] = new
+            moved.setdefault((cat, vid), {})[old] = new
+    for (cat, vid), pm in moved.items():                          # H9: the element's own JSON file follows its files' new place
+        _remap_variant_json(dst, out["elements"][cat]["variants"][vid], {}, pm)
+
+
+def slice_id(parent_id, key: str) -> str:
+    """H25: the id of an extracted slice, derived from what defines it — the source file's id and `key` (the selection and the
+    options that change the content) — so that the same extraction gives the same id, and another one another id. A ULID:
+    the source's time part when its id is one (so the slice sorts with its parent), then 16 characters from a SHA-256."""
+    import hashlib
+    alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+    pid = str(parent_id or "")
+    digest = int.from_bytes(hashlib.sha256(f"cof-slice\0{pid}\0{key}".encode("utf-8")).digest(), "big")
+    head = pid[:10].upper() if re.fullmatch(r"[0-9A-HJKMNP-TV-Z]{26}", pid.upper()) else ""
+    if not head:
+        t = digest >> 200
+        head = "".join(alphabet[(t >> (5 * i)) & 31] for i in range(9, -1, -1))
+        head = "0" + head[1:]                            # a ULID's first character is at most 7
+    tail = "".join(alphabet[(digest >> (5 * i)) & 31] for i in range(15, -1, -1))
+    out = head + tail
+    return out if out != pid else out[:-1] + alphabet[(alphabet.index(out[-1]) + 1) % 32]
 
 
 def extract_preset(src: Path, dst: Path, pid: str) -> dict:

@@ -14,7 +14,7 @@ from cof_cli.model import preset_age, preset_ageless, preset_life_age
 from cof_cli.selection import young_preset
 
 ROOT = Path(__file__).resolve().parents[2]
-CLI_122 = Path(os.environ.get("COF_REL_CLI") or "/home/claude/cof-work/cof-psyche/cli")   # COF_REL_CLI: where the released 1.2.2 CLI is
+CLI_122 = Path(os.environ["COF_REL_CLI"]) if os.environ.get("COF_REL_CLI") else None   # COF_REL_CLI: where the released 1.2.2 CLI is (P14: no machine path by default)
 AGELESS = {"value": 18, "unit": "years", "basis": "declared", "ageless_adult": True}
 
 
@@ -125,7 +125,7 @@ def test_ageless_adult_behaves_as_an_adult(tmp_path, capsys):
     assert "after-now" not in json.dumps(out.get("excluded", {}))
 
 
-@pytest.mark.skipif(not (CLI_122 / "cof_cli").is_dir(), reason="the released 1.2.2 CLI is not here")
+@pytest.mark.skipif(not (CLI_122 and (CLI_122 / "cof_cli").is_dir()), reason="the released 1.2.2 CLI is not here")
 def test_released_122_cli_validates(tmp_path, capsys):
     main(["import", str(card(tmp_path, "An ancient dragon.")), "-o", str(tmp_path / "o"), "--adult"])
     assert main(["pack", str(tmp_path / "o"), "-o", str(tmp_path / "e.cof")]) == 0
