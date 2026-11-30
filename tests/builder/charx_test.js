@@ -27,7 +27,7 @@ const validate = file => py(["-m", "cof_cli.cli", "validate", file]);
 const src = path.join(WORK, "src10"); fs.rmSync(src, { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, "spec", "examples", "10-clara-mercier"), src, { recursive: true });
 const claraX = path.join(WORK, "clara.charx");
-let r = py(["-m", "cof_cli.cli", "export", src, "--format", "charx", "-o", claraX]); if (r.status !== 0) throw new Error(r.stdout + r.stderr);
+let r = py(["-m", "cof_cli.cli", "export", src, "--format", "charx", "-o", claraX, "--overwrite"]); if (r.status !== 0) throw new Error(r.stdout + r.stderr);
 r = py([path.join(ROOT, "tests", "builder", "make_charx.py"), WORK], ROOT); if (r.status !== 0) throw new Error(r.stdout + r.stderr);
 const X = n => path.join(WORK, n);
 

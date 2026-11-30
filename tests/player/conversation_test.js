@@ -330,7 +330,7 @@ print(json.dumps([f, len(c.messages), c.character, c.dated, [m.is_user for m in 
     assert.ok(!(em.assets || []).some(a => /transcript\.md$/.test(a.path)) && !fs.existsSync(path.join(ex, i1Path(i1))), "and its transcript");
     fs.rmSync(ex, { recursive: true, force: true });
     for (const fmt of ["agent", "charx"]) {
-      const o = path.join(WORK, "export." + fmt); const e = py(["export", A1.file, "--format", fmt, "-o", o]); assert.strictEqual(e.status, 0, e.stdout + e.stderr);
+      const o = path.join(WORK, "export." + fmt); const e = py(["export", A1.file, "--format", fmt, "-o", o, "--overwrite"]); assert.strictEqual(e.status, 0, e.stdout + e.stderr);
       const all = p => fs.statSync(p).isDirectory() ? fs.readdirSync(p).map(x => all(path.join(p, x))).join("\n") : fs.readFileSync(p).toString("latin1");
       const body = all(o); assert.ok(!/notebooks too|COF player/.test(body), fmt + " carries no part of the conversation"); fs.rmSync(o, { recursive: true, force: true });
     }

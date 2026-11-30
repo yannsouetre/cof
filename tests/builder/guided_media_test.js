@@ -126,7 +126,7 @@ const wav = (() => { const n = 1600, b = Buffer.alloc(44 + n * 2); b.write("RIFF
   check(b64.length > 0, "the guided file is built");
   let v = py(["-m", "cof_cli.cli", "validate", out]); check(v.status === 0, "validates with this CLI " + (v.status ? (v.stdout + v.stderr).slice(-400) : ""));
   if (fs.existsSync(path.join(REL_CLI, "cof_cli"))) { v = py(["-m", "cof_cli.cli", "validate", out], REL_CLI); check(v.status === 0, "validates with the released 1.2.2 CLI " + (v.status ? (v.stdout + v.stderr).slice(-400) : "")); }
-  const d = path.join(WORK, "unz"); py(["-m", "cof_cli.cli", "unpack", out, "-o", d]);
+  const d = path.join(WORK, "unz"); py(["-m", "cof_cli.cli", "unpack", out, "-o", d, "--overwrite"]);
   const m = JSON.parse(fs.readFileSync(path.join(d, "manifest.json"), "utf8")); const mv = m.elements.memories.variants;
   const evK = Object.keys(mv).find(k => mv[k].label === "Le premier atelier"), epK = Object.keys(mv).find(k => mv[k].kind === "period"), vK = Object.keys(mv).find(k => mv[k].label === "Le vernis");
   const node = k => JSON.parse(fs.readFileSync(path.join(d, mv[k].memory), "utf8"));

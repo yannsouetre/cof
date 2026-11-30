@@ -114,7 +114,7 @@ function explicitText(d, m) {
   // ---- ED-14: the builder's .charx import takes the rendered psyche out of the personality, like cof import, and says where it is
   {
     const src = fixture("ed14");
-    const cx = path.join(WORK, "ed14.charx"); const r = py(["-m", "cof_cli.cli", "export", "--format", "charx", src, "-o", cx]);
+    const cx = path.join(WORK, "ed14.charx"); const r = py(["-m", "cof_cli.cli", "export", "--format", "charx", src, "-o", cx, "--overwrite"]);
     const x = JSON.parse(py(["-c", "import sys,zipfile;sys.stdout.write(zipfile.ZipFile(sys.argv[1]).read('x_cof.json').decode())", cx]).stdout);
     const page = await newPage("en"); await page.evaluate(() => welcomeOpen()); await page.setInputFiles("#welcome [data-wcardfile]", cx); await page.waitForTimeout(2500);
     const st = await page.evaluate(() => ({ dlg: document.querySelector("#dlg.on")?.innerText || "", cards: Object.values(S.elements.personality?.variants || {}).map(v => JSON.stringify(v._raw || v.card || v)).join(" ") }));

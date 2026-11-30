@@ -243,7 +243,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     { const views = m.assets.filter(a => a.role === "view");      /* ED-06: kit portraits embedded as raster images (WebP), never SVG */
       check(views.length >= 1 && views.every(a => a.mediaType === "image/webp" && /\.webp$/.test(a.path)), `${name}: kit portraits embedded as WebP (${views.map(a => a.path.split("/").pop()).join(", ")})`);
       const xo = path.join(WORK, name + ".png"), xc = path.join(WORK, name + ".charx");
-      const rp = py(["-m", "cof_cli.cli", "export", "--format", "png", out, "-o", xo]), rc = py(["-m", "cof_cli.cli", "export", "--format", "charx", out, "-o", xc]);
+      const rp = py(["-m", "cof_cli.cli", "export", "--format", "png", out, "-o", xo, "--overwrite"]), rc = py(["-m", "cof_cli.cli", "export", "--format", "charx", out, "-o", xc, "--overwrite"]);
       const icon = rc.status === 0 ? py(["-c", "import zipfile,sys,json;print(json.dumps([n for n in zipfile.ZipFile(sys.argv[1]).namelist() if n.startswith('assets/icon/')]))", xc]).stdout.trim() : "";
       check(rp.status === 0 && fs.existsSync(xo) && rc.status === 0 && /main\.webp/.test(icon), `${name}: cof export png and charx keep the portrait (icon ${icon})` + (rp.status ? " — " + rp.stderr.slice(-300) : "")); }
     check(m.tags.manual.includes("ai-generated") && m.tags.ip.original === true && m.rights.permissions.allowSexualUsage === false && /cof-builder/.test(m.provenance.generator), `${name}: tagged ai-generated, original, written as the builder writes`);

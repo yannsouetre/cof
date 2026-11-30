@@ -448,6 +448,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     const DESC = "Rook is a 16-year-old student who maps the stars.";
     const cj = path.join(WORK, "rook-card.json");
     fs.writeFileSync(cj, JSON.stringify({ spec: "chara_card_v2", spec_version: "2.0", data: { name: "Rook", description: DESC, personality: "", scenario: "", first_mes: "Hello.", mes_example: "" } }));
+    fs.rmSync(path.join(WORK, "rook-cli"), { recursive: true, force: true });   /* a re-run in the same work folder: `cof import` refuses a folder that is not empty (H2) */
     const cli = py(["-m", "cof_cli.cli", "import", cj, "-o", path.join(WORK, "rook-cli"), "--age", "30"]);
     const cliLine = ((cli.stdout + cli.stderr).split("\n").find(l => /declared age 30 despite a minor signal/.test(l)) || "").replace(/^WARN\s+/, "");
     check(!!cliLine, "cof import --age 30 on the card warns (the reference words) " + JSON.stringify(cliLine));
