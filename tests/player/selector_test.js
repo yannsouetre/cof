@@ -16,6 +16,8 @@
    and « — sans âge » (S1); a second character ticked: the current one joins with the preset the pill showed, and keeps it back alone (S2);
    the licence marks of a group scene (M1); the only box unticked stays ticked (M2); a preset chosen closes the list (M3); aria-haspopup
    (M5); a 60-character name on two lines, the preset list whole (M7).
+   r40-barre4 (independent third look): the pill's « — mineur » / « — sans âge » whole at 400, 800, 1100 and 1400 px in the six languages (S1);
+   Alt+↓ on a preset list opens it (S2); a long name keeps the larger share of its row, broken between words, the list under it (S4).
    Usage: node tests/player/selector_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os");
@@ -272,14 +274,66 @@ const GRP = { fr: "Scène de groupe", en: "Group scene", de: "Gruppenszene", es:
   // ---- M7: a 60-character name — two lines at most with « … », the whole name in its title, the preset list whole
   await guard("M7", async () => {
   { const LONG = packed(CLARA, "long-name", "n = 'Clara Mercier de la Haute-Vallée des Saules et des Grands Prés'[:60]\nfor i in m.get('identities', {}).values(): i['name'] = n\nm['name'] = n");
-    const sw = async f => { const { ctx, p } = await open(f); await p.click("#itemPill"); await p.waitForTimeout(200);
+    const sw = async (f, width) => { const { ctx, p } = await open(f, { width: width || 1400 }); await p.click("#itemPill"); await p.waitForTimeout(200);
       const r = await p.evaluate(() => { const row = document.querySelector("#itemList .it.cur"), nm = row.querySelector(".t > span"), s = row.querySelector("select"), lh = parseFloat(getComputedStyle(nm).lineHeight) || 20;
         const R = row.getBoundingClientRect(), S = s.getBoundingClientRect();
-        return { lines: Math.round(nm.getBoundingClientRect().height / lh), title: nm.title, clamp: nm.scrollHeight > nm.clientHeight, selW: Math.round(S.width), inside: S.right <= R.right + 0.5 && S.left >= R.left }; });
+        /* r40-barre4 (third look, S4): the name's share of the row, and where its first line ends (between two words, not inside one) */
+        const tx = nm.firstChild, rg = document.createRange(), top = i => { rg.setStart(tx, i); rg.setEnd(tx, i + 1); return rg.getBoundingClientRect().top; }, t0 = top(0);
+        let br = -1; for (let i = 1; i < tx.data.length; i++) if (top(i) > t0 + lh / 2) { br = i; break; }
+        const pad = parseFloat(getComputedStyle(row).paddingLeft) + parseFloat(getComputedStyle(row).paddingRight);
+        return { lines: Math.round(nm.getBoundingClientRect().height / lh), title: nm.title, clamp: nm.scrollHeight > nm.clientHeight, selW: Math.round(S.width), inside: S.right <= R.right + 0.5 && S.left >= R.left,
+          share: Math.round(nm.getBoundingClientRect().width / (row.clientWidth - pad) * 100) / 100, firstLine: br < 0 ? tx.data : tx.data.slice(0, br), wordBreak: br < 0 || /[\s\-]$/.test(tx.data.slice(0, br)) }; });
       await ctx.close(); return r; };
-    const a = await sw(LONG), b = await sw(CLARA);
-    check(a.lines <= 2 && a.clamp && a.title.length === 60 && a.inside && a.selW === b.selW, `M7: a 60-character name — ${a.lines} line(s) with « … », the whole name in its title, the preset list as wide as with a short name (${a.selW} / ${b.selW} px) ` + JSON.stringify(a));
+    /* r40-barre4 (S4): the 60-character name now holds whole on its two lines; a 120-character one shows the « … » */
+    const VLONG = packed(CLARA, "very-long-name", "n = ('Clara Mercier de la Haute-Vallée des Saules et des Grands Prés ' * 2)[:120]\nfor i in m.get('identities', {}).values(): i['name'] = n\nm['name'] = n");
+    const a = await sw(LONG), b = await sw(CLARA), v = await sw(VLONG);
+    check(v.lines <= 2 && v.clamp && v.title.length === 120 && v.inside, `M7: a 120-character name — ${v.lines} line(s) with « … », the whole name in its title ` + JSON.stringify(v));
+    check(a.lines <= 2 && a.title.length === 60 && a.inside && a.selW === b.selW, `M7: a 60-character name — ${a.lines} line(s) at most, the whole name in its title, the preset list as wide as with a short name (${a.selW} / ${b.selW} px) ` + JSON.stringify(a));
+    for (const w of [1400, 400]) { const c = w === 1400 ? a : await sw(LONG, w);
+      check(c.share > 0.5 && c.wordBreak && c.lines <= 2 && c.inside, `S4 (r40-barre4), ${w} px: the long name keeps the larger share of its row (${Math.round(c.share * 100)} %), its first line ends between two words (« ${c.firstLine} »), the preset list inside the row ` + JSON.stringify(c)); }
   }
+  });
+
+  // ---- S1 (r40-barre4, third look): the pill's age word is never cut — at 400, 800, 1100 and 1400 px, in the six languages, with a 60-character
+  // name and a long preset name: the preset's name takes the « … », « — mineur » / « — sans âge » stays whole inside the pill
+  await guard("S1 barre4", async () => {
+    const MINOR = { fr: "mineur", en: "minor", de: "minderjährig", es: "menor", ja: "未成年", zh: "未成年" }, NOAGE = { fr: "sans âge", en: "no age", de: "ohne Alter", es: "sin edad", ja: "年齢なし", zh: "无年龄" };
+    const AW = packed(DUO, "duo-age-words", "import copy\nn = 'Maximilienne-Éléonore de la Tour d\\'Auvergne-Saint-Aubin Ville'\nm['identities']['clara-mercier']['name'] = n\n"
+      + "q = copy.deepcopy(m['presets']['default']); q['label'] = 'Clara at 12 (EN)'; q['age_override'] = {'value': 12, 'unit': 'years', 'basis': 'canonical'}; m['presets']['c12'] = q");
+    /* a file with no age anywhere (example 01, every age taken out), the same long name and a long preset name */
+    const NA = packed(path.join(ROOT, "spec", "examples", "01-clara-text-only"), "no-age-words", "def strip(x):\n    if isinstance(x, dict):\n        for k in ('age', 'age_override', 'birth_date', 'birthdate'): x.pop(k, None)\n        for v in x.values(): strip(v)\n    elif isinstance(x, list):\n        for v in x: strip(v)\nstrip(m)\n"
+      + "m['name'] = 'Maximilienne-Éléonore de la Tour d\\'Auvergne-Saint-Aubin Ville'\nfor q in m['presets'].values(): q['label'] = 'Clara autre (EN)'");
+    const seen = (p, word) => p.evaluate(word => { const s = document.getElementById("pillSub"), pill = document.getElementById("itemPill"), txt = s.textContent, i = txt.lastIndexOf(word);
+      if (i < 0) return { txt, found: false };
+      const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), r = document.createRange(); let pos = 0, st = false, n;
+      while ((n = w.nextNode())) { const L = n.data.length; if (!st && i < pos + L) { r.setStart(n, i - pos); st = true; } if (st && i + word.length <= pos + L) { r.setEnd(n, i + word.length - pos); break; } pos += L; }
+      const a = r.getBoundingClientRect(), b = s.getBoundingClientRect(), q = pill.getBoundingClientRect();
+      return { txt, found: true, whole: a.width > 0 && a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.right <= q.right - 2, word: Math.round(a.right), sub: Math.round(b.right), pill: Math.round(q.right),
+        hs: document.documentElement.scrollWidth > document.documentElement.clientWidth }; }, word);
+    const bad = []; let n0 = 0;
+    for (const l of ["fr", "en", "de", "es", "ja", "zh"]) for (const [f, pid, word] of [[AW, "c12", "— " + MINOR[l]], [NA, null, "— " + NOAGE[l]]]) {
+      const { ctx, p } = await open(f, { lang: l });
+      {
+        if (pid) { await p.click("#itemPill"); await p.selectOption("#itemList .it.cur select", pid); await p.waitForFunction(v => window.__player.P.pid === v && window.__player.P.gate, pid); await p.waitForTimeout(400); }
+        for (const w of [400, 800, 1100, 1400]) { await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(350); const r = await seen(p, word); n0++;
+          if (!r.found || !r.whole || r.hs) bad.push(`${l} ${w} px « ${r.txt} » ` + JSON.stringify(r)); }
+      }
+      await ctx.close();
+    }
+    check(!bad.length && n0 === 48, `S1 (r40-barre4): the pill's « — mineur » / « — sans âge » whole in the six languages at 400, 800, 1100 and 1400 px (${n0} states)` + (bad.length ? " — cut: " + bad.slice(0, 6).join(" | ") : ""));
+  });
+
+  // ---- S2 (r40-barre4, third look): Alt+↓ on the preset list opens it (as the CHANGELOG says) — the focus stays on it, nothing changes until an
+  // option is chosen in the popup; ↓ / ↑ / Home / End keep moving between the rows (B2 above)
+  await guard("S2 barre4", async () => {
+    const { ctx, p } = await open(CLARA);
+    await p.focus("#itemPill"); await p.keyboard.press("Enter"); await p.waitForTimeout(150); await p.keyboard.press("ArrowDown"); await p.waitForTimeout(150);
+    const at = () => p.evaluate(() => [document.activeElement.tagName, window.__player.P.pid, (document.querySelector("#itemList .it.cur select") || {}).value || null]);
+    const a = await at(); await p.keyboard.press("Alt+ArrowDown"); await p.waitForTimeout(300); const b = await at();
+    await p.keyboard.press("ArrowDown"); await p.waitForTimeout(150); await p.keyboard.press("Enter"); await p.waitForTimeout(900); const c = await at();
+    check(a[0] === "SELECT" && b[0] === "SELECT" && b[1] === a[1] && b[2] === a[1] && c[1] !== a[1] && c[0] === "BUTTON",
+      "S2 (r40-barre4): Alt+↓ on the preset list opens its popup — the focus stays on it, the preset unchanged; ↓ then Enter in the popup chooses the next preset " + JSON.stringify([a, b, c]));
+    await ctx.close();
   });
 
   // ---- M4: a real provider chosen — the bar keeps the model mark only when the model is refused or never tested

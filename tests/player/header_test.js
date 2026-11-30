@@ -5,7 +5,8 @@
    a model is chosen), « Ouvrir un .cof » and the icons Accueil ·
    Clair/sombre · Langue · Paramétrage in that order, the emoji alone (their name in the tooltip and as the accessible name). At 1400 px, with
    Clara Mercier and the Demo provider, and with a long provider line (OpenRouter and a long model name, capped at 180 px, its full text in
-   its tooltip): one row, at most 56 px high, no horizontal scroll, the text buttons keep their word, the icons their names. At 390 px
+   its tooltip; r40-barre4: a model never tested reads « ⚠ non testé », whole at 1400 and 1100 px, « ⚠ » alone at 800 px, the provider and
+   model in its tooltip and accessible name): one row, at most 56 px high, no horizontal scroll, the text buttons keep their word, the icons their names. At 390 px
    (phone) icons only, the words kept as accessible names, no horizontal scroll. The licence / origin mark is never cut: the summary shrinks first; on a phone the mark has its own line under the
    name (merge of the rights audit into lot 1, 2.d). Usage: node tests/player/header_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
@@ -18,6 +19,9 @@ const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".
 const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (!f.startsWith(ROOT)) { s.writeHead(403); return s.end(); } try { if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); s.writeHead(200, { "content-type": mime[path.extname(f)] || "application/octet-stream" }); s.end(fs.readFileSync(f)); } catch (e) { s.writeHead(404); s.end(); } });
 const HOME = { fr: "Accueil : fermer le personnage et sa conversation", en: "Home: close the character and its conversation", de: "Start: die Figur und ihr Gespräch schließen", es: "Inicio: cerrar el personaje y su conversación", ja: "ホーム：キャラクターとその会話を閉じる", zh: "首页：关闭角色及其对话" };
 const LN = { fr: "Français", en: "English", de: "Deutsch", es: "Español", ja: "日本語", zh: "中文" };
+const NEVER = { fr: "non testé", en: "not tested", de: "nicht getestet", es: "sin probar", ja: "未テスト", zh: "未测试" };
+/* r40-barre4: the model mark as seen — its visible text (innerText), whole or cut, its tooltip and its accessible name (aria-label, else its text) */
+const mark = p => p.evaluate(() => { const m = document.getElementById("modelState"); return { shown: m.getClientRects().length > 0, text: m.innerText.trim(), whole: m.scrollWidth <= m.clientWidth + 1, title: m.title, name: m.getAttribute("aria-label") || m.textContent }; });
 const SETTINGS = { fr: "Paramétrage", en: "Settings", de: "Einstellungen", es: "Ajustes", ja: "設定", zh: "设置" };
 
 (async () => {
@@ -59,10 +63,23 @@ const SETTINGS = { fr: "Paramétrage", en: "Settings", de: "Einstellungen", es: 
     check(s.mstate.shown && s.mstate.text === { fr: "⚠ Démonstration", en: "⚠ Demonstration", de: "⚠ Demonstration", es: "⚠ Demostración", ja: "⚠ デモ", zh: "⚠ 演示" }[l], `1400 px, ${l}: no model chosen — the « ${s.mstate.text} » pill`);
     await p.evaluate(() => { COFAI.settings.save({ provider: "openrouter", model: "anthropic/claude-sonnet-4.5-20250929", key: "sk-or-test-0000000000000000" }); renderInputHint(); });
     await p.waitForTimeout(200); const u = await layout(p);
-    check(u.oneRow && u.mstate.shown && /claude-sonnet/.test(u.mstate.text) && /OpenRouter/.test(u.mstate.text), `1400 px, ${l}: a model chosen, never tested — its warning stays in the bar (« ${u.mstate.text} »), one row`);
+    /* r40-barre4 (third look, S3): the warning is read first — « ⚠ non testé », whole —, the provider and model in its tooltip and accessible name
+       (the 1400 px line had « OpenRouter · anthropic/… », the « non testé » never in sight) */
+    const um = await mark(p);
+    check(u.oneRow && u.mstate.shown && um.text === "⚠ " + NEVER[l] && um.whole && /OpenRouter · anthropic\/claude-sonnet-4\.5-20250929 · /.test(um.title) && um.title.includes(NEVER[l]) && /OpenRouter · anthropic\/claude-sonnet-4\.5-20250929 · /.test(um.name) && um.name.includes(NEVER[l]),
+      `1400 px, ${l}: a model chosen, never tested — its warning stays in the bar, read in full (« ${um.text} »), the provider and model in its tooltip and accessible name, one row ` + JSON.stringify(um));
     await p.evaluate(() => { COFAI.settings._mark("openrouter", true); renderInputHint(); });
     await p.waitForTimeout(200); const t = await layout(p), o2 = await p.evaluate(() => ({ left: Math.round(document.getElementById("btnOpen").getBoundingClientRect().left), hint: document.getElementById("inputHint").textContent }));
     check(t.oneRow && !t.mstate.shown && o2.left === o1 && /OpenRouter/.test(o2.hint), `1400 px, ${l}: a model chosen and tested — no pill, no model line in the bar, « Ouvrir un .cof » at the same place (${o1} → ${o2.left} px), the provider named under the input (« ${o2.hint.slice(0, 50)} »)`);
+    await ctx.close();
+  }
+  // r40-barre4 (third look, S3): at 1100 px the short warning whole; under 1100 px the mark alone (« ⚠ »), the same tooltip and accessible name
+  for (const l of ["fr", "en", "de", "es", "ja", "zh"]) for (const w of [1100, 800]) {
+    const { ctx, p } = await open(l, w, 900);
+    await p.evaluate(() => { COFAI.settings.save({ provider: "openrouter", model: "anthropic/claude-sonnet-4.5-20250929", key: "sk-or-test-0000000000000000" }); renderInputHint(); });
+    await p.waitForTimeout(250); const um = await mark(p), sc = await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+    check(um.shown && um.whole && um.text === (w >= 1100 ? "⚠ " + NEVER[l] : "⚠") && um.title.includes("anthropic/claude-sonnet-4.5-20250929 · " + NEVER[l]) && um.name.includes("anthropic/claude-sonnet-4.5-20250929 · " + NEVER[l]) && sc,
+      `${w} px, ${l}: a model never tested — « ${um.text} » in the bar, whole; the sentence in its tooltip and accessible name; no horizontal scroll ` + JSON.stringify(um));
     await ctx.close();
   }
   // owner's review of 29 Nov. (1): the title at the true centre of the bar (± 1 px), never overlapping; with Clara (one character) and the
