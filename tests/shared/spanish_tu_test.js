@@ -52,6 +52,14 @@ const strs = t => [...t.matchAll(JSSTR)].map(m => uq(m[1]));
   walk("tools/announce"); const es = []; const flat = v => typeof v === "string" ? es.push(v) : v && typeof v === "object" && Object.values(v).forEach(flat);
   for (const f of out) flat(JSON.parse(read(f)));
   const h = hits("announce", es); check(out.length >= 6 && h.length === 0, `Spanish home, compare, memories and psyche pages (${out.length} files, ${es.length} strings): none with « usted »` + (h.length ? " — " + h.slice(0, 6).join(" | ") : "")); }
+{ const g = read("builder/guide_src.py"), i = g.indexOf('G["es"]'), j = g.indexOf('G["', i + 5), es = g.slice(i, j > 0 ? j : undefined);
+  check(es.includes("«Confirmar: adulto» es tu declaración") && es.includes("«Tu personaje está listo para revisar»") && es.includes("parte de tu descripción")
+    && es.includes("tus mensajes llevan el nombre que indiques") && !/«Confirmar: adulto» es su declaración|«Su personaje/.test(es),
+    "builder/guide_src.py G[\"es\"] (second reader): « es tu declaración », « Tu personaje está listo », « tu descripción », « tus mensajes »"); }
+{ const t = read("tools/viewer-cai/gen.py"), cai = read("tools/import-page/template.html"), rd = read("README.es.md");
+  check(t.includes('"Te damos la bienvenida — tus conversaciones de Character.AI"') && t.includes("grafo de los recuerdos del personaje")
+    && cai.includes("sigue siendo de esa persona: tu archivo") && rd.includes("Todo ocurre en tu navegador") && !rd.includes("en su navegador"),
+    "explorer welcome, import page and README.es.md (second reader): « Te damos la bienvenida », « los recuerdos del personaje », « de esa persona », « tu navegador »"); }
 { const lines = read("README.es.md").split("\n"); const h = hits("README.es.md", lines);
   check(h.length === 0, "README.es.md: no « usted »" + (h.length ? " — " + h.join(" | ") : "")); }
 
@@ -69,6 +77,10 @@ const strs = t => [...t.matchAll(JSSTR)].map(m => uq(m[1]));
       check(Array.isArray(es) && es.length > 40 && h.length === 0, `${pg}: ${es ? es.length : 0} Spanish strings loaded, none with « usted »` + (h.length ? " — " + h.slice(0, 6).join(" | ") : ""));
       if (pg === "builder/") check(await p.evaluate(() => I18N.es["Choix par défaut : vérifiez-le."] === "Opción por defecto: compruébala." && I18N.es["Sensible : à vous de choisir — case cochée = gardé"] === "Sensible: tú decides — casilla marcada = guardado"),
         "builder: « compruébala » and « tú decides » (the strings lot 1 and r40 had written with « usted »)");
+      if (pg === "builder/") check(await p.evaluate(() => /cuando quieras:/.test(I18N.es["Rouvrir à tout moment : bouton 🏠 de l'en-tête."]) && /cuando quieras:/.test(I18N.es["Revenir à cet écran à tout moment : bouton 🏠 de l'en-tête."])
+          && I18N.es["Précisez son genre"] === "Indica su género" && /si tienes dudas\.$/.test(I18N.es["Différent du modèle de texte : laissez la valeur proposée si vous ne savez pas."])
+          && I18N.es["Bienvenue dans le builder COF"] === "Te damos la bienvenida al builder de COF"),
+        "builder (second reader): « cuando quieras », « Indica su género », « si tienes dudas », « Te damos la bienvenida » (no « quiera », no masculine « seguro » / « Bienvenido » for the user)");
       await p.close();
     }
   } finally { await browser.close(); server.close(); }
