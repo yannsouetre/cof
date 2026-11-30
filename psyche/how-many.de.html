@@ -283,6 +283,8 @@ table.prof tbody th{font-weight:500;color:var(--ink);width:22%}
 @media (max-width:720px){.tiles{grid-template-columns:1fr 1fr}.sim .row{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}
  .ladder li,.ladder .ax{grid-template-columns:1fr 70px}.ladder .l{grid-column:1/-1}.ladder .ax>span:first-child,.ladder .ax b.odd{display:none}.hero .top .crumb{display:none}
  .sbars .b{grid-template-columns:118px 1fr 70px}.res .t{font-size:36px}table.prof{font-size:13px}table.prof th,table.prof td{padding:7px 4px}}
+/* P9 (1.2.4): at phone width a long button label wraps, and the tables break their long words, instead of widening the page */
+@media (max-width:640px){.btns.row3 .btn{white-space:normal;max-width:100%}table.prof th,table.prof td,table.cmp th,table.cmp td{overflow-wrap:anywhere;hyphens:auto}}
 </style>
 </head>
 <body>
