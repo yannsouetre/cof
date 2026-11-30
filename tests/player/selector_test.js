@@ -18,6 +18,8 @@
    (M5); a 60-character name on two lines, the preset list whole (M7).
    r40-barre4 (independent third look): the pill's « — mineur » / « — sans âge » whole at 400, 800, 1100 and 1400 px in the six languages (S1);
    Alt+↓ on a preset list opens it (S2); a long name keeps the larger share of its row, broken between words, the list under it (S4).
+   r41 (leftovers of the selector review): in a group scene, a member's line carries its preset's age word as the pill does (« — mineur »,
+   « — sans âge »); the open list's preset options say « — sans âge » for a preset with no age, as they say « — mineur ».
    Usage: node tests/player/selector_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os");
@@ -268,6 +270,40 @@ const GRP = { fr: "Scène de groupe", en: "Group scene", de: "Gruppenszene", es:
     await p.click("#itemPill"); await p.waitForTimeout(150);
     const rows = await p.evaluate(() => [...document.querySelectorAll("#itemList .it")].map(r => r.querySelector(".t small").textContent));
     check(rows.length === 2 && rows.every(x => x.includes("personnage sous licence : Saga Imaginaire")), "M1: in the open list, each licensed member's mark on its line " + JSON.stringify(rows));
+    await ctx.close(); }
+  });
+
+  // ---- r41 (selector review, leftovers): the age word on a group member's line, and « — sans âge » in the list's options
+  await guard("r41", async () => {
+  { const STRIP = "def strip(x):\n    if isinstance(x, dict):\n        for k in ('age', 'age_override', 'birth_date', 'birthdate', 'apparent_age'): x.pop(k, None)\n        for v in x.values(): strip(v)\n    elif isinstance(x, list):\n        for v in x: strip(v)\n";
+    // Clara: an adult preset (29) and a 12-year-old one; Martien: no age anywhere in the file
+    const AG = packed(DUO, "duo-ages", "import copy\n" + STRIP + "q = copy.deepcopy(m['presets']['default'])\nstrip(m)\nm['presets']['default']['age_override'] = {'value': 29, 'unit': 'years', 'basis': 'canonical'}\nm['presets']['fr']['age_override'] = {'value': 29, 'unit': 'years', 'basis': 'canonical'}\nstrip(q); q['label'] = 'Clara at 12 (EN)'; q['age_override'] = {'value': 12, 'unit': 'years', 'basis': 'canonical'}; m['presets']['young12'] = q");
+    for (const [lang, MIN, NOA] of [["fr", "mineur", "sans âge"], ["en", "minor", "no age"], ["es", "menor", "sin edad"]]) {
+      const { ctx, p } = await open(AG, { lang });
+      await p.click("#itemPill"); await p.waitForTimeout(200);
+      const opts = await p.evaluate(() => [...document.querySelectorAll("#itemList .it.cur select option")].map(o => o.value + "=" + o.textContent));
+      check(opts.includes("young12=Clara at 12 (EN) — " + MIN) && opts.includes("default=Clara — young adult (EN)"), `r41, ${lang}: the list's options — « — ${MIN} » on the minor's preset, no word on the adult's ` + JSON.stringify(opts));
+      await p.selectOption("#itemList .it.cur select", "young12"); await p.waitForFunction(() => window.__player.P.pid === "young12"); await p.waitForTimeout(400);
+      const pill = await p.evaluate(() => document.getElementById("pillSub").textContent);
+      await openList(p);
+      await p.check('#itemList .it[data-id="martien"] input[type=checkbox]'); await p.waitForSelector("#dlgGroup.on", { timeout: 8000 });
+      await p.click("#btnGrpStart"); await p.waitForFunction(() => window.__player.P.group); await p.waitForTimeout(600);
+      await openList(p);
+      const rows = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll("#itemList .it")].map(r => [r.dataset.id, r.querySelector(".t small").textContent])));
+      check(pill === "Clara at 12 (EN) — " + MIN && rows["clara-mercier"].includes("Clara at 12 (EN) — " + MIN) && rows["clara-mercier"].endsWith(pill.slice(pill.indexOf(" — "))),
+        `r41, ${lang}: in a group scene, the minor member's line carries the pill's « — ${MIN} » ` + JSON.stringify([pill, rows["clara-mercier"]]));
+      check(rows["martien"].endsWith(" — " + NOA), `r41, ${lang}: in a group scene, the line of a member with no age says « — ${NOA} » ` + JSON.stringify(rows["martien"]));
+      await p.uncheck('#itemList .it[data-id="clara-mercier"] input[type=checkbox]'); await p.waitForFunction(() => !window.__player.P.group); await p.waitForTimeout(600);
+      await openList(p);
+      const m = await p.evaluate(() => [window.__player.P.iid, [...document.querySelectorAll("#itemList .it.cur select option")].map(o => o.textContent), document.getElementById("pillSub").textContent]);
+      check(m[0] === "martien" && m[1].length === 1 && m[1][0].endsWith(" — " + NOA) && m[2] === m[1][0], `r41, ${lang}: the list's option of a preset with no age says « — ${NOA} », as the pill does ` + JSON.stringify(m));
+      await ctx.close();
+    }
+    // a file without identities and without any age (B1's line): its option says « — sans âge » too
+    const NA = packed(path.join(ROOT, "spec", "examples", "01-clara-text-only"), "sans-age-r41", STRIP + "strip(m)");
+    const { ctx, p } = await open(NA); await p.click("#itemPill"); await p.waitForTimeout(200);
+    const o = await p.evaluate(() => [...document.querySelectorAll("#itemList .it select option")].map(x => x.textContent));
+    check(o.length >= 1 && o.every(x => x.endsWith(" — sans âge")), "r41: a file without identities nor ages — every option of its line says « — sans âge » " + JSON.stringify(o));
     await ctx.close(); }
   });
 

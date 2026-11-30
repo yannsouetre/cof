@@ -1642,10 +1642,11 @@ function renderItemList(list) {
     const av = cur && !grp ? (() => { const a = $("#portrait").cloneNode(true); a.removeAttribute("id"); return a; })() : C.avatar(d, { name: nm, key: iid || nm });
     const mk = mpid ? ipMarkOf(mpid) : "";                        // M1: in a group, each licensed member's mark on its own line
     list.appendChild(C.item(d, {
-      id: iid === null ? "__root" : iid, name: nm, sub: t("iselKind") + (mpid ? " · " + presetName(mpid) : "") + (mk ? " · " + mk : ""), avatar: av, current: cur,
+      /* r41 (selector review, leftover 1): in a group scene, a member's line carries its preset's age word as the pill does (« — mineur », « — sans âge ») */
+      id: iid === null ? "__root" : iid, name: nm, sub: t("iselKind") + (mpid ? " · " + presetName(mpid) + presetAgeWord(mpid) : "") + (mk ? " · " + mk : ""), avatar: av, current: cur,
       onPick: lock ? null : () => { if (one) { ISEL.close(true); return; } ISEL.close(true); pickVia("#selIdentity", iid); },
       /* M3: a preset chosen closes the list, as a character chosen does — then the former list's handler (gates, notices, as before) */
-      select: one && ps.length ? { label: t("iselPresetOf", { name: nm }), value: P.pid, disabled: lock, options: ps.map(p => ({ value: p, label: presetName(p) + gateMinorLabel(p) })), onChange: v => { ISEL.close(true); pickVia("#selPreset", v); } } : null,
+      select: one && ps.length ? { label: t("iselPresetOf", { name: nm }), value: P.pid, disabled: lock, options: ps.map(p => ({ value: p, label: presetName(p) + presetAgeWord(p) })), onChange: v => { ISEL.close(true); pickVia("#selPreset", v); } } : null,
       check: multi ? { label: t("iselTick", { name: nm }), checked: cur, disabled: lock, onChange: (on, box) => iselTick(iid, on, box) } : null,
     }));
   }
@@ -1677,6 +1678,9 @@ function pillAgeWord() { const g = P.gate || {}; return gateMinorLabel(P.pid) ||
 /* M1 (r40-barre3): the licence mark of a preset (the file's tags.ip: a named work, or « not original »), the words of the header's line */
 function ipMarkOf() { const ip = (P.cof && P.cof.manifest && P.cof.manifest.tags && P.cof.manifest.tags.ip) || {}; const w = [ip.franchise, ip.based_on].filter(x => typeof x === "string" && x.trim()).map(x => x.trim()).join(" — "); return w ? t("licensedBy", { w }) : ip.original === false ? t("ipUnnamed") : ""; }
 function gateMinorLabel(p) { const a = SI.presetAge(M(), p); return a !== null && a < 18 ? " — " + t("minorTag") : ""; }
+/* r41 (selector review, leftover 2): the open list's words for a preset — « — mineur » as gateMinorLabel, and « — sans âge » for a preset with no age
+   in the file (treated as a minor's, as the pill says) */
+function presetAgeWord(p) { return gateMinorLabel(p) || (SI.presetAge(M(), p) === null ? " — " + t("noAgeTag") : ""); }
 async function renderHeader() {
   const m = M(), iv = identityView(P.pid), name = iv.name || m.name || "?";
   $("#charName").textContent = P.group ? P.group.members.map(speakerName).join(", ") : name;
