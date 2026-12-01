@@ -94,10 +94,24 @@ def builder_translations(builder: str) -> dict:
     return out
 
 
+# G5 (1.2.4): the builder's ZIP reader (`zipRead`, for a whole .cof) is never called on this page — the import reads its sources
+# with the readers of cai-core — so it is left out of the copy (dead code is code a review must still read). The block must hold it
+# exactly once; nothing else on the page may name it.
+UNUSED_ZIP = re.compile(r"/\* ---- ZIP reader ---- \*/\nasync function zipRead\(buf\)\{\n.*?\n  return files;\n\}\n", re.S)
+
+
+def drop_unused(zip_block: str) -> str:
+    found = UNUSED_ZIP.findall(zip_block)
+    if len(found) != 1:
+        sys.exit("builder/index.html: the shared zip block no longer holds zipRead exactly once — update UNUSED_ZIP in tools/import-page/gen.py")
+    return UNUSED_ZIP.sub("", zip_block)
+
+
 def render() -> str:
     builder = (ROOT / "builder/index.html").read_text("utf-8")
     tpl = (ROOT / "tools/import-page/template.html").read_text("utf-8")
     blocks = shared_blocks(builder)
+    blocks["zip"] = drop_unused(blocks["zip"])
     for name, body in blocks.items():
         mark = f"/*@shared:{name}@*/"
         if tpl.count(mark) != 1:
@@ -111,6 +125,8 @@ def render() -> str:
     if tpl.count(mark) == 1:
         import json as _j
         tpl = tpl.replace(mark, "/* <i18n:builder> (the builder's own words, copied by tools/import-page/gen.py) */Object.assign(UI," + _j.dumps(builder_translations(builder), ensure_ascii=False, separators=(",", ":")) + ");/* </i18n:builder> */")
+    if "zipRead" in tpl:
+        sys.exit("import page: zipRead is named although it is left out of the copy (G5) — keep it in the page, or stop calling it")
     left = re.findall(r"/\*@shared:[\w-]+@\*/", tpl)
     if left:
         sys.exit(f"template.html: unknown markers {left}")
