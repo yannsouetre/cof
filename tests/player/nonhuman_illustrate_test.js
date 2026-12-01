@@ -142,7 +142,7 @@ const UNKNOWN_FR = "Illustrer est désactivé pour ce preset : sans âge dans le
     assert.ok(ctx && !/\*/.test(req) && ctx.length <= 600 && /^[A-Z]/.test(ctx) && /[.!?]$/.test(ctx) && !/^(?:gazing|ruffles|it was|the best)/i.test(ctx), JSON.stringify(ctxLine));
     assert.ok(/^(Tell me about the forest|Plume ruffles her feathers|I think about the old oak|Really, it was the best perch)/.test(ctx), "the context starts at the beginning of a sentence: " + ctx.slice(0, 80));
     const fn = await pg.evaluate(() => { const f = window.__player.imageContext; return [f("*smiles* Hello there. *waves*", 600), f("x ".repeat(400), 41), f("A short one.", 600)]; });
-    assert.deepStrictEqual(fn, ["smiles. Hello there. waves.", "… " + "x ".repeat(19).trim() + " x", "A short one."].map((x, i) => i === 1 ? fn[1] : x), JSON.stringify(fn));
+    assert.deepStrictEqual(fn, ["Smiles. Hello there. Waves.",   /* P34 (1.2.4): a sentence after a full stop starts with a capital */ "… " + "x ".repeat(19).trim() + " x", "A short one."].map((x, i) => i === 1 ? fn[1] : x), JSON.stringify(fn));
     assert.ok(fn[1].startsWith("… x") && !fn[1].includes("*"), JSON.stringify(fn[1]));
     ok("P31: the image request built with the Demo provider carries the conversation's context in whole sentences (it starts at a sentence, ends with one, at most 600 characters), with no asterisk: « " + ctx.slice(0, 60) + "… »");
     await pg.ctx.close(); }
