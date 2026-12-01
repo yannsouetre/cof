@@ -292,9 +292,9 @@ function unpackAll(file) { const d = path.join(WORK, "unz-" + path.basename(file
     const v = await open(""); const vl = []; v.on("dialog", d => vl.push(d.message())); await v.goto(v.url().replace(/builder\/.*$/, "viewer/index.html")); await v.waitForTimeout(500);
     await v.evaluate(() => { try { localStorage.setItem("cof-viewer-lang", "fr"); } catch (e) { } });
     await v.setInputFiles("#file", dupf); await v.waitForTimeout(1500);
-    /* F1 (1.2.4): the explorer says it in its conformity line — a count, no name, no window (it was an alert naming the member) */
+    /* F1 (1.2.4): the explorer says it in its conformity line — a count and the member's name (acceptance 3-4: as the alert it replaced), no window */
     const line = await v.evaluate(() => { const el = document.getElementById("confLine"); return el && !el.hidden ? el.textContent : ""; });
-    check(!vl.length && /1 (membre en double|duplicate member)/.test(line) && !line.includes(member) && await v.evaluate(() => !document.getElementById("app").hidden), "B6 explorer: opened, with the warning in one line, no window (" + line.slice(0, 160) + (vl.length ? " | dialog: " + vl[0].slice(0, 80) : "") + ")"); await v.ctx.close(); }
+    check(!vl.length && /1 (membre en double|duplicate member)/.test(line) && line.includes(member) && await v.evaluate(() => !document.getElementById("app").hidden), "B6 explorer: opened, with the warning in one line, no window (" + line.slice(0, 160) + (vl.length ? " | dialog: " + vl[0].slice(0, 80) : "") + ")"); await v.ctx.close(); }
 
   /* ---------- 9. lot 14b B8: the declared minor follows the same list as `cof validate` ---------- */
   { const cast = fs.readFileSync(path.join(ROOT, "cli", "cof_cli", "cast.py"), "utf8"), val = fs.readFileSync(path.join(ROOT, "cli", "cof_cli", "validate.py"), "utf8"), psy = fs.readFileSync(path.join(ROOT, "cli", "cof_cli", "psyche.py"), "utf8");

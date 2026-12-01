@@ -69,12 +69,13 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   let r = await open(fr, "good");
   check(r.app && !r.shown, "a conformant file: no line");
   const cases = { missing: ["1 fichier déclaré absent"], hash: ["2 fichiers dont la taille ou l'empreinte ne correspond pas"], size: ["1 fichier dont la taille ou l'empreinte ne correspond pas"],
-    paths: ["3 chemins dangereux"], dup: ["2 membres en double (la dernière copie est lue)"], mime: ["le marqueur « mimetype » manque ou est faux"] };
+    paths: ["3 chemins dangereux"], dup: ["2 membres en double (la dernière copie est lue) : « manifest.json », « COF.md »"], mime: ["le marqueur « mimetype » manque ou est faux"] };
   for (const [n, want] of Object.entries(cases)) {
     r = await open(fr, n);
     check(r.app && r.shown && r.text.startsWith("⚠ Ce fichier n'est pas conforme :") && want.every(w => r.text.includes(w)) && /cof validate/.test(r.text) && !fr.dialogs.length,
       `${n}: the file is shown, with one line (${r.text}) and no window (${fr.dialogs.join(" | ")})`);
-    check(!/evil|abs\.txt|win\.txt|COF\.md|manifest\.json|\.png|\.jpg|\.webp/.test(r.text), `${n}: the line names no file`);
+    /* acceptance 3-4: the duplicate members are named, as the window the line replaced named them; the other kinds name no file */
+    if (n !== "dup") check(!/evil|abs\.txt|win\.txt|COF\.md|manifest\.json|\.png|\.jpg|\.webp/.test(r.text), `${n}: the line names no file`);
   }
   for (const f of fs.readdirSync(path.join(ROOT, "viewer", "samples")).filter(x => x.endsWith(".cof"))) {      // the published samples: no line
     fs.copyFileSync(path.join(ROOT, "viewer", "samples", f), path.join(WORK, "sample-" + f));
