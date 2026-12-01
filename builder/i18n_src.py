@@ -1190,7 +1190,8 @@ W2 = {
 # ---- « Aléatoire »: options, seed, without / with AI
 "Options du tirage": ("Draw options","Optionen der Ziehung","Opciones del sorteo","抽取选项","抽選のオプション"),
 "au hasard": ("at random","zufällig","al azar","随机","ランダム"),
-"Archétype": ("Archetype","Archetyp","Arquetipo","原型","元型"),
+# owner's decision of 30 Nov. 2026: the principal archetype is labelled « Archétype narratif » wherever a screen names that field
+"Archétype narratif": ("Narrative archetype","Erzählarchetyp","Arquetipo narrativo","叙事原型","物語上の元型"),
 "Graine": ("Seed","Startwert","Semilla","种子","シード"),
 "Nouvelle graine": ("New seed","Neuer Startwert","Nueva semilla","新种子","新しいシード"),
 "Même graine et mêmes options : même tirage. Un âge sous 18 ans est possible ; le personnage suit alors les règles des mineurs.": ("Same seed and same options: same draw. An age under 18 is possible; the character then follows the rules for minors.","Gleicher Startwert und gleiche Optionen: gleiche Ziehung. Ein Alter unter 18 ist möglich; die Figur folgt dann den Regeln für Minderjährige.","Misma semilla y mismas opciones: mismo sorteo. Es posible una edad inferior a 18 años; el personaje sigue entonces las reglas de los menores.","相同种子和相同选项：相同结果。可以设定 18 岁以下的年龄；此时角色遵循未成年人的规则。","同じシードと同じ選択なら同じ結果です。18 歳未満の年齢も可能で、その場合は未成年のルールに従います。"),
@@ -1525,7 +1526,7 @@ W2 = {
 "Ses buts (un par ligne)": ("Their goals (one per line)","Ziele (eines pro Zeile)","Sus objetivos (uno por línea)","目标（每行一个）","目標（1行に1つ）"),
 "Ses craintes (une par ligne)": ("Their fears (one per line)","Ängste (eine pro Zeile)","Sus miedos (uno por línea)","恐惧（每行一个）","恐れ（1行に1つ）"),
 "Ses valeurs (séparées par des virgules)": ("Their values (comma-separated)","Werte (durch Kommas getrennt)","Sus valores (separados por comas)","价值观（用逗号分隔）","価値観（カンマ区切り）"),
-"Son archétype": ("Their archetype","Archetyp","Su arquetipo","原型","アーキタイプ"),
+"Son archétype narratif": ("Their narrative archetype","Erzählarchetyp","Su arquetipo narrativo","叙事原型","物語上のアーキタイプ"),
 "Le motif qu'il incarne.": ("The pattern they embody.","Das Muster, das die Figur verkörpert.","El modelo que encarna.","他所体现的模式。","体現している型。"),
 "Avez-vous une image du personnage ?": ("Do you have a picture of the character?","Haben Sie ein Bild der Figur?","¿Tienes una imagen del personaje?","您有这个角色的图片吗？","キャラクターの画像はありますか？"),
 "Une photo ou un dessin. Elle reste dans votre navigateur.": ("A photo or a drawing. It stays in your browser.","Ein Foto oder eine Zeichnung. Es bleibt in Ihrem Browser.","Una foto o un dibujo. Se queda en tu navegador.","照片或绘画。它只保存在您的浏览器中。","写真またはイラスト。ブラウザの中にとどまります。"),

@@ -68,7 +68,7 @@ const COFSOUL = (() => {
     const L = String(lang).toLowerCase().startsWith("fr") ? "fr" : "en", out = [];
     const a = ps.archetype;
     if (isObj(a) && a.value) { const word = textIn(a.label, lang) || (a.model === "pearson-12" ? (W.ARCH[L][a.value] || a.value) : a.value);
-      const sec = (a.secondary || []).map(x => W.ARCH[L][x] || x); let line = (L === "fr" ? "Archétype" : "Archetype") + ": " + word;
+      const sec = (a.secondary || []).map(x => W.ARCH[L][x] || x); let line = (L === "fr" ? "Archétype narratif" : "Narrative archetype") + ": " + word;   // owner's decision of 30 Nov. 2026 (twin: cast.py)
       if (sec.length) line += " (" + (L === "fr" ? "secondaire" : "secondary") + ": " + sec.join(", ") + ")";
       if (a.model === "pearson-12") line += L === "en" ? " — Mark & Pearson" : " — modèle Mark & Pearson";
       out.push(line); }

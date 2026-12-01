@@ -280,7 +280,7 @@ def psyche_lines(psyche: dict | None, lang: str) -> list[str]:
     if isinstance(a, dict) and a.get("value"):
         word = text_in(a.get("label"), lang) or (ARCHETYPE_WORDS[L].get(a["value"], a["value"]) if a.get("model") == "pearson-12" else a["value"])
         sec = [ARCHETYPE_WORDS[L].get(x, x) for x in (a.get("secondary") or [])]
-        line = ("Archétype" if L == "fr" else "Archetype") + f": {word}"
+        line = ("Archétype narratif" if L == "fr" else "Narrative archetype") + f": {word}"   # owner's decision of 30 Nov. 2026 (twin: cofsoul.js)
         if sec:
             line += " (" + ("secondaire" if L == "fr" else "secondary") + ": " + ", ".join(sec) + ")"
         if a.get("model") == "pearson-12":
