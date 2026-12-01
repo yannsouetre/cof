@@ -40,7 +40,9 @@ def test_a_failed_write_keeps_the_previous_archive_and_the_manifest(tmp_path):
     d = tmp_path / "clara"
     shutil.copytree(EXAMPLE, d)
     (d / "Documents").mkdir()
-    (d / "Documents" / "notes.bin").write_bytes(os.urandom(3 * 1024 * 1024))   # incompressible: the archive outgrows the limit
+    import random                                                     # incompressible, and the same at every run: a `.bin` starting with
+    noise = random.Random(30).randbytes(3 * 1024 * 1024)              # 0x80 reads as a pickle and validation refuses it (1 run in 256 with
+    (d / "Documents" / "notes.dat").write_bytes(b"N" + noise[1:])      # os.urandom — the reason the review could not reproduce it)
     out = tmp_path / "clara.cof"
     r = _pack([str(d), "-o", str(out)], tmp_path, limited=False)
     assert r.returncode == 0, r.stdout + r.stderr
