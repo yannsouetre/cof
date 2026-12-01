@@ -1659,7 +1659,8 @@ W2 = {
 "Votre personnage est construit : {f} ({s}).": ("Your character is built: {f} ({s}).","Ihre Figur ist erstellt: {f} ({s}).","Tu personaje está construido: {f} ({s}).","您的角色已构建：{f}（{s}）。","キャラクターを作成しました：{f}（{s}）。"),
 "Le fichier est dans vos téléchargements. Et maintenant ?": ("The file is in your downloads. What next?","Die Datei ist in Ihren Downloads. Und jetzt?","El archivo está en tus descargas. ¿Y ahora?","文件已在下载文件夹中。接下来呢？","ファイルはダウンロードフォルダにあります。次は？"),
 "L'ouvrir dans le player": ("Open it in the player","Im Player öffnen","Abrirlo en el reproductor","在播放器中打开","プレーヤーで開く"),
-"pour lui parler (avec votre IA)": ("to talk with it (with your AI)","um mit ihr zu sprechen (mit Ihrer KI)","para hablar con él (con tu IA)","与它对话（使用您的 AI）","会話する（あなたの AI で）"),
+# P27 in the guided mode (acceptance 3-4): the button says what the player's box says (packet 4) — a model, or the demonstration that works without one
+"pour lui parler, avec un modèle d'IA — ou la démonstration, qui marche sans": ("to talk with it, with an AI model — or the demonstration, which works without one","um mit ihr zu sprechen, mit einem KI-Modell — oder mit der Demonstration, die ohne auskommt","para hablar con él, con un modelo de IA, o con la demostración, que funciona sin él","与它对话：使用 AI 模型——或试试演示，它无需模型也能运行","会話する：AI モデルで。または、モデルなしで動くデモで"),
 "L'ouvrir dans l'explorateur": ("Open it in the explorer","Im Explorer öffnen","Abrirlo en el explorador","在查看器中打开","エクスプローラーで開く"),
 "puis déposez-y le fichier": ("then drop the file there","dann die Datei dort ablegen","y luego suelta allí el archivo","然后把文件拖进去","そこにファイルをドロップ"),
 "Le modifier dans le mode avancé": ("Edit it in the advanced mode","Im erweiterten Modus bearbeiten","Modificarlo en el modo avanzado","在高级模式中修改","詳細モードで編集"),
