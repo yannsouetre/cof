@@ -98,7 +98,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   { /* R8: « Archétypes secondaires » — two optional selects (no more than two), never the primary nor twice the same; Rôle narratif under Valeurs */
     await d2.p.evaluate(() => { setMode("advanced"); curCat = "personality"; go("elements"); renderTabs(); renderPanel(); }); await d2.p.waitForTimeout(300);
     const r8 = await d2.p.evaluate(() => ({ n: document.querySelectorAll("[data-arsec]").length, multi: !!document.querySelector('select[data-card="archetype_secondary"]'), opts: document.querySelector('[data-arsec="0"]').options.length }));
-    check(r8.n === 2 && !r8.multi && r8.opts === 13, "R8: two selects « (optionnel) Archétype secondaire 1 / 2 » (12 archetypes + none), no multi-select");
+    check(r8.n === 2 && !r8.multi && r8.opts === 13, "R8: two selects « (optionnel) Archétype narratif secondaire 1 / 2 » (12 archetypes + none), no multi-select");
     const vid = await d2.p.evaluate(() => Object.keys(S.elements.personality.variants).find(k => S.elements.personality.variants[k].card));
     await d2.p.selectOption('[data-arsec="0"]', "sage"); await d2.p.waitForTimeout(100);
     const prim = await d2.p.evaluate(() => [document.querySelector('[data-arsec="0"]').value]);

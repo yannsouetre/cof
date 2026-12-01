@@ -2,7 +2,7 @@
 /* Builder, explorer, exports — the principal archetype is labelled « Archétype narratif » (owner's decision of 30 Nov. 2026).
    (1) the advanced mode's personality sheet: the label of [data-card=archetype] in the six languages;
    (2) the guided question of the same field (« Son archétype narratif ») and the random draw's option, in the six languages;
-   (3) the secondary archetypes' labels are unchanged (« (optionnel) Archétype secondaire 1 »);
+   (3) the secondary archetypes' labels follow (owner, 1 Dec. 2026): « (optionnel) Archétype narratif secondaire 1 »;
    (4) the explorer's word for the badge « {archetype} : … » of a personality, in the six languages;
    (5) the card / SOUL.md line: the builder's copy of cofsoul.js and `cof export --format soul` say « Narrative archetype: … »;
    no field of the format, no id changes (the select still writes card.archetype).
@@ -30,7 +30,7 @@ const WANT = { fr: "Archétype narratif", en: "Narrative archetype", de: "Erzäh
     check(r.written === "archetype:14", `(1) ${lang}: the same select (data-card="archetype", none + 12 + free) ${r.written}`);
     check(lang === "fr" ? r.guided === "Son archétype narratif" && r.draw === "Archétype narratif" : r.guided.toLowerCase().includes(WANT[lang].toLowerCase()) && r.draw.includes(WANT[lang]),
       `(2) ${lang}: the guided question « ${r.guided} » and the draw's option « ${r.draw} »`);
-    if (lang === "fr" || lang === "en") check(lang === "fr" ? r.sec === "(optionnel) Archétype secondaire 1" : r.sec === "(optional) Secondary archetype 1", `(3) ${lang}: the secondary archetype's label unchanged « ${r.sec} »`);
+    if (lang === "fr" || lang === "en") check(lang === "fr" ? r.sec === "(optionnel) Archétype narratif secondaire 1" : r.sec === "(optional) Secondary narrative archetype 1", `(3) ${lang}: the secondary archetype's label says « narratif » too « ${r.sec} »`);
     await p.ctx.close();
   }
   { const v = await open("en", "/viewer/index.html");
