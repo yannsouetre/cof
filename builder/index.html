@@ -9530,7 +9530,7 @@ function gHtml(){const sec=gSec(),cur=gCurrent(sec),vis=gVisible(sec);const I=gI
     if((gLoopOn(sec)?sec.loop.qs:sec.qs).some(q=>q.adv)&&(!cur||cur.adv||!G.more[sec.id]&&!cur))body+=`<button type="button" class="linkbtn gmorebtn" data-gmore aria-expanded="${!!G.more[sec.id]}">${G.more[sec.id]?t("Moins de questions"):t("Aller plus loin")}</button>`}
   const allOpt=sec.loop?!gLoopOn(sec)&&!sec.loop.list().length:vis.filter(q=>q.kind!=="info").every(q=>q.optional);
   const nav=`<div class="gfoot">${G.sec>0?`<button type="button" class="btn" data-gprev>${t("Section précédente")}</button>`:""}<span style="flex:1"></span>${sec.id!=="file"&&allOpt&&(sec.loop||gVisible(sec).some(q=>q.kind!=="info"&&!G.answered[q.id]))?`<button type="button" class="btn" data-gskipsec>${t("Passer cette section")}</button>`:""}${sec.id!=="file"?`<button type="button" class="btn primary" data-gnext ${gBlock(sec)?'data-gblocked="1"':""}>${t("Section suivante")}</button>`:""}</div>${G.blockMsg?`<p class="gerr gblock" role="alert" data-gblock>${esc(G.blockMsg)}</p>`:""}`;G.blockMsg="";
-  return `<div class="gwrap">${head}<div class="ggrid"><nav class="gside" aria-label="${esc(t("Sections"))}">${gNavHtml()}</nav><div class="gmain" role="region" aria-label="${esc(t(sec.l))}"><h3>${G.sec+1}. ${esc(t(sec.l))}</h3>${body}${nav}</div></div></div>`}
+  return `<div class="gwrap">${head}${touchNoteGuided()}<div class="ggrid"><nav class="gside" aria-label="${esc(t("Sections"))}">${gNavHtml()}</nav><div class="gmain" role="region" aria-label="${esc(t(sec.l))}"><h3>${G.sec+1}. ${esc(t(sec.l))}</h3>${body}${nav}</div></div></div>`}
 /* hard rule 1 in the guided mode: a minor's texts carry nothing sexual — every guided text is read with the drafts' detector
    (COFDRAFT.sexualHits); a hit is an error of the Fichier section (« corriger » reopens the question), the build is refused */
 function gMinorSexIssues(){if(!presetYoung(S.defaultPreset))return [];   /* lot 1 (1.2.3.1): « Mineur » with or without an age (it was an age under 18: a guided minor always had one) */const c=gCard(),I=gI(),out=[];
@@ -9892,7 +9892,11 @@ $("#btnWelcome").onclick=()=>goHome();$("#btnAiSet").onclick=()=>openAiSettings(
 /* the mode button keeps one width whatever its label (the header does not move when the mode changes; 13 Nov.) */
 function modeBtnWidth(){const b=$("#btnMode");if(!b)return;b.style.minWidth="";const keep=b.textContent;let w=0;for(const k of ["Passer au mode avancé"]){b.textContent=t(k);w=Math.max(w,b.getBoundingClientRect().width)}b.textContent=keep;if(w)b.style.minWidth=Math.ceil(w)+"px"}
 /* K1 (1.2.4): a touch screen (Safari on iPhone and iPad ignores « beforeunload ») keeps no draft — the line under the bar says it, in every mode */
-function touchNote(){const n=document.getElementById("touchNote");if(!n)return;let touch=false;try{touch=matchMedia("(pointer: coarse)").matches}catch(e){}n.hidden=!touch;if(touch)n.textContent="📱 "+t("Rien n'est enregistré tant que vous n'avez pas construit le fichier : sur cet appareil, quitter la page ou passer à une autre application peut effacer votre travail.")}
+function isTouch(){try{return matchMedia("(pointer: coarse)").matches}catch(e){return false}}
+const touchNoteText=()=>"📱 "+t("Rien n'est enregistré tant que vous n'avez pas construit le fichier : sur cet appareil, quitter la page ou passer à une autre application peut effacer votre travail.");
+function touchNote(){const n=document.getElementById("touchNote");if(!n)return;const touch=isTouch();n.hidden=!touch;if(touch)n.textContent=touchNoteText()}
+/* K1 in the guided mode (acceptance 3-4): the guided mode draws over the page and hid the line under the bar — the same line, under its head */
+function touchNoteGuided(){return isTouch()?`<p class="touchnote" role="note" data-gtouchnote>${esc(touchNoteText())}</p>`:""}
 {const _ai=applyI18n;applyI18n=function(){_ai();modeBtnWidth();barNames();touchNote()}}touchNote();modeBtnWidth();barNames();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(modeBtnWidth);
 /* ---- L8 (owner, 15 Nov.): « Banc d'essai (vraie IA) » — builder/?bench only, linked from nowhere. The owner runs it in HIS browser
    with HIS key (the provider set in ⚙ Paramétrage); the demo only with « essai à blanc ». Each scenario drives the SAME screens as a
