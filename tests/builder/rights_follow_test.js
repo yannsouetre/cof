@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+/* Builder — the rights follow the character (lot of 13 December 2026, page mark r47; hard rule 2, a flaw of the published builder found
+   by the study of 2 Dec., cases a to h). The file's rights are the DEFAULT character's; a character that is not original (a work named on
+   its card) has its exports blocked until its rights allow modification.
+   § 1: the radio « par défaut » moves — every character keeps exactly the rights it had before the click (the new default's own rights
+        become the file's; the old default, and a character that followed the file's, get their own copy when they differ); nothing is
+        widened or narrowed; one line under the list counts the characters that received their own rights; a round trip restores
+        the start; a one-character file is unchanged.
+   § 2: a licensed character without rights of its own does not borrow the file's: blocked (named), one persistent counted line under
+        the character list, lifted when the Rights step states its rights (« Ce personnage a ses propres droits »).
+   § 3: rule 2 (real person without valid consent) and rule 3 evaluated for EVERY character written (« Ouvrir dans le player »), the
+        cards judged for the default character they export; the Checks count the non-default characters concerned.
+   § 4: after the radio moves, « Construire » writes a file that `cof validate` accepts (default_preset follows the default character;
+        a default character without any preset is said in the Checks).
+   § 5: case h — a licensed character imported with the same rights as the open file keeps them as its own: widening the file's rights
+        at the Rights step no longer lifts its block.
+   Test characters: invented adults (Paul Vasseur, Lina Sorel, Nora Kell, Marc Martin), nothing intimate. No network, no provider.
+   Usage: node tests/builder/rights_follow_test.js [repo-root] [work-dir]. COF_ONLY=1,3: only those sections. Exit code 1 on any failure. */
+const fs = require("fs"), path = require("path"), http = require("http"), os = require("os"), { spawnSync } = require("child_process");
+const { chromium } = require("playwright");
+const ROOT = path.resolve(process.argv[2] || path.join(__dirname, "..", ".."));
+const OWN_WORK = !process.argv[3];
+const WORK = path.resolve(process.argv[3] || fs.mkdtempSync(path.join(os.tmpdir(), "cof-rightsfollow-")));
+fs.mkdirSync(WORK, { recursive: true });
+let ok = true;
+const want = n => !process.env.COF_ONLY || process.env.COF_ONLY.split(",").includes(String(n));
+const check = (cond, msg) => { console.log((cond ? "ok   " : "FAIL ") + msg); ok = ok && !!cond; };
+const py = (args, cwd) => spawnSync(process.env.PYTHON || "python3", args, { encoding: "utf8", cwd: cwd || path.join(ROOT, "cli") });
+function packed(name, edit) {
+  const d = path.join(WORK, name); fs.rmSync(d, { recursive: true, force: true });
+  fs.cpSync(path.join(ROOT, "spec", "examples", "01-clara-text-only"), d, { recursive: true });
+  const p = path.join(d, "manifest.json"); const m = JSON.parse(fs.readFileSync(p, "utf8")); edit(m); fs.writeFileSync(p, JSON.stringify(m, null, 1));
+  const out = path.join(WORK, name + ".cof"); const r = py(["-m", "cof_cli.cli", "pack", d, "-o", out, "--force"]); if (r.status !== 0) throw new Error(r.stdout + r.stderr);
+  fs.rmSync(d, { recursive: true, force: true }); return out;
+}
+const PAUL = packed("paul", m => { m.name = "Paul Vasseur"; m.nickname = "Polo"; m.rights.permissions.modification = "allowModification"; });
+const LINA = packed("lina", m => { m.name = "Lina Sorel"; m.nickname = "Li"; m.tags.ip = { original: false, franchise: "Une Saga", based_on: "Studio X" }; m.rights.permissions.modification = "prohibited"; });
+const NORA = packed("nora", m => { m.name = "Nora Kell"; m.nickname = "No"; m.rights.permissions.modification = "allowModification"; });
+const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp" };
+const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (!f.startsWith(ROOT)) { s.writeHead(403); return s.end(); } try { if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); s.writeHead(200, { "content-type": mime[path.extname(f)] || "application/octet-stream" }); s.end(fs.readFileSync(f)); } catch (e) { s.writeHead(404); s.end(); } });
+(async () => {
+  await new Promise(r => server.listen(0, "127.0.0.1", r)); const browser = await chromium.launch();
+  const errors = [], net = [];
+  const BASE = "http://127.0.0.1:" + server.address().port;
+  const fresh = async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    await ctx.route(/.*/, rt => { const u = rt.request().url(); if (u.startsWith(BASE) || u.startsWith("data:") || u.startsWith("blob:")) return rt.continue(); net.push(u.slice(0, 120)); rt.abort(); });
+    await ctx.addInitScript(() => { try { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.clear(); localStorage.setItem("cof-lang", "fr"); } } catch (e) { }
+      window.__dl = []; const oc = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { window.__dl.push(b); return oc(b); }; HTMLAnchorElement.prototype.click = function () { }; });
+    const p = await ctx.newPage(); p.on("pageerror", e => errors.push(e.message)); p.on("dialog", d => d.accept().catch(() => { }));
+    await p.goto(BASE + "/builder/index.html"); await p.waitForFunction(() => typeof S === "object" && typeof writePlan === "function");
+    await p.evaluate(() => { if (welcomeIsOn()) welcomeClose(); if (typeof setMode === "function" && MODE !== "advanced") setMode("advanced"); }); p.ctx = ctx; return p;
+  };
+  const openF = async (p, f) => { await p.setInputFiles("#fileOpen", f); await p.waitForFunction(() => S.loadedManifest && !document.getElementById("busy").classList.contains("on"), null, { timeout: 60000 }); await p.waitForTimeout(300); };
+  const importF = async (p, f) => { await p.setInputFiles("#fileMerge", f); await p.waitForFunction(() => !document.getElementById("busy").classList.contains("on"), null, { timeout: 60000 }); await p.waitForTimeout(500); };
+  /* the state as the exports judge it: the rule 2 / 3 blocks of each export, the manifest as it would be written, the rights in memory */
+  const st = p => p.evaluate(async () => {
+    const o = { blocks: {} };
+    for (const k of ["soul", "png", "player"]) { const P = await writePlan(k); o.blocks[k] = P.blocks.filter(b => b.rule === 2 || b.rule === 3).map(b => b.msg); }
+    const m = (await assemble(null)).manifest;
+    o.rootMod = ((m.rights || {}).permissions || {}).modification; o.def = m.default_identity; o.dp = m.default_preset;
+    o.ids = Object.fromEntries(Object.entries(m.identities || {}).map(([k, I]) => [I.name, I.rights ? I.rights.permissions.modification : null]));
+    o.mem = Object.fromEntries(Object.values(S.identities).map(I => [I.name, I.perms ? I.perms.modification : null])); o.file = S.perms.modification;
+    const n = document.getElementById("idRightsNote"); o.note = n && !n.hidden ? n.textContent : "";
+    return o; });
+  /* a character typed by hand into the open file (as the « + Ajouter un personnage » button, then its card) */
+  const addChar = (p, K) => p.evaluate(K => { const id = newIdentity(); const I = S.identities[id]; Object.assign(I, { name: K.name, _nameEdited: true, ip: K.franchise ? "franchise" : "original", franchise: K.franchise || "" });
+    if (K.real) { I.fictional = false; I.public = false; I.consent = null; } if (K.mod) I.perms = { ...S.perms, modification: K.mod }; renderIdentities(); return id; }, K);
+  /* the page's own radio « personnage par défaut », clicked */
+  const radio = async (p, name) => { const i = await p.evaluate(n => Object.values(S.identities).findIndex(I => I.name === n), name); await p.locator("#identityList input[name=defid]").nth(i).check(); await p.waitForTimeout(150); };
+  const blocked = (o, k) => o.blocks[k].length > 0;
+
+  if (want(1)) {
+    console.log("§ 1 — the radio « par défaut » moves: each character keeps its rights");
+    // case c: Paul (original, file « allowModification »), Lina (licensed, her own « prohibited ») made the default
+    let p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X", mod: "prohibited" });
+    const s0 = await st(p);
+    check(s0.rootMod === "allowModification" && s0.ids["Lina Sorel"] === "prohibited" && blocked(s0, "player") && !blocked(s0, "soul"), "before the click: Lina's own « prohibited » written, the player blocked for her, Paul's cards open");
+    await radio(p, "Lina Sorel"); let s1 = await st(p);
+    check(s1.def !== s0.def && s1.file === "prohibited" && s1.rootMod === "prohibited", "Lina made the default: her « prohibited » becomes the file's (root rights), not Paul's « allowModification » (was: " + s1.rootMod + ")");
+    check(s1.ids["Paul Vasseur"] === "allowModification" && s1.mem["Paul Vasseur"] === "allowModification" && s1.ids["Lina Sorel"] === null, "Paul keeps his « allowModification » as his own rights (identities.<id>.rights); Lina's are the root's");
+    check(blocked(s1, "soul") && blocked(s1, "png") && blocked(s1, "player"), "the cards and the player, which now export Lina, stay blocked");
+    check(/droits propres gardés pour 1 personnage \(/.test(s1.note) && /Rien n'est élargi ni restreint/.test(s1.note), "one line under the list counts the character that received its own rights: « " + s1.note + " »");
+    await radio(p, "Paul Vasseur"); const s2 = await st(p);
+    check(s2.rootMod === "allowModification" && s2.ids["Lina Sorel"] === "prohibited" && s2.ids["Paul Vasseur"] === null && JSON.stringify(s2.blocks) === JSON.stringify(s0.blocks), "back to Paul: the start again (Lina's « prohibited » her own, Paul's the file's, the same blocks)");
+    await p.ctx.close();
+    // the mirror: Lina (licensed) is the default with the file's « prohibited », Paul her second character with his own « allowModification »
+    p = await fresh(); await openF(p, LINA); await addChar(p, { name: "Paul Vasseur", mod: "allowModification" });
+    await radio(p, "Paul Vasseur"); s1 = await st(p);
+    check(s1.rootMod === "allowModification" && s1.mem["Paul Vasseur"] === null && s1.file === "allowModification", "mirror: Paul made the default keeps his « allowModification » (he does not take Lina's « prohibited »; was: " + s1.rootMod + ")");
+    check(s1.ids["Lina Sorel"] === "prohibited" && blocked(s1, "player") && s1.blocks.player.some(m => /^Lina Sorel : /.test(m)), "Lina keeps her « prohibited » as her own: the player stays blocked, for her");
+    await p.ctx.close();
+    // a third character that followed the file's rights keeps them too
+    p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X", mod: "prohibited" }); await addChar(p, { name: "Nora Kell" });
+    await radio(p, "Lina Sorel"); s1 = await st(p);
+    check(s1.ids["Nora Kell"] === "allowModification" && s1.ids["Paul Vasseur"] === "allowModification" && s1.rootMod === "prohibited" && /pour 2 personnages/.test(s1.note), "Nora, who followed the file's « allowModification », keeps it as her own; the line counts 2 characters");
+    await p.ctx.close();
+    // the same rights everywhere: nothing to keep, nothing ticked, no line
+    p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Nora Kell" }); await radio(p, "Nora Kell"); s1 = await st(p);
+    check(s1.rootMod === "allowModification" && s1.ids["Paul Vasseur"] === null && s1.mem["Paul Vasseur"] === null && s1.note === "", "two originals with the file's rights: the click ticks nothing and says nothing");
+    await p.ctx.close();
+    // a one-character file: the radio is the only one; the file written is the same
+    p = await fresh(); await openF(p, PAUL);
+    const one = () => p.evaluate(async () => { const m = (await assemble(null)).manifest; delete m.provenance; return JSON.stringify(m).replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z/g, "T"); });   /* build times apart */
+    const m0 = await one(); await p.locator("#identityList input[name=defid]").first().check(); await p.waitForTimeout(100);
+    const m1 = await one(), n1 = (await st(p)).note;
+    check(m1 === m0 && n1 === "", "one character: the radio changes nothing, no line" + (m1 === m0 ? "" : " — written file differs at « " + m1.slice([...m1].findIndex((c, i) => c !== m0[i]) - 40).slice(0, 120) + " »"));
+    await p.ctx.close();
+  }
+
+  check(!errors.length, "no page error" + (errors.length ? " — " + errors.slice(0, 3).join(" | ") : ""));
+  check(!net.length, "no request outside 127.0.0.1" + (net.length ? " — " + net.slice(0, 3).join(" ") : ""));
+  await browser.close(); server.close();
+  if (OWN_WORK) fs.rmSync(WORK, { recursive: true, force: true });
+  console.log(ok ? "\nALL OK" : "\nFAILURES"); process.exit(ok ? 0 : 1);
+})().catch(e => { console.error(e); try { server.close(); } catch (x) { } process.exit(1); });

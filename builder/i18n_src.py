@@ -887,6 +887,8 @@ LANGS = ["en","de","es","zh","ja"]
 # ---- welcome SCREEN, ⚙ Paramétrage, write confirmations (COF 1.2.3, Yann's review of 13 Nov.) — written into builder/index.html as one
 # Object.assign block between the markers /* <i18n:welcome2> */ … /* </i18n:welcome2> */ by `python3 builder/i18n_src.py` (--check: fails when stale)
 W2 = {
+# ---- lot of 13 Dec. (r47, hard rule 2): the rights follow their character — the radio « par défaut », a licensed character without its own rights, the Checks
+"Les droits suivent chaque personnage : droits propres gardés pour {n} personnage(s) (case « Ce personnage a ses propres droits » cochée à l'étape Droits). Rien n'est élargi ni restreint.": ("Rights follow each character: own rights kept for {n} character(s) (box “This character has its own rights” ticked at the Rights step). Nothing is widened or narrowed.","Die Rechte folgen jeder Figur: eigene Rechte beibehalten für {n} Figur(en) (Kästchen „Diese Figur hat eigene Rechte“ im Schritt Rechte angehakt). Nichts wird erweitert oder eingeschränkt.","Los derechos siguen a cada personaje: derechos propios conservados para {n} personaje(s) (casilla «Este personaje tiene sus propios derechos» marcada en el paso Derechos). No se amplía ni se restringe nada.","权利跟随各自的角色：为 {n} 个角色保留了其自身的权利（已在权利步骤勾选“此角色有自己的权利”）。没有放宽，也没有收紧任何权利。","権利はそれぞれのキャラクターに付いていきます：{n} 体のキャラクターの独自の権利を保持しました（権利ステップで「このキャラクターは独自の権利を持つ」にチェック）。広げたものも狭めたものもありません。"),
 # ---- lot 3 (A1, owner 28 Nov.): the names of the common bar's icons (tooltip and accessible name) — the same as the player's and the explorer's
 "Passer en clair": ("Switch to light","Zu Hell wechseln","Cambiar a claro","切换到浅色","ライトに切り替え"),
 "Passer en sombre": ("Switch to dark","Zu Dunkel wechseln","Cambiar a oscuro","切换到深色","ダークに切り替え"),
