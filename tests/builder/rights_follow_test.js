@@ -33,6 +33,8 @@ function packed(name, edit) {
   const out = path.join(WORK, name + ".cof"); const r = py(["-m", "cof_cli.cli", "pack", d, "-o", out, "--force"]); if (r.status !== 0) throw new Error(r.stdout + r.stderr);
   fs.rmSync(d, { recursive: true, force: true }); return out;
 }
+const manifestOf = f => JSON.parse(py(["-c", "import sys,zipfile;sys.stdout.write(zipfile.ZipFile(sys.argv[1]).read('manifest.json').decode())", f]).stdout);
+const validate = f => py(["-m", "cof_cli.cli", "validate", f]);
 const PAUL = packed("paul", m => { m.name = "Paul Vasseur"; m.nickname = "Polo"; m.rights.permissions.modification = "allowModification"; });
 const LINA = packed("lina", m => { m.name = "Lina Sorel"; m.nickname = "Li"; m.tags.ip = { original: false, franchise: "Une Saga", based_on: "Studio X" }; m.rights.permissions.modification = "prohibited"; });
 const NORA = packed("nora", m => { m.name = "Nora Kell"; m.nickname = "No"; m.rights.permissions.modification = "allowModification"; });
@@ -155,6 +157,37 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     const none = await q.evaluate(() => { go("checks"); return runChecks().some(i => i.code === "rights-other-chars"); });
     check(!none && !blocked(await st(q), "player"), "two originals: no line, nothing blocked");
     await q.ctx.close();
+  }
+
+  if (want(4)) {
+    console.log("§ 4 — after the radio moves, « Construire » writes a file that cof validate accepts");
+    const build = async (p, name) => {
+      await p.evaluate(() => { window.__dl.length = 0; setTimeout(() => $("#btnBuild").onclick(), 0); });
+      for (let i = 0; i < 4; i++) {
+        const got = await Promise.race([p.waitForFunction(() => window.__dl.some(b => b.type === "application/vnd.cof.character+zip"), null, { timeout: 60000 }).then(() => "dl"),
+          p.waitForSelector("#dlg.on .dbtns .primary", { timeout: 60000 }).then(() => "dlg")]);
+        if (got === "dl") break; await p.click("#dlg.on .dbtns .primary"); await p.waitForTimeout(300);
+      }
+      const b64 = await p.evaluate(async () => { const b = window.__dl.filter(x => x.type === "application/vnd.cof.character+zip").pop(); const u = new Uint8Array(await b.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); });
+      const f = path.join(WORK, name + ".cof"); fs.writeFileSync(f, Buffer.from(b64, "base64")); return f;
+    };
+    const owner = (m, pid) => { let q = pid; const seen = new Set(); while (q && m.presets[q] && !seen.has(q)) { seen.add(q); if (m.presets[q].identity) return m.presets[q].identity; q = m.presets[q].extends; } return m.default_identity; };
+    // case d then c: Nora imported into Paul's file (« Importer un personnage (.cof) »), then made the default
+    let p = await fresh(); await openF(p, PAUL); await importF(p, NORA); await radio(p, "Nora Kell");
+    let f = await build(p, "d-then-c"), v = validate(f), m = manifestOf(f);
+    check(v.status === 0, "Nora imported then made the default: cof validate accepts the built file" + (v.status ? " — " + (v.stdout + v.stderr).split("\n").filter(l => /error|default_preset/i.test(l)).slice(0, 2).join(" | ") : ""));
+    check(owner(m, m.default_preset) === m.default_identity && m.identities[m.default_identity].name === "Nora Kell", "default_preset (« " + m.default_preset + " ») is the new default character's");
+    const paulId = Object.keys(m.identities).find(k => m.identities[k].name === "Paul Vasseur");
+    check(m.identities[paulId].default_preset && owner(m, m.identities[paulId].default_preset) === paulId, "Paul keeps his own default preset (« " + m.identities[paulId].default_preset + " »)");
+    await p.ctx.close();
+    // case b then c: Nora typed by hand (no preset of her own yet), then made the default
+    p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Nora Kell" }); await radio(p, "Nora Kell");
+    const line = await p.evaluate(() => { const x = runChecks().find(i => i.code === "default-no-preset"); return x ? x.msg : ""; });
+    check(/^Le personnage par défaut « Nora Kell » n'a aucun preset : le preset par défaut du fichier reste « .+ », d'un autre personnage\./.test(line), "Nora typed, no preset, made the default: the Checks say why the file's default preset stays Paul's");
+    f = await build(p, "b-then-c"); v = validate(f); m = manifestOf(f);
+    const pid0 = Object.keys(m.identities).find(k => m.identities[k].name === "Paul Vasseur");
+    check(v.status === 0 && owner(m, m.default_preset) === pid0 && Object.values(m.presets).every(x => x.identity === pid0), "the built file is accepted; Paul's presets stay Paul's (pinned to him), not handed to Nora");
+    await p.ctx.close();
   }
 
   check(!errors.length, "no page error" + (errors.length ? " — " + errors.slice(0, 3).join(" | ") : ""));
