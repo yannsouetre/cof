@@ -108,6 +108,31 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     await p.ctx.close();
   }
 
+  if (want(2)) {
+    console.log("§ 2 — a licensed character without rights of its own does not borrow the file's");
+    // case b: Lina typed into Paul's file (the file says « allowModification », stated for Paul), no rights of her own
+    const p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X" });
+    let s = await st(p);
+    check(s.blocks.player.some(m => /^Lina Sorel : Personnage sous licence \(« Une Saga »\) sans droits propres/.test(m)), "« Ouvrir dans le player » blocked, Lina named, her missing rights said (was: nothing blocked)");
+    check(!blocked(s, "soul") && !blocked(s, "png"), "Paul's cards (the default character they export) stay open");
+    check(/^Sous licence sans droits propres : 1 personnage\. /.test(s.note) && !/Lina/.test(s.note), "one persistent line under the list: a count, no name — « " + s.note + " »");
+    check(await p.evaluate(() => !document.querySelector("#dlg.on")), "no pop-up");
+    // widening the file's rights does not lift her block (she does not follow them)
+    await p.evaluate(() => { S.perms.modification = "allowModificationRedistribution"; }); s = await st(p);
+    check(blocked(s, "player"), "the file's rights widened: Lina still blocked");
+    // the Rights step states her rights: « Ce personnage a ses propres droits » ticked
+    await p.evaluate(() => { go("rights"); S.curId = Object.keys(S.identities).find(k => S.identities[k].name === "Lina Sorel"); renderPerms(); });
+    await p.locator("#ownPermsCb").check(); await p.waitForTimeout(100); s = await st(p);
+    check(!blocked(s, "player") && s.ids["Lina Sorel"] === "allowModificationRedistribution" && s.note === "", "her rights stated at the Rights step: written as her own, the block and the line gone");
+    await p.locator("#ownPermsCb").uncheck(); await p.waitForTimeout(100); s = await st(p);
+    check(blocked(s, "player") && /^Sous licence sans droits propres : 1 personnage/.test(s.note), "unticked again: blocked again, the line back");
+    await p.ctx.close();
+    // a one-character licensed file: its rights are the file's, as today
+    const q = await fresh(); await openF(q, LINA); s = await st(q);
+    check(blocked(s, "soul") && blocked(s, "player") && s.note === "" && s.blocks.player.every(m => /^Personnage sous licence \(« Une Saga »\) : la licence ne permet pas/.test(m)), "Lina alone: blocked as today, by the file's « prohibited », no line");
+    await q.ctx.close();
+  }
+
   check(!errors.length, "no page error" + (errors.length ? " — " + errors.slice(0, 3).join(" | ") : ""));
   check(!net.length, "no request outside 127.0.0.1" + (net.length ? " — " + net.slice(0, 3).join(" ") : ""));
   await browser.close(); server.close();
