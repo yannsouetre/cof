@@ -67,7 +67,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   const addChar = (p, K) => p.evaluate(K => { const id = newIdentity(); const I = S.identities[id]; Object.assign(I, { name: K.name, _nameEdited: true, ip: K.franchise ? "franchise" : "original", franchise: K.franchise || "" });
     if (K.real) { I.fictional = false; I.public = false; I.consent = null; } if (K.mod) I.perms = { ...S.perms, modification: K.mod }; renderIdentities(); return id; }, K);
   /* the page's own radio « personnage par défaut », clicked */
-  const radio = async (p, name) => { const i = await p.evaluate(n => Object.values(S.identities).findIndex(I => I.name === n), name); await p.locator("#identityList input[name=defid]").nth(i).check(); await p.waitForTimeout(150); };
+  const radio = async (p, name) => { const i = await p.evaluate(n => { go("identity"); return Object.values(S.identities).findIndex(I => I.name === n); }, name); await p.locator("#identityList input[name=defid]").nth(i).check(); await p.waitForTimeout(150); };
   const blocked = (o, k) => o.blocks[k].length > 0;
 
   if (want(1)) {
@@ -130,6 +130,30 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     // a one-character licensed file: its rights are the file's, as today
     const q = await fresh(); await openF(q, LINA); s = await st(q);
     check(blocked(s, "soul") && blocked(s, "player") && s.note === "" && s.blocks.player.every(m => /^Personnage sous licence \(« Une Saga »\) : la licence ne permet pas/.test(m)), "Lina alone: blocked as today, by the file's « prohibited », no line");
+    await q.ctx.close();
+  }
+
+  if (want(3)) {
+    console.log("§ 3 — rules 2 and 3 evaluated for every character, each export judged for the character it exports");
+    const p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Marc Martin", real: true });
+    let s = await st(p);
+    check(s.blocks.player.some(m => /^Marc Martin : Personne réelle non publique sans consentement valable/.test(m)), "Marc (real, no consent) as the 2nd character: « Ouvrir dans le player » blocked, Marc named (was: not blocked)");
+    check(!blocked(s, "soul") && !blocked(s, "png"), "Paul's cards (the default character) stay open");
+    const cof = await p.evaluate(async () => (await writePlan("cof")).lines.filter(l => /^⚠ Marc Martin : /.test(l)).length);
+    check(cof === 1, "« Construire »: one ⚠ line for Marc (the .cof stays possible for personal use)");
+    await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X", mod: "prohibited" });
+    await p.evaluate(() => go("checks")); await p.waitForTimeout(200);
+    const line = await p.evaluate(() => { const L = runChecks(); const x = L.find(i => i.code === "rights-other-chars"); return x ? x.sev + " " + x.msg : ""; });
+    check(/^major Personnages autres que celui par défaut qui bloquent « Ouvrir dans le player » : 2 \(sous licence sans droit de modification : 1 ; personne réelle sans consentement valable : 1\)/.test(line), "the Checks count the non-default characters concerned: « " + line.slice(6, 150) + "… »");
+    const shown = await p.evaluate(() => /qui bloquent « Ouvrir dans le player » : 2 /.test(document.getElementById("issueList").textContent));
+    check(shown, "the line is on the Checks screen");
+    if (process.env.SHOT) { const el = p.locator("#step-checks"); await el.screenshot({ path: process.env.SHOT }); console.log("     screenshot: " + process.env.SHOT); }
+    await radio(p, "Marc Martin"); s = await st(p);
+    check(blocked(s, "soul") && s.blocks.soul.some(m => /^Personne réelle non publique/.test(m)), "Marc made the default: his cards blocked, as today");
+    await p.ctx.close();
+    const q = await fresh(); await openF(q, PAUL); await addChar(q, { name: "Nora Kell" });
+    const none = await q.evaluate(() => { go("checks"); return runChecks().some(i => i.code === "rights-other-chars"); });
+    check(!none && !blocked(await st(q), "player"), "two originals: no line, nothing blocked");
     await q.ctx.close();
   }
 
