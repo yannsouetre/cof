@@ -37,6 +37,7 @@ const manifestOf = f => JSON.parse(py(["-c", "import sys,zipfile;sys.stdout.writ
 const validate = f => py(["-m", "cof_cli.cli", "validate", f]);
 const PAUL = packed("paul", m => { m.name = "Paul Vasseur"; m.nickname = "Polo"; m.rights.permissions.modification = "allowModification"; });
 const LINA = packed("lina", m => { m.name = "Lina Sorel"; m.nickname = "Li"; m.tags.ip = { original: false, franchise: "Une Saga", based_on: "Studio X" }; m.rights.permissions.modification = "prohibited"; });
+const LINA_OK = packed("lina-ok", m => { m.name = "Lina Sorel"; m.nickname = "Li"; m.tags.ip = { original: false, franchise: "Une Saga", based_on: "Studio X" }; m.rights.permissions.modification = "allowModification"; });
 const NORA = packed("nora", m => { m.name = "Nora Kell"; m.nickname = "No"; m.rights.permissions.modification = "allowModification"; });
 const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp" };
 const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (!f.startsWith(ROOT)) { s.writeHead(403); return s.end(); } try { if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); s.writeHead(200, { "content-type": mime[path.extname(f)] || "application/octet-stream" }); s.end(fs.readFileSync(f)); } catch (e) { s.writeHead(404); s.end(); } });
@@ -187,6 +188,22 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     f = await build(p, "b-then-c"); v = validate(f); m = manifestOf(f);
     const pid0 = Object.keys(m.identities).find(k => m.identities[k].name === "Paul Vasseur");
     check(v.status === 0 && owner(m, m.default_preset) === pid0 && Object.values(m.presets).every(x => x.identity === pid0), "the built file is accepted; Paul's presets stay Paul's (pinned to him), not handed to Nora");
+    await p.ctx.close();
+  }
+
+  if (want(5)) {
+    console.log("§ 5 — case h: a licensed character imported with the open file's rights keeps them as its own");
+    /* the open file's rights made exactly the imported file's (same keys, same order: what two files written by the builder carry) */
+    const same = (p, f) => p.evaluate(r => { S.perms = { ...r }; S.permsExtra = {}; }, manifestOf(f).rights.permissions);
+    let p = await fresh(); await openF(p, PAUL); await same(p, LINA); await importF(p, LINA);
+    let s = await st(p);
+    check(s.mem["Lina Sorel"] === "prohibited" && s.blocks.player.some(m => /^Lina Sorel : Personnage sous licence \(« Une Saga »\) : la licence ne permet pas/.test(m)), "Lina imported with the same « prohibited » as the open file: kept as her own rights (was: none of her own)");
+    await p.evaluate(() => { go("rights"); S.curId = S.defaultIdentity; renderPerms(); const d = [...document.querySelectorAll("#permGrid > div")].find(x => (x.querySelector("code") || {}).textContent === "modification"); const sel = d.querySelector("select"); sel.value = "allowModification"; sel.dispatchEvent(new Event("change", { bubbles: true })); });
+    s = await st(p);
+    check(s.file === "allowModification" && s.mem["Lina Sorel"] === "prohibited" && blocked(s, "player"), "Paul's (the file's) « modification » widened at the Rights step: Lina keeps her « prohibited », still blocked (was: nothing blocked)");
+    await p.ctx.close();
+    p = await fresh(); await openF(p, PAUL); await same(p, LINA_OK); await importF(p, LINA_OK); s = await st(p);
+    check(s.mem["Lina Sorel"] === "allowModification" && !blocked(s, "player"), "Lina imported with « allowModification », the same as the open file: kept as her own, not blocked");
     await p.ctx.close();
   }
 
