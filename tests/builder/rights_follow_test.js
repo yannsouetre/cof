@@ -18,6 +18,8 @@
    where the format needs a value for it, the closed one: modification prohibited, embodiment by the author only, …):
    § 6: B1 — a licensed character without stated rights made the default: the closed rights at the root (cards, player and the build
         blocked), Paul keeps his own, one persistent line, lifted by the Rights step; the radio back restores the start.
+   § 7: B2 / S3 — deleting a character (the default one or another) never hands its rights to a survivor nor narrows a survivor's: each
+        keeps exactly its own; a root changed by the deletion is said in one persistent line.
    Test characters: invented adults (Paul Vasseur, Lina Sorel, Nora Kell, Marc Martin), nothing intimate. No network, no provider.
    Usage: node tests/builder/rights_follow_test.js [repo-root] [work-dir]. COF_ONLY=1,3: only those sections. Exit code 1 on any failure. */
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os"), { spawnSync } = require("child_process");
@@ -88,6 +90,9 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     const b64 = await p.evaluate(async () => { const b = window.__dl.filter(x => x.type === "application/vnd.cof.character+zip").pop(); const u = new Uint8Array(await b.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); });
     const f = path.join(WORK, name + ".cof"); fs.writeFileSync(f, Buffer.from(b64, "base64")); return f;
   };
+  /* the page's own « supprimer » on a character's card, then « Supprimer » in its window */
+  const delChar = async (p, name) => { const i = await p.evaluate(n => { go("identity"); return Object.values(S.identities).findIndex(I => I.name === n); }, name);
+    await p.locator("#identityList > .variant").nth(i).locator("[data-idel]").click(); await p.waitForSelector("#dlg.on .dbtns .primary"); await p.click("#dlg.on .dbtns .primary"); await p.waitForTimeout(300); };
   const soulExport = f => py(["-m", "cof_cli.cli", "export", f, "--format", "soul", "-o", f.replace(/\.cof$/, "-soul"), "--overwrite"]);
   const setRight = (p, k, v) => p.evaluate(([k, v]) => { go("rights"); S.curId = S.defaultIdentity; renderPerms(); const d = [...document.querySelectorAll("#permGrid > div")].find(x => (x.querySelector("code") || {}).textContent === k); const sel = d.querySelector("select"); sel.value = v; sel.dispatchEvent(new Event("change", { bubbles: true })); go("identity"); }, [k, v]);
 
@@ -249,6 +254,37 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X" });
     await radio(p, "Lina Sorel"); await radio(p, "Paul Vasseur"); s = await st(p);
     check(s.rootMod === "allowModification" && s.mem["Lina Sorel"] === null && s.mem["Paul Vasseur"] === null && JSON.stringify(s.blocks) === JSON.stringify(s0.blocks) && /^Sous licence sans droits propres : 1 personnage/.test(s.note) && !s.closed, "the radio back to Paul: the start again (Lina without rights of her own, blocked by name, Paul's the file's)");
+    await p.ctx.close();
+  }
+
+  if (want(7)) {
+    console.log("§ 7 — B2 / S3: deleting a character never hands its rights to a survivor, nor narrows a survivor's without a word");
+    // B2: Lina imported into Paul's file (her own « prohibited »), then Paul (the default) deleted
+    let p = await fresh(); await openF(p, PAUL); await importF(p, LINA); await delChar(p, "Paul Vasseur"); let s = await st(p);
+    check(Object.keys(s.mem).join() === "Lina Sorel" && s.rootMod === "prohibited" && s.file === "prohibited", "Paul deleted: Lina, alone and default, keeps her « prohibited » at the root (was: " + s.rootMod + ", Paul's)");
+    check(blocked(s, "soul") && blocked(s, "png") && blocked(s, "player"), "SOUL.md, the PNG card and the player stay blocked for her (was: 0 blocks)");
+    check(/^« Lina Sorel » est maintenant le personnage par défaut \(le précédent a été supprimé\) : les droits du fichier sont désormais les siens\./.test(s.note), "one persistent line under the list says the root changed: « " + s.note.slice(0, 100) + "… »");
+    let f = await buildWith(p, "b2-built"); let ex = soulExport(f);
+    check(manifestOf(f).rights.permissions.modification === "prohibited" && ex.status !== 0, "the built file says « prohibited »; cof export --format soul refuses it (was: exported)");
+    await p.ctx.close();
+    // S3, the mirror: Lina the default (« prohibited »), Paul with his own « allowModification »; Lina deleted
+    p = await fresh(); await openF(p, LINA); await addChar(p, { name: "Paul Vasseur", mod: "allowModification" }); await delChar(p, "Lina Sorel"); s = await st(p);
+    check(s.rootMod === "allowModification" && !blocked(s, "soul") && /^« Paul Vasseur » est maintenant le personnage par défaut/.test(s.note), "Lina deleted: Paul keeps his « allowModification » (was: narrowed to « prohibited » in silence), and the line says the root changed");
+    await p.ctx.close();
+    // a licensed survivor without stated rights: the closed value, said
+    p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X" }); await delChar(p, "Paul Vasseur"); s = await st(p);
+    check(s.rootMod === "prohibited" && s.rootAvatar === "onlyAuthor" && blocked(s, "soul") && s.closed && s.note.includes(s.closed), "Paul deleted, Lina had no rights stated: the closed rights at the root, blocked, the line says it (was: Paul's « allowModification »)");
+    await p.ctx.close();
+    // three characters: Paul (default), Lina (own « prohibited »), Nora (the file's) — Paul deleted
+    p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X", mod: "prohibited" }); await addChar(p, { name: "Nora Kell" });
+    await delChar(p, "Paul Vasseur"); s = await st(p);
+    check(s.rootMod === "prohibited" && s.ids["Nora Kell"] === "allowModification" && blocked(s, "soul"), "Paul deleted, Lina the first survivor: her « prohibited » at the root; Nora keeps « allowModification » as her own (not narrowed)");
+    await delChar(p, "Nora Kell"); const s2 = await st(p);
+    check(s2.rootMod === "prohibited" && s2.note === s.note, "a character that is not the default deleted: the root unchanged, nothing new said");
+    await p.ctx.close();
+    // two originals with the same rights: nothing changes, nothing said
+    p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Nora Kell" }); await delChar(p, "Paul Vasseur"); s = await st(p);
+    check(s.rootMod === "allowModification" && s.note === "", "two originals with the file's rights, the default deleted: the same root, no line");
     await p.ctx.close();
   }
 
