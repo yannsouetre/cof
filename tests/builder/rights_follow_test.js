@@ -253,7 +253,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     check(s.rootMod === "prohibited" && s.rootAvatar === "onlyAuthor", "Lina made the default: the root says the closed rights (modification prohibited, embodiment by the author only), not Paul's (was: " + s.rootMod + ", " + s.rootAvatar + ")");
     check(blocked(s, "soul") && blocked(s, "png") && blocked(s, "player"), "SOUL.md, the PNG card and the player stay blocked (was: 0 blocks)");
     check(s.ids["Paul Vasseur"] === "allowModification" && s.mem["Paul Vasseur"] === "allowModification", "Paul, the old default, keeps his « allowModification » as his own");
-    check(/^Lina Sorel \(par défaut\) a une œuvre nommée sur sa fiche \(« Une Saga »\) et aucun droit indiqué pour lui : le fichier dit les droits les plus fermés/.test(s.closed) && s.note.includes(s.closed), "one persistent line under the list says it: « " + s.closed.slice(0, 110) + "… »");
+    check(/^Lina Sorel \(par défaut\) a une œuvre nommée sur sa fiche \(« Une Saga »\) et aucun droit indiqué pour ce personnage : le fichier dit les droits les plus fermés/.test(s.closed) && s.note.includes(s.closed), "one persistent line under the list says it: « " + s.closed.slice(0, 110) + "… »");
     const cofLines = await p.evaluate(async () => (await writePlan("cof")).lines.filter(l => /^⚠/.test(l)).length);
     check(cofLines > 0, "« Construire »: the window says ⚠ (the build is for personal use only)");
     const f = await buildWith(p, "b1-built"), m = manifestOf(f), v = validate(f), ex = soulExport(f);
