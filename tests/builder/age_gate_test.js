@@ -440,7 +440,12 @@ const SHORT = "déclaré « Adulte » par défaut";
       for (let i = 0; i < 4; i++) { if (await p.$("#dlg.on")) { await p.click("#dlg.on .dbtns .primary"); await p.waitForTimeout(500); } }
       await p.evaluate(() => { for (const v of Object.values(variants("appearance"))) if (v.age === undefined || v.age === null || v.age === "") { v.age = 30; v.age_basis = "apparent"; } go("presets"); });
       await p.evaluate(() => { const b = document.querySelector('#presetList [data-agecls="adult"]'); if (b) b.click(); }); await p.waitForTimeout(500);
-      for (let i = 0; i < 3; i++) { if (await p.$("#dlg.on")) { await p.click("#dlg.on .dbtns .primary"); await p.waitForTimeout(400); } } p.dialogs.length = 0; };
+      for (let i = 0; i < 3; i++) { if (await p.$("#dlg.on")) { await p.click("#dlg.on .dbtns .primary"); await p.waitForTimeout(400); } } p.dialogs.length = 0;
+      /* r51 (owner's decision of 4 Dec. 2026): the imported card is « not original », no work named — treated as a named work, its cards
+         blocked until its rights allow modification (checked here); this case is about the licence line, so the author states them first */
+      const blk = await p.evaluate(async () => (await planHardRules(false, false)).filter(b => b.rule === 3).length);
+      check(blk === 1, "E imported card: « not original », no work named — the cards blocked until its rights are stated (" + blk + ")");
+      await p.evaluate(() => { S.perms.modification = "allowModification"; }); };
     for (const [w, n] of [["png", 1], ["soul", 0], ["cof", 1]]) {
       const p = await newPage(); await card(p); await fireK(p, w); const d = await waitDlg(p);
       const k = d ? (d.b.match(UNK) || []).length : -1;
