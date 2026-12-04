@@ -45,10 +45,16 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     check(!errs.length, `${page} in ${l}: no page error` + (errs.length ? " " + JSON.stringify(errs) : "")); await p.close(); }
   { const p = await ctx2.newPage(); await p.goto(BASE + "/viewer/"); await p.waitForTimeout(400);
     const h = read("viewer/index.html"); const used = [...new Set([...h.matchAll(/\btr\(\s*"([A-Za-z_]\w*)"(?!\s*\+)/g)].map(m => m[1]).concat([...h.matchAll(/data-i="([A-Za-z_]\w*)"/g)].map(m => m[1])))];
-    /* KNOWN GAP, not of this lot (reported, r49): markW() reads tr("factual"), a key no dictionary has at top level (its words sit in a nested
-       table), so the mark shows « factual » in every language */
-    const missing = await p.evaluate(u => u.filter(k => k !== "factual").filter(k => !(k in T.en) && !["fr", "de", "es", "zh", "ja"].every(l => k in T[l]))   /* the data-i keys: the page's own English text, translated in the five others */, used);
+    /* r50: markW() reads tr("factual") — the key now exists in the six languages (it showed « factual » untranslated in every one) */
+    const missing = await p.evaluate(u => u.filter(k => !(k in T.en) && !["fr", "de", "es", "zh", "ja"].every(l => k in T[l]))   /* the data-i keys: the page's own English text, translated in the five others */, used);
     check(used.length > 150 && !missing.length, `explorer: every literal key it reads exists (in English, or in the five other languages for a data-i key) (${used.length} keys)` + (missing.length ? " — missing: " + missing.join(", ") : "")); await p.close(); }
+  /* r50: the « factual » mark of a memory, in the explorer's six languages (and its Character.AI twin) */
+  for (const page of ["/viewer/", "/viewer/character-ai/"]) { const p = await ctx2.newPage(); await p.goto(BASE + page); await p.waitForTimeout(400);
+    const got = await p.evaluate(() => Object.fromEntries(["en", "fr", "de", "es", "zh", "ja"].map(l => [l, (l === "en" ? EN : T[l]).factual])));
+    const want = { en: "factual", fr: "factuel", de: "faktisch", es: "factual", zh: "真实", ja: "事実" };
+    check(JSON.stringify(got) === JSON.stringify(want), `${page}: « factual » translated in the six languages — ${JSON.stringify(got)}`);
+    const shown = await p.evaluate(() => { const r = {}; for (const l of ["fr", "de", "ja"]) { const keep = LANG; LANG = l; r[l] = markW("factual"); LANG = keep; } return r; }).catch(e => ({ err: e.message }));
+    check(shown.fr === "factuel" && shown.de === "faktisch" && shown.ja === "事実", `${page}: markW("factual") shows the reader's word — ${JSON.stringify(shown)}`); await p.close(); }
   await browser.close(); server.close();
   console.log(ok ? "ALL OK" : "SOME FAILED"); process.exit(ok ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });
