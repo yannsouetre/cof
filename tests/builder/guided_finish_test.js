@@ -4,6 +4,8 @@
       clicked first — it is now « fait ».
    D7 (Yann, 19 Nov.): the same image file dropped a second time in Appearance is said and added only if confirmed — never refused; a
       different file (same size or name allowed) goes in without a question.
+   D5: a described voice (« grave, douce, accent des Vosges. ») was cut at its commas with the full stop kept on the last word; the file's
+      timbre is now ["grave", "douce", "accent des Vosges"] (also cut at « ， », « 、 », « ; »).
    Network cut. Usage: node tests/builder/guided_finish_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -25,7 +27,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   const skipAll = async p => { for (let i = 0; i < 8; i++) { const sk = await p.$("#welcome .gcur [data-gskip]"); if (!sk) break; await sk.click(); await W(p); } };
   const next = async p => { await p.click("#welcome [data-gnext]"); await W(p); };
   const nav = p => p.evaluate(() => [...document.querySelectorAll("#welcome .gnav li")].map(li => li.querySelector("small").textContent));
-  const toAppearance = async p => { await p.fill("#gq_name", "Clara"); await p.press("#gq_name", "Enter"); await W(p); await pick(p, "human"); await p.click("#welcome .gcur [data-gok]"); await W(p);
+  const toAppearance = async (p, age) => { await p.fill("#gq_name", "Clara"); await p.press("#gq_name", "Enter"); await W(p); await pick(p, "human"); if (age) await p.fill("#gq_age", age); await p.click("#welcome .gcur [data-gok]"); await W(p);
     await pick(p, "fiction"); await skipAll(p); await next(p); await skipAll(p); await next(p); };
   const img = async (p, f) => { await p.setInputFiles("#welcome [data-gimgfile]", f || IMG); await p.waitForTimeout(700); };
 
@@ -47,6 +49,20 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     check(p.dialogs.length === 1 && await count(p) === 2, "D7: confirmed, it is added (a warning, never a refusal)");
     p.dialogs = []; await img(p, other);
     check(p.dialogs.length === 0 && await count(p) === 3, "D7: a different file of the same name and size goes in without a question"); }
+
+  /* D5 */
+  { const p = await open(); await toAppearance(p, "34"); await p.click("#welcome .gcur [data-gnoimg]"); await W(p); await skipAll(p); await next(p);
+    await pick(p, "desc"); await p.fill("#gq_vtimbre", "grave, douce, accent des Vosges."); await p.click("#welcome .gcur [data-gok]"); await W(p);
+    const tb = await p.evaluate(async () => { const { blob } = await buildBlob({}); const files = await zipRead(await blob.arrayBuffer());
+      const get = k => files instanceof Map ? files.get(k) : files[k]; const keys = files instanceof Map ? [...files.keys()] : Object.keys(files);
+      const k = keys.find(x => /^elements\/voice\/.*profile\.json$/.test(x)); if (!k) return { keys: keys.slice(0, 20) };
+      const prof = JSON.parse(new TextDecoder().decode(get(k))); return { timbre: prof.canonical && prof.canonical.timbre }; });
+    check(JSON.stringify(tb.timbre) === JSON.stringify(["grave", "douce", "accent des Vosges"]), `D5: the built voice profile's timbre is three words, no full stop (${JSON.stringify(tb)})`);
+    const one = await p.evaluate(() => { const v = Object.values(variants("voice"))[0]; v.timbre = "低沉、温柔，略带沙哑。"; return true; });
+    const tb2 = await p.evaluate(async () => { const { blob } = await buildBlob({}); const files = await zipRead(await blob.arrayBuffer());
+      const get = k => files instanceof Map ? files.get(k) : files[k]; const keys = files instanceof Map ? [...files.keys()] : Object.keys(files); const k = keys.find(x => /^elements\/voice\/.*profile\.json$/.test(x));
+      return JSON.parse(new TextDecoder().decode(get(k))).canonical.timbre; });
+    check(JSON.stringify(tb2) === JSON.stringify(["低沉", "温柔", "略带沙哑"]), `D5: Chinese commas and the ideographic full stop too (${JSON.stringify(tb2)})`); }
 
   check(!errors.length, "no page error " + errors.slice(0, 2).join(" | "));
   await browser.close(); server.close();
