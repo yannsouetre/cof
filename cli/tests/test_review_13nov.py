@@ -409,12 +409,16 @@ def test_cb14_auto_tags_slugged_like_the_builder(tmp_path, capsys):
     ({"original": False, "franchise": "The Glass Orchard", "based_on": None}, {"modification": "allowModification"}, None, False, True),
     ({"original": False, "franchise": "The Glass Orchard", "based_on": None}, {"modification": "allowModification"}, {"modification": "prohibited"}, True, False),
     ({"original": False, "franchise": "The Glass Orchard", "based_on": None}, {"modification": "prohibited"}, {"modification": "allowModification"}, False, True),
-    ({"original": False, "franchise": None, "based_on": None}, {"modification": "prohibited"}, None, False, True),
-    ({"original": False, "franchise": " ", "based_on": ""}, {"modification": "prohibited"}, None, False, True),
+    # owner's decision of 4 Dec. 2026 (lot of 13 Dec., r51): « not original » with no work named is treated as a named work — refused
+    # without modification allowed (was: only warned), exported with the warning when modification is allowed
+    ({"original": False, "franchise": None, "based_on": None}, {"modification": "prohibited"}, None, True, True),
+    ({"original": False, "franchise": " ", "based_on": ""}, {"modification": "prohibited"}, None, True, True),
+    ({"original": False, "franchise": None, "based_on": None}, {"modification": "allowModification"}, None, False, True),
 ])
 def test_cb15_hard_rule_3(ip, perms, override, refused, warned):
-    """CB-15: a named franchise or source work needs modification explicitly allowed (missing = prohibited); original
-    false without a name only warns (Character.AI imports are not blocked)."""
+    """CB-15: a named franchise or source work needs modification explicitly allowed (missing = prohibited); since the owner's
+    decision of 4 Dec. 2026, so does original false without a name (it was only warned: leaving the name empty never makes a
+    file freer than naming the work)."""
     m = load(CLARA)
     m["tags"]["ip"] = ip
     if perms == "drop-modification":

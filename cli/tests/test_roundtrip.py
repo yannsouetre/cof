@@ -2509,6 +2509,7 @@ def test_import_drops_an_embedded_chat_and_avatar(tmp_path):
     assert c["character_book"] == card["data"]["character_book"] and c["extensions"]["character_ai"] == card["data"]["extensions"]["character_ai"]
     assert c["creator"] == "someone" and c["name"] == "Wren Calloway"
     exp = tmp_path / "card.json"
+    _state_rights(out)                                                       # r51: a card of unknown origin needs its rights stated to export
     r = subprocess.run([sys.executable, "-c", "import sys; from cof_cli.cli import main; sys.exit(main())", "export", str(out), "--format", "card", "-o", str(exp)], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     t = exp.read_text("utf-8"); assert "chat_history" not in t and "avatar_data_url" not in t and "Paul" not in t and "Built in 1890." in t
@@ -2607,3 +2608,14 @@ def test_diff_tells_identical_from_different(tmp_path):
     r = subprocess.run([sys.executable, "-m", "cof_cli.cli", "diff", str(sample), str(c)], capture_output=True, text=True, cwd=root / "cli")
     lines = [l for l in r.stdout.splitlines() if l.strip().startswith(("+", "-", "~")) and "manifest" not in l]
     assert r.returncode == 1 and len(lines) == 1 and lines[0].strip().startswith("+ assets[") and lines[0].strip().endswith("].x-seen = true") and "[0]" not in lines[0]
+
+
+def _state_rights(d):
+    """Owner's decision of 4 Dec. 2026 (r51): a card of unknown origin is imported « not original », no work named, and is now
+    treated as a named work — `cof export` refuses it until its rights allow modification. These tests are about what travels
+    (chats, payloads, languages): the rights holder's terms are stated first, as an author would."""
+    import json as _j
+    from pathlib import Path as _P
+    mp = _P(d) / "manifest.json"; mm = _j.loads(mp.read_text("utf-8"))
+    mm.setdefault("rights", {}).setdefault("permissions", {})["modification"] = "allowModification"
+    mp.write_text(_j.dumps(mm), "utf-8")

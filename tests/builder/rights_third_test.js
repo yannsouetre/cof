@@ -1,0 +1,149 @@
+#!/usr/bin/env node
+/* Builder — the rights follow the character, third pass (lot of 13 December 2026, page mark r51; hard rule 2).
+   § 1: « not original » with no work named (owner's decision of 4 Dec. 2026) — treated exactly like a character whose work is named
+        (only the author may embody it; SOUL.md, PNG, the player and the build wait for the Rights step), said in the Checks and in the
+        window before building with the owner's sentence (a warning, a count for several characters, no pop-up); a file built by the
+        published tools in this state opens with the same treatment; `cof export` refuses it as it refuses a named work, `cof validate`
+        accepts it; an original character is untouched.
+   § 2: a licensed character that is not the default and has no stated rights is written with the closed value as its own rights
+        (identities.<id>.rights), never left to follow the file's root; said in the persistent line; a character with stated rights
+        and an original character are written as before.
+   § 3: plain words — the persistent lines of the first two passes are one or two short sentences, a count rather than names, no
+        parenthesis, nothing technical, in the six languages.
+   § 4: the radio « par défaut » with the keyboard — ↑ / ↓ move the focus, never the default; Space (or Enter) makes the focused
+        character the default exactly as a click does, and the focus stays on it.
+   Test characters: invented adults (Paul Vasseur, Lina Sorel, Nora Kell, Iris Brand), nothing intimate. No network, no provider.
+   Usage: node tests/builder/rights_third_test.js [repo-root] [work-dir]. COF_ONLY=1,3: only those sections. Exit code 1 on any failure. */
+const fs = require("fs"), path = require("path"), http = require("http"), os = require("os"), { spawnSync } = require("child_process");
+const { chromium } = require("playwright");
+const ROOT = path.resolve(process.argv[2] || path.join(__dirname, "..", ".."));
+const OWN_WORK = !process.argv[3];
+const WORK = path.resolve(process.argv[3] || fs.mkdtempSync(path.join(os.tmpdir(), "cof-rightsthird-")));
+fs.mkdirSync(WORK, { recursive: true });
+let ok = true;
+const want = n => !process.env.COF_ONLY || process.env.COF_ONLY.split(",").includes(String(n));
+const check = (cond, msg) => { console.log((cond ? "ok   " : "FAIL ") + msg); ok = ok && !!cond; };
+const py = (args, cwd) => spawnSync(process.env.PYTHON || "python3", args, { encoding: "utf8", cwd: cwd || path.join(ROOT, "cli") });
+function packed(name, edit, cli) {
+  const d = path.join(WORK, name); fs.rmSync(d, { recursive: true, force: true });
+  fs.cpSync(path.join(ROOT, "spec", "examples", "01-clara-text-only"), d, { recursive: true });
+  const p = path.join(d, "manifest.json"); const m = JSON.parse(fs.readFileSync(p, "utf8")); edit(m); fs.writeFileSync(p, JSON.stringify(m, null, 1));
+  const out = path.join(WORK, name + ".cof"); const r = py(["-m", "cof_cli.cli", "pack", d, "-o", out, "--force"], cli); if (r.status !== 0) throw new Error(r.stdout + r.stderr);
+  fs.rmSync(d, { recursive: true, force: true }); return out;
+}
+const manifestOf = f => JSON.parse(py(["-c", "import sys,zipfile;sys.stdout.write(zipfile.ZipFile(sys.argv[1]).read('manifest.json').decode())", f]).stdout);
+const validate = f => py(["-m", "cof_cli.cli", "validate", f]);
+const PAUL = packed("paul", m => { m.name = "Paul Vasseur"; m.nickname = "Polo"; m.rights.permissions.modification = "allowModification"; });
+const LINA = packed("lina", m => { m.name = "Lina Sorel"; m.nickname = "Li"; m.tags.ip = { original: false, franchise: "Une Saga", based_on: "Studio X" }; m.rights.permissions.modification = "prohibited"; });
+const LINA_OK = packed("lina-ok", m => { m.name = "Lina Sorel"; m.nickname = "Li"; m.tags.ip = { original: false, franchise: "Une Saga", based_on: "Studio X" }; m.rights.permissions.modification = "allowModification"; });
+const NORA = packed("nora", m => { m.name = "Nora Kell"; m.nickname = "No"; m.rights.permissions.modification = "allowModification"; });
+const NOWORK = packed("nowork", m => { m.name = "Nora Kell"; m.nickname = "No"; m.tags.ip = { original: false, franchise: null, based_on: null }; m.rights.permissions.modification = "prohibited"; }, process.env.COF_REL_CLI);   /* packed by the published cof-cli when COF_REL_CLI is set */
+const NOWORK_OK = packed("nowork-ok", m => { m.name = "Nora Kell"; m.nickname = "No"; m.tags.ip = { original: false, franchise: null, based_on: null }; m.rights.permissions.modification = "allowModification"; });
+const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp" };
+const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (!f.startsWith(ROOT)) { s.writeHead(403); return s.end(); } try { if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); s.writeHead(200, { "content-type": mime[path.extname(f)] || "application/octet-stream" }); s.end(fs.readFileSync(f)); } catch (e) { s.writeHead(404); s.end(); } });
+(async () => {
+  await new Promise(r => server.listen(0, "127.0.0.1", r)); const browser = await chromium.launch();
+  const errors = [], net = [];
+  const BASE = "http://127.0.0.1:" + server.address().port;
+  const fresh = async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    await ctx.route(/.*/, rt => { const u = rt.request().url(); if (u.startsWith(BASE) || u.startsWith("data:") || u.startsWith("blob:")) return rt.continue(); net.push(u.slice(0, 120)); rt.abort(); });
+    await ctx.addInitScript(() => { try { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.clear(); localStorage.setItem("cof-lang", "fr"); } } catch (e) { }
+      window.__dl = []; const oc = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { window.__dl.push(b); return oc(b); }; HTMLAnchorElement.prototype.click = function () { }; });
+    const p = await ctx.newPage(); p.on("pageerror", e => errors.push(e.message)); p.on("dialog", d => d.accept().catch(() => { }));
+    await p.goto(BASE + "/builder/index.html"); await p.waitForFunction(() => typeof S === "object" && typeof writePlan === "function");
+    await p.evaluate(() => { if (welcomeIsOn()) welcomeClose(); if (typeof setMode === "function" && MODE !== "advanced") setMode("advanced"); }); p.ctx = ctx; return p;
+  };
+  const openF = async (p, f) => { await p.setInputFiles("#fileOpen", f); await p.waitForFunction(() => S.loadedManifest && !document.getElementById("busy").classList.contains("on"), null, { timeout: 60000 }); await p.waitForTimeout(300); };
+  const importF = async (p, f) => { await p.setInputFiles("#fileMerge", f); await p.waitForFunction(() => !document.getElementById("busy").classList.contains("on"), null, { timeout: 60000 }); await p.waitForTimeout(500); };
+  /* the state as the exports judge it: the rule 2 / 3 blocks of each export, the manifest as it would be written, the rights in memory */
+  const st = p => p.evaluate(async () => {
+    const o = { blocks: {} };
+    for (const k of ["soul", "png", "player"]) { const P = await writePlan(k); o.blocks[k] = P.blocks.filter(b => b.rule === 2 || b.rule === 3).map(b => b.msg); }
+    const m = (await assemble(null)).manifest;
+    o.rootMod = ((m.rights || {}).permissions || {}).modification; o.rootAvatar = ((m.rights || {}).permissions || {}).avatarPermission; o.def = m.default_identity; o.dp = m.default_preset;
+    o.ids = Object.fromEntries(Object.entries(m.identities || {}).map(([k, I]) => [I.name, I.rights ? I.rights.permissions.modification : null]));
+    o.mem = Object.fromEntries(Object.values(S.identities).map(I => [I.name, I.perms ? I.perms.modification : null])); o.file = S.perms.modification;
+    const n = document.getElementById("idRightsNote"); o.note = n && !n.hidden ? n.textContent : ""; o.closed = typeof closedLine === "function" ? closedLine() : "";
+    o.own = Object.fromEntries(Object.entries(S.identities).map(([k, I]) => [I.name, k !== S.defaultIdentity && !!I.perms]));
+    return o; });
+  /* a character typed by hand into the open file (as the « + Ajouter un personnage » button, then its card) */
+  const addChar = (p, K) => p.evaluate(K => { const id = newIdentity(); const I = S.identities[id]; Object.assign(I, { name: K.name, _nameEdited: true, ip: K.franchise || K.notOrig ? "franchise" : "original", franchise: K.franchise || "" });
+    if (K.real) { I.fictional = false; I.public = false; I.consent = null; } if (K.mod) I.perms = { ...S.perms, modification: K.mod }; renderIdentities(); return id; }, K);
+  /* the page's own radio « personnage par défaut », clicked */
+  const radio = async (p, name) => { const i = await p.evaluate(n => { go("identity"); return Object.values(S.identities).findIndex(I => I.name === n); }, name); await p.locator("#identityList input[name=defid]").nth(i).check(); await p.waitForTimeout(150); };
+  const blocked = (o, k) => o.blocks[k].length > 0;
+  /* « Construire » (or any writer started by `start`), its confirmation windows accepted; the .cof written, saved in WORK */
+  const buildWith = async (p, name, start) => {
+    await p.evaluate(s => { window.__dl.length = 0; setTimeout(() => (0, eval)(s), 0); }, start || "$('#btnBuild').onclick()");
+    for (let i = 0; i < 4; i++) {
+      const got = await Promise.race([p.waitForFunction(() => window.__dl.some(b => b.type === "application/vnd.cof.character+zip"), null, { timeout: 60000 }).then(() => "dl"),
+        p.waitForSelector("#dlg.on .dbtns .primary", { timeout: 60000 }).then(() => "dlg")]);
+      if (got === "dl") break; await p.click("#dlg.on .dbtns .primary"); await p.waitForTimeout(300);
+    }
+    const b64 = await p.evaluate(async () => { const b = window.__dl.filter(x => x.type === "application/vnd.cof.character+zip").pop(); const u = new Uint8Array(await b.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); });
+    const f = path.join(WORK, name + ".cof"); fs.writeFileSync(f, Buffer.from(b64, "base64")); return f;
+  };
+  /* the page's own « supprimer » on a character's card, then « Supprimer » in its window */
+  const delChar = async (p, name) => { const i = await p.evaluate(n => { go("identity"); return Object.values(S.identities).findIndex(I => I.name === n); }, name);
+    await p.locator("#identityList > .variant").nth(i).locator("[data-idel]").click(); await p.waitForSelector("#dlg.on .dbtns .primary"); await p.click("#dlg.on .dbtns .primary"); await p.waitForTimeout(300); };
+  const soulExport = f => py(["-m", "cof_cli.cli", "export", f, "--format", "soul", "-o", f.replace(/\.cof$/, "-soul"), "--overwrite"]);
+  const setRight = (p, k, v) => p.evaluate(([k, v]) => { go("rights"); S.curId = S.defaultIdentity; renderPerms(); const d = [...document.querySelectorAll("#permGrid > div")].find(x => (x.querySelector("code") || {}).textContent === k); const sel = d.querySelector("select"); sel.value = v; sel.dispatchEvent(new Event("change", { bubbles: true })); go("identity"); }, [k, v]);
+
+
+  const OWNER_FR = "Personnage déclaré non original, sans œuvre nommée : le fichier sera traité comme protégé. Nommez l'œuvre ou précisez vos droits à l'étape Droits.";
+  const checksOf = p => p.evaluate(() => { go("checks"); const L = runChecks(); const x = L.filter(i => i.code === "ip-no-work"); const shown = document.getElementById("issueList").textContent; go("identity"); return { list: x.map(i => i.sev + " " + i.msg), shown, errs: L.filter(i => i.sev === "error" || i.sev === "illegal").map(i => i.msg) }; });
+  const windowOf = (p, kind) => p.evaluate(async k => { const P = await writePlan(k || "cof"); return [...P.rights, ...P.lines].join(" | "); }, kind);
+  if (want(1)) {
+    console.log("§ 1 — « not original », no work named: treated as a named work, and said");
+    // a file built by the published tools in this state (tags.ip.original false, no franchise, no based_on; modification prohibited)
+    let p = await fresh(); await openF(p, NOWORK); let s = await st(p);
+    check(blocked(s, "soul") && blocked(s, "png") && blocked(s, "player"), "opened: SOUL.md, PNG and the player blocked, as for a named work (was: " + s.blocks.soul.length + " / " + s.blocks.png.length + " / " + s.blocks.player.length + " blocks)");
+    let c = await checksOf(p);
+    check(c.list.length === 1 && c.list[0] === "major " + OWNER_FR, "the Checks: the owner's sentence, a warning (« À relire »), not an error — « " + (c.list[0] || "") + " »");
+    check(c.shown.includes(OWNER_FR) && !c.errs.some(e => /non original/.test(e)), "on the Checks screen, and never among the errors");
+    let w = await windowOf(p);
+    check(w.includes(OWNER_FR), "the window before building says it too");
+    check(await p.evaluate(() => !document.querySelector("#dlg.on")), "no pop-up");
+    let f = await buildWith(p, "nowork-built"); await p.ctx.close();
+    const mf = manifestOf(f);
+    check(mf.tags.ip.original === false && !mf.tags.ip.franchise && validate(f).status === 0, "the built file: still « not original », no work; cof validate accepts it");
+    let x = soulExport(f);
+    check(x.status !== 0 && /hard rule 3/.test(x.stdout + x.stderr), "cof export --format soul refuses it, as a named work (was: exported with a warning)");
+    x = soulExport(NOWORK);
+    check(x.status !== 0 && /hard rule 3/.test(x.stdout + x.stderr) && validate(NOWORK).status === 0, "the published tools' file: cof validate OK, cof export refuses it");
+    // the same file whose rights allow modification: free, as a named work would be; the sentence still said
+    p = await fresh(); await openF(p, NOWORK_OK); s = await st(p); c = await checksOf(p);
+    check(!blocked(s, "soul") && !blocked(s, "player") && c.list.length === 1, "modification allowed: nothing blocked (as a named work), the sentence still said");
+    check(soulExport(NOWORK_OK).status === 0, "cof export of that file: exported (its rights allow it)");
+    await p.ctx.close();
+    // typed into Paul's file: no work named, no rights of its own — exactly as Lina with « Une Saga »
+    p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Nora Kell", notOrig: true }); s = await st(p);
+    check(s.blocks.player.some(m => /^Nora Kell : /.test(m)) && !blocked(s, "soul"), "Nora (not original, no work) as a second character: « Ouvrir dans le player » blocked for her (was: nothing), Paul's cards open");
+    check(/1 personnage sous licence/.test(s.note) || /Sous licence sans droits propres : 1/.test(s.note), "the persistent line counts her as a character without stated rights — « " + s.note.slice(0, 90) + " »");
+    c = await checksOf(p); w = await windowOf(p);
+    check(c.list.length === 1 && c.list[0] === "major " + OWNER_FR && w.includes(OWNER_FR), "the Checks and the window: the owner's sentence");
+    await radio(p, "Nora Kell"); s = await st(p);
+    check(s.rootMod === "prohibited" && s.rootAvatar === "onlyAuthor" && blocked(s, "soul") && blocked(s, "png") && s.mem["Paul Vasseur"] === "allowModification", "made the default: the closed rights at the root (modification prohibited, embodiment by the author only), cards blocked; Paul keeps his own");
+    await p.ctx.close();
+    // two of them: one counted line
+    p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Nora Kell", notOrig: true }); await addChar(p, { name: "Iris Brand", notOrig: true }); c = await checksOf(p); w = await windowOf(p);
+    const two = "2 personnages déclarés non originaux, sans œuvre nommée : le fichier sera traité comme protégé. Nommez les œuvres ou précisez vos droits à l'étape Droits.";
+    check(c.list.length === 1 && c.list[0] === "major " + two && w.includes(two), "two characters: one line, a count — « " + (c.list[0] || "").slice(6) + " »");
+    const langs = await p.evaluate(async () => { const o = {}; const L0 = LANG; for (const l of ["en", "de", "es", "zh", "ja"]) { LANG = l; o[l] = [t("Personnage déclaré non original, sans œuvre nommée : le fichier sera traité comme protégé. Nommez l'œuvre ou précisez vos droits à l'étape Droits."), t("{n} personnages déclarés non originaux, sans œuvre nommée : le fichier sera traité comme protégé. Nommez les œuvres ou précisez vos droits à l'étape Droits.")]; } LANG = L0; return o; });
+    check(Object.values(langs).every(([a, b]) => a && b && !/œuvre nommée/.test(a + b)) && /\b(Indica|precisa)\b/.test(langs.es.join(" ")) && !/\b(Indique|precise)\b/.test(langs.es.join(" ")), "the sentence in the six languages (Spanish « tú »)");
+    await p.ctx.close();
+    // an original character: untouched
+    p = await fresh(); await openF(p, PAUL); s = await st(p); c = await checksOf(p); w = await windowOf(p);
+    check(!blocked(s, "soul") && !blocked(s, "player") && !c.list.length && !w.includes("non original"), "Paul (original) alone: nothing blocked, nothing said");
+    await p.ctx.close();
+  }
+
+  /* SECTIONS */
+
+  check(!errors.length, "no page error" + (errors.length ? " — " + errors.slice(0, 3).join(" | ") : ""));
+  check(!net.length, "no request outside 127.0.0.1" + (net.length ? " — " + net.slice(0, 3).join(" ") : ""));
+  await browser.close(); server.close();
+  if (OWN_WORK) fs.rmSync(WORK, { recursive: true, force: true });
+  console.log(ok ? "\nALL OK" : "\nFAILURES"); process.exit(ok ? 0 : 1);
+})().catch(e => { console.error(e); try { server.close(); } catch (x) { } process.exit(1); });

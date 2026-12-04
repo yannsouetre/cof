@@ -99,6 +99,9 @@ def test_round_trip_keeps_the_preset_language_and_its_own_lorebook(tmp_path):
     m = load(imp)
     assert m["languages"] == ["fr"] and m["elements"]["personality"]["variants"]["p1"]["language"] == "fr"
     again = tmp_path / "again.charx"
+    r0 = cof("export", imp, "--format", "charx", "-o", again)
+    assert r0.returncode == 1 and "hard rule 3" in r0.stdout + r0.stderr     # r51: not original, no work named — refused until its rights are stated
+    _state_rights(imp)
     assert cof("export", imp, "--format", "charx", "-o", again).returncode == 0
     d2 = json.loads(zipfile.ZipFile(again).read("card.json"))["data"]
     assert d2["personality"] == card["data"]["personality"] and d2["personality"].startswith("## Qui elle est")
@@ -226,3 +229,14 @@ def test_charx_with_a_conversation_in_the_card_and_a_minor_age(tmp_path):
         z.writestr("x_cof.json", json.dumps({"cof": "1.2", "intimate_images": ["assets/icon/images/main.png"]}))
     r = cof("import", src, "-o", tmp_path / "minor", "--age", "15")
     assert r.returncode == 2 and "hard rule 1" in r.stderr and not (tmp_path / "minor").exists()
+
+
+def _state_rights(d):
+    """Owner's decision of 4 Dec. 2026 (r51): a card of unknown origin is imported « not original », no work named, and is now
+    treated as a named work — `cof export` refuses it until its rights allow modification. These tests are about what travels
+    (chats, payloads, languages): the rights holder's terms are stated first, as an author would."""
+    import json as _j
+    from pathlib import Path as _P
+    mp = _P(d) / "manifest.json"; mm = _j.loads(mp.read_text("utf-8"))
+    mm.setdefault("rights", {}).setdefault("permissions", {})["modification"] = "allowModification"
+    mp.write_text(_j.dumps(mm), "utf-8")

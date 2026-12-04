@@ -219,6 +219,7 @@ def test_personal_chats_never_travel_with_extract_or_export(tmp_path):
     assert secret in all_text(out)
     x = tmp_path / "x"; assert cof("extract", out, "--preset", "default", "-o", x).returncode == 0
     assert secret not in all_text(x) and not (x / "elements" / "memories").exists()
+    _state_rights(out)                                                       # r51: a card of unknown origin needs its rights stated to export
     for fmt, dst in (("agent", tmp_path / "ag"), ("soul", tmp_path / "so"), ("card", tmp_path / "c.json")):
         assert cof("export", out, "--format", fmt, "-o", dst).returncode == 0
         t = all_text(dst) if dst.is_dir() else dst.read_text("utf-8")
@@ -591,6 +592,7 @@ def test_old_file_with_a_chat_in_its_card_never_shares_it(tmp_path):
     assert r.returncode == 0 and "my secret" not in all_text(x)
     k = tmp_path / "k"; assert cof("extract", src, "--preset", "default", "-o", k, "--keep-personal").returncode == 0
     assert "my secret" not in all_text(k)                                    # a chat in a card never travels, even asked
+    _state_rights(src)                                                       # r51: a card of unknown origin needs its rights stated to export
     for fmt, dst in (("card", tmp_path / "c.json"), ("png", tmp_path / "c.png")):
         r = cof("export", src, "--format", fmt, "-o", dst)
         assert r.returncode == 0
@@ -856,3 +858,14 @@ def test_personatext_character_ai_file_unchanged(tmp_path):
     m = manifest(out)
     assert m["provenance"]["source"] == ["import:character.ai/personatext"] and "imported-character-ai" in m["tags"]["manual"]
     assert "source: import:character.ai/personatext\n" in (out / "elements/memories/ev1/chat-1.md").read_text("utf-8")
+
+
+def _state_rights(d):
+    """Owner's decision of 4 Dec. 2026 (r51): a card of unknown origin is imported « not original », no work named, and is now
+    treated as a named work — `cof export` refuses it until its rights allow modification. These tests are about what travels
+    (chats, payloads, languages): the rights holder's terms are stated first, as an author would."""
+    import json as _j
+    from pathlib import Path as _P
+    mp = _P(d) / "manifest.json"; mm = _j.loads(mp.read_text("utf-8"))
+    mm.setdefault("rights", {}).setdefault("permissions", {})["modification"] = "allowModification"
+    mp.write_text(_j.dumps(mm), "utf-8")
