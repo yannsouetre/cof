@@ -11,5 +11,6 @@ Thumbs.db
 .tmpdocs/
 !viewer/samples/*.cof
 !tests/invalid/*.cof
+!tests/fixtures/very-old/*.cof
 cli/build/
 /*.png
