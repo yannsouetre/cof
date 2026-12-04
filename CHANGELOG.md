@@ -27,6 +27,7 @@
 - K12: the AI layer (builder and player) refuses a redirection on every request (`redirect: "error"`): a prompt never follows a 3xx to another address; such an address now reads as unreachable.
 - I17: a child preset that redeclares appearance no longer inherits a primary image it does not apply — cof-cli (model.preset_primary_image), the shared cofsoul.js (SOUL.md / IDENTITY.md, card) and the explorer now give its own automatic image; its own primary_image and an inherited one it still applies are unchanged.
 - K13 (shared part): the shared selection code follows `extends` only when it is a string naming a preset of the file, as cof-cli does — a number or a list was followed by the pages and not by the command line.
+- P6: a random or assisted draw with a style the placeholder kit does not draw (« ink-sketch », « watercolor »…) no longer gets cof validate's « declared style … but variants/images in … » warning: a kit placeholder carries its style only when it is the declared one.
 
 ## Unreleased
 

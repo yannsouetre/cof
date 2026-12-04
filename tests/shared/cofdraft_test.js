@@ -192,6 +192,23 @@ const py = args => spawnSync(process.env.PYTHON || "python3", ["-m", "cof_cli.cl
     check(manifest.assets.every(a => (a.labels || []).includes("placeholder") && a.license === "CC0-1.0"), `${f}: every image is a kit placeholder, CC0, labelled`);
     check(manifest.tags.manual.includes("ai-generated") && manifest.elements.voice.variants.v1.kind === "described", `${f}: tagged ai-generated, voice described only`);
   }
+  { /* P6 (1.2.4): a draw with a declared style the kit does not draw (« ink-sketch », « watercolor »…) gave the kit portrait its own style
+       (lineart, cartoon) and the kit background « cartoon »: cof validate warned « declared style 'ink-sketch' but variants/images in
+       ['cartoon', 'lineart'] ». A kit placeholder now carries its style only when it is the declared one; nothing else changes. */
+    const raw = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/shared/drafts", drafts[0]), "utf8"));
+    for (const st of ["ink-sketch", "lineart", "watercolor", "cartoon"]) {
+      const { draft } = D.normalize(Object.assign({}, raw, { preset: Object.assign({}, raw.preset || {}, { style: st }) }));
+      const pick = D.kitPick(draft, KIT); const media = {};
+      for (const k of ["face", "body", "environment"]) { const pk = pick[k]; if (!pk) continue; media[k] = { bytes: fs.readFileSync(path.join(ROOT, "kit", pk.path)), mediaType: pk.path.endsWith(".svg") ? "image/svg+xml" : "image/webp", style: pk.cof_style, kit: { id: pk.id, generator: pick.generator, license: pick.license } }; }
+      const { manifest, files } = await D.toCof(draft, { media, voice: pick.voice, now: "2026-11-13T00:00:00Z", id: "01KA0000000000000000000000" });
+      const dir = path.join(WORK, "p6-" + st); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+      for (const [p, b] of files) { fs.mkdirSync(path.dirname(path.join(dir, p)), { recursive: true }); fs.writeFileSync(path.join(dir, p), b); }
+      const r = py(["validate", dir]); const app = manifest.elements.appearance.variants;
+      const styled = Object.values(app).map(v => v.style).concat(manifest.assets.map(a => a.style)).filter(Boolean);
+      check(r.status === 0 && !/declared style/.test(r.stdout + r.stderr) && styled.every(x => x === st), `P6: declared « ${st} »: no « declared style » warning, every style written is « ${st} » (${JSON.stringify(styled)})`);
+      if (st === "cartoon") check(app.f1 && app.f1.style === "cartoon" && app.e1 && app.e1.style === "cartoon", "P6: « cartoon », the kit's own style: written on the portrait and the background as before");
+    }
+  }
   { /* ED-09: Chinese / Japanese tags have no slug: dropped, with a note (the tag pattern is ^[a-z0-9][a-z0-9-]*$) */
     const n = D.normalize({ language: "ja", identity: { name: "葵", fictional: true, morphology: { class: "human" }, age: 30, tags: ["魔法", "alps", "工房"] }, card: { description: "x", first_mes: "y", tags: ["魔法"] } }, { lang: "ja" });
     const nt = n.notes.find(x => x.code === "tagsDropped");

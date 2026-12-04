@@ -3264,6 +3264,10 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
        canonical age (a 900-year-old who looks fourteen); none stated → left empty, the builder's checks ask for it (BC-03) */
     const shown = typeof I.apparent_age === "number" ? I.apparent_age : I.age && I.age.basis === "apparent" ? I.age.value : null;
     const style = d.preset.style;
+    /* P6 (1.2.4): a kit placeholder drawn in another style than the declared one (« ink-sketch » → the kit's lineart portrait and its
+       cartoon background) carries no style at all — neither the kit's (cof validate warned « declared style … but variants/images in … »)
+       nor the declared one (it is not drawn that way); in the declared style, it is written as before */
+    const kitOff = m => !!(m && m.kit && m.style && m.style !== style);
     /* personality: one structured card */
     files.set("elements/personality/p1/card.json", json(cardOf(d)));
     elements.personality = { variants: { p1: { kind: "card", label: capLabel(I.name), card: "elements/personality/p1/card.json", language: lang } } };
@@ -3284,18 +3288,19 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
       if (m.kit) { Object.assign(a, { license: m.kit.license || "CC0-1.0", digitalSourceType: DST_ALGO, generator: m.kit.generator || "cof-placeholder-kit", labels: ["placeholder", "cof-kit:" + m.kit.id] }); }
       else { Object.assign(a, { license: m.license || opts.license || "CC-BY-4.0", digitalSourceType: DST_TRAINED, generator: m.generator || "image model" }); }
       if (kind !== "environment") Object.assign(a, { subject: extra.subject, angle: "front", framing: extra.framing });
-      if (m.style) a.style = m.style;
+      if (m.style && !kitOff(m)) a.style = m.style;
       assets.push(a);
       return aid;
     };
     let primary = null;
-    const vstyle = m => (m && m.style) || style;
+    const vstyle = m => kitOff(m) ? undefined : (m && m.style) || style;
+    const sty = m => { const v = vstyle(m); return v ? { style: v } : {}; };   // no « style: undefined » key in the variant
     { const id = await addImg("f1", "face", media.face, "head.front", { subject: "head", framing: "bust" });
-      if (id) { app.f1 = { kind: "face", label: fitName(n => n + (media.face.kit ? " — portrait (kit placeholder)" : " — portrait"), I.name), images: [id], style: vstyle(media.face) }; if (shown !== null) app.f1.age = { value: shown, unit: "years", basis: "apparent" }; primary = id; } }
+      if (id) { app.f1 = { kind: "face", label: fitName(n => n + (media.face.kit ? " — portrait (kit placeholder)" : " — portrait"), I.name), images: [id], ...sty(media.face) }; if (shown !== null) app.f1.age = { value: shown, unit: "years", basis: "apparent" }; primary = id; } }
     { const id = await addImg("b1", "body", media.body, "body.front", { subject: "body", framing: "full" });
-      if (id) { app.b1 = { kind: "body", label: fitName(n => n + (media.body.kit ? " — full body (kit placeholder)" : " — full body"), I.name), images: [id], style: vstyle(media.body) }; if (shown !== null) app.b1.age = { value: shown, unit: "years", basis: "apparent" }; primary = id; } }   /* the full body is the default look (a head alone leaves the outfit undefined) */
+      if (id) { app.b1 = { kind: "body", label: fitName(n => n + (media.body.kit ? " — full body (kit placeholder)" : " — full body"), I.name), images: [id], ...sty(media.body) }; if (shown !== null) app.b1.age = { value: shown, unit: "years", basis: "apparent" }; primary = id; } }   /* the full body is the default look (a head alone leaves the outfit undefined) */
     { const id = await addImg("e1", "environment", media.environment, "background", {});
-      if (id) app.e1 = { kind: "environment", use: "background", label: (media.environment.label || "Background") + (media.environment.kit ? " (kit placeholder)" : ""), images: [id], style: vstyle(media.environment) }; }
+      if (id) app.e1 = { kind: "environment", use: "background", label: (media.environment.label || "Background") + (media.environment.kit ? " (kit placeholder)" : ""), images: [id], ...sty(media.environment) }; }
     if (Object.keys(app).length) { elements.appearance = { variants: app }; slots.appearance = Object.keys(app); }
     /* voice: a described voice (the kit's closest profile, the draft's description over it) — description only */
     if (d.voice || opts.voice) {
