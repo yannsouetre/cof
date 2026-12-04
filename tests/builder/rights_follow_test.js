@@ -22,6 +22,8 @@
         keeps exactly its own; a root changed by the deletion is said in one persistent line.
    § 8: B3 — a part exported of a licensed character without stated rights writes the closed value at its root: what the window's ⚠
         says (« ne pourra être ni joué ni exporté ») and what the file then does agree.
+   § 9: S1 — « Ce personnage a ses propres droits » ticked for a licensed character opens its rights closed (never a copy of the
+        file's), said in one line; for an original character, a copy of the file's as before.
    Test characters: invented adults (Paul Vasseur, Lina Sorel, Nora Kell, Marc Martin), nothing intimate. No network, no provider.
    Usage: node tests/builder/rights_follow_test.js [repo-root] [work-dir]. COF_ONLY=1,3: only those sections. Exit code 1 on any failure. */
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os"), { spawnSync } = require("child_process");
@@ -151,7 +153,11 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     // the Rights step states her rights: « Ce personnage a ses propres droits » ticked
     await p.evaluate(() => { go("rights"); S.curId = Object.keys(S.identities).find(k => S.identities[k].name === "Lina Sorel"); renderPerms(); });
     await p.locator("#ownPermsCb").check(); await p.waitForTimeout(100); s = await st(p);
-    check(!blocked(s, "player") && s.ids["Lina Sorel"] === "allowModificationRedistribution" && s.note === "", "her rights stated at the Rights step: written as her own, the block and the line gone");
+    /* r50 (S1): the tick opens her rights closed — it no longer copies the file's « allowModificationRedistribution » (updated) */
+    check(blocked(s, "player") && s.ids["Lina Sorel"] === "prohibited" && s.note === "", "« Ce personnage a ses propres droits » ticked: her own rights, closed until chosen — still blocked; the « sans droits propres » line gone");
+    await p.evaluate(() => { const d = [...document.querySelectorAll("#permGrid > div")].find(x => (x.querySelector("code") || {}).textContent === "modification"); const sel = d.querySelector("select"); sel.value = "allowModificationRedistribution"; sel.dispatchEvent(new Event("change", { bubbles: true })); });
+    s = await st(p);
+    check(!blocked(s, "player") && s.ids["Lina Sorel"] === "allowModificationRedistribution" && s.note === "", "her « modification » chosen at the Rights step: written as her own, the block gone");
     await p.locator("#ownPermsCb").uncheck(); await p.waitForTimeout(100); s = await st(p);
     check(blocked(s, "player") && /^Sous licence sans droits propres : 1 personnage/.test(s.note), "unticked again: blocked again, the line back");
     await p.ctx.close();
@@ -312,6 +318,21 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     check(m.rights.permissions.modification === "allowModificationRedistribution", "Lina with her own rights: the part says them, as before");
     f = await part(p, "Nora Kell", "b3-nora"); m = manifestOf(f);
     check(m.rights.permissions.modification === "allowModification" && m.rights.permissions.avatarPermission === "everyone", "Nora (original, the file's rights): the part says the file's, as before");
+    await p.ctx.close();
+  }
+
+  if (want(9)) {
+    console.log("§ 9 — S1: « ses propres droits » ticked for a licensed character does not copy the file's rights");
+    const p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X" }); await addChar(p, { name: "Nora Kell" });
+    const tick = name => p.evaluate(n => { go("rights"); S.curId = Object.keys(S.identities).find(k => S.identities[k].name === n); renderPerms(); }, name).then(() => p.locator("#ownPermsCb").check()).then(() => p.waitForTimeout(100));
+    await tick("Lina Sorel"); let s = await st(p);
+    const lina = await p.evaluate(() => { const I = Object.values(S.identities).find(x => x.name === "Lina Sorel"); const h = document.getElementById("ownClosedHint"); return { perms: I.perms, hint: h ? h.textContent : "" }; });
+    check(lina.perms.modification === "prohibited" && lina.perms.avatarPermission === "onlyAuthor" && lina.perms.allowRedistribution === false && lina.perms.commercialUsage === "personalNonProfit", "Lina ticked: her own rights open closed (modification prohibited, embodiment by the author only, …), not Paul's (was: a copy of « allowModification », « everyone »)");
+    check(blocked(s, "player") && s.blocks.player.some(m => /^Lina Sorel : Personnage sous licence \(« Une Saga »\) : la licence ne permet pas/.test(m)), "the tick alone does not lift her block (was: lifted at once)");
+    check(/^Droits fermés au départ \(modification interdite, incarnation par l'auteur seul…\) : choisissez ci-dessous/.test(lina.hint), "one line under the box says so: « " + lina.hint.slice(0, 90) + "… »");
+    await tick("Nora Kell"); s = await st(p);
+    const nora = await p.evaluate(() => { const h = document.getElementById("ownClosedHint"); return { mod: Object.values(S.identities).find(x => x.name === "Nora Kell").perms.modification, hint: !!h }; });
+    check(nora.mod === "allowModification" && !nora.hint, "Nora (original) ticked: a copy of the file's rights, as before, no line");
     await p.ctx.close();
   }
 
