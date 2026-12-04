@@ -349,7 +349,9 @@ distinct("orns")`);
     const card = (nm, ip, fr) => `(() => { const I = Object.values(S.identities).find(x => x.name === ${JSON.stringify(nm)}); I.ip = ${JSON.stringify(ip)}; I.franchise = ${JSON.stringify(fr)}; return (runChecks() || []).filter(x => x.code === "ip-merged").map(x => x.msg); })()`;
     const cards = () => Object.fromEntries(Object.values(S.identities).map(I => [I.name, [I.ip, I.franchise]]));
     const alone = (await blocks(LIC2))["Test Franchise Originale"];
-    const lic = /Personnage sous licence \(« Zorbland Chronicles »\)/;
+    /* r52 (owner: plain words): the build window gives a blocking character's reason in its short form — « Test Franchise Originale : sous
+       licence, ses droits n'autorisent pas la modification. … » (no parenthesis); the player list and the cards keep the long one */
+    const lic = /Personnage sous licence \(« Zorbland Chronicles »\)|Test Franchise Originale : sous licence, ses droits n'autorisent pas la modification\./;
     for (const [order, srcs] of [["lic-first", [LIC2, OR]], ["lic-second", [OR, LIC2]]]) {
       /* the merge leaves each card with its own file's mark */
       { const tag = `H-${order}-cards`; const r = await run(tag, srcs[0], [srcs[1]], cards);
@@ -369,7 +371,7 @@ distinct("orns")`);
         const ip = r.out ? manifestOf(r.out).tags.ip : {};
         check(r.out && ip.original === true && !ip.franchise && !ip.based_on, `${tag}: the mark is gone ${JSON.stringify(ip)}`);
         check(r.state.length === 0, `${tag}: no « Fusion » line ${JSON.stringify(r.state)}`);
-        check(!r.dlg.some(d => /Personnage sous licence/.test(d)), `${tag}: no licence warning before the build`); }
+        check(!r.dlg.some(d => /Personnage sous licence|: sous licence, /.test(d)), `${tag}: no licence warning before the build`); }
     }
     /* « non original » (no work named) merged second, the original's card edited: original stays false */
     { const tag = "H-noorig-orig-edited"; const r = await run(tag, OR, [LIC], new Function("return " + card("Original Trente", "original", "")));
@@ -394,7 +396,7 @@ distinct("ork")`);
       const r = await run(tag, OR, [LIC2], null, "fr", { trigger: `(() => { const pids = Object.keys(S.presets).filter(p => S.identities[ownerP(p)].name === ${JSON.stringify(who)}); window.__pe = exportPresets(pids, "part"); })()` });
       const m = r.out ? manifestOf(r.out) : null;
       check(m && Object.keys(m.identities || {}).length <= 1 && (m.tags.ip.franchise || null) === want_, `${tag}: the exported file carries ${want_ || "no franchise"} ${m ? JSON.stringify(m.tags.ip) : "(no file) " + JSON.stringify(r.dlg).slice(0, 300)}`);
-      check(want_ ? r.dlg.some(d => lic.test(d)) : !r.dlg.some(d => /Personnage sous licence/.test(d)), `${tag}: the confirmation warns only for a licensed character exported ${JSON.stringify(r.dlg).slice(0, 400)}`);
+      check(want_ ? r.dlg.some(d => lic.test(d)) : !r.dlg.some(d => /Personnage sous licence|: sous licence, /.test(d)), `${tag}: the confirmation warns only for a licensed character exported ${JSON.stringify(r.dlg).slice(0, 400)}`);
     }
     /* single-character files and the examples: tags.ip byte-identical to the reference page (a98b5c3) */
     const REF = process.env.REF_SITE || "";   /* REF_SITE=<folder of an earlier copy of the site (builder/index.html in it)>; without it this comparison is skipped */
