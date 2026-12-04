@@ -217,6 +217,29 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     allPlain(await others(p, () => (runChecks().find(i => i.code === "rights-other-chars") || {}).msg), ck.slice(6), "the Checks' count");
     await p.ctx.close();
   }
+
+  if (want(4)) {
+    console.log("§ 4 — the radio « par défaut » with the keyboard: the arrows move the focus, Space or Enter acts as a click");
+    const p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X", mod: "prohibited" }); await addChar(p, { name: "Nora Kell" });
+    await p.evaluate(() => go("identity"));
+    const where = () => p.evaluate(() => { const all = [...document.querySelectorAll("#identityList input[name=defid]")]; return { def: S.identities[S.defaultIdentity].name, focus: all.indexOf(document.activeElement), note: (document.getElementById("idRightsNote") || {}).hidden === false }; });
+    await p.locator("#identityList input[name=defid]").first().focus();
+    await p.keyboard.press("ArrowDown"); let w = await where();
+    check(w.def === "Paul Vasseur" && w.focus === 1 && !w.note, "↓ on Paul's radio: the focus goes to Lina's, the default stays Paul (was: Lina made the default at the key)");
+    await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowUp"); w = await where();
+    check(w.def === "Paul Vasseur" && w.focus === 1, "↓ then ↑: still Paul, the focus back on Lina's radio — going through the list changes nothing");
+    await p.keyboard.press("Space"); await p.waitForTimeout(150); const sK = await st(p); w = await where();
+    check(w.def === "Lina Sorel" && w.focus === 1 && sK.rootMod === "prohibited" && sK.mem["Paul Vasseur"] === "allowModification" && /1 personnage garde ses propres droits|2 personnages gardent/.test(sK.note), "Space: Lina made the default exactly as a click (her rights the file's, Paul keeps his own, the line), the focus stays on her radio");
+    await p.keyboard.press("ArrowUp"); w = await where();
+    check(w.def === "Lina Sorel" && w.focus === 0, "↑: the focus on Paul's radio, Lina still the default");
+    await p.keyboard.press("Enter"); await p.waitForTimeout(150); w = await where(); const sE = await st(p);
+    check(w.def === "Paul Vasseur" && w.focus === 0 && sE.rootMod === "allowModification" && sE.ids["Lina Sorel"] === "prohibited", "Enter: Paul made the default again, as a click (Lina keeps her « prohibited »)");
+    // the same state as with the mouse
+    const q = await fresh(); await openF(q, PAUL); await addChar(q, { name: "Lina Sorel", franchise: "Une Saga — Studio X", mod: "prohibited" }); await addChar(q, { name: "Nora Kell" });
+    await radio(q, "Lina Sorel"); const sC = await st(q);
+    check(JSON.stringify(sC.ids) === JSON.stringify(sK.ids) && sC.rootMod === sK.rootMod && sC.note === sK.note, "Space gave the same file and the same line as a click");
+    await q.ctx.close(); await p.ctx.close();
+  }
   /* SECTIONS */
 
   check(!errors.length, "no page error" + (errors.length ? " — " + errors.slice(0, 3).join(" | ") : ""));
