@@ -6,6 +6,8 @@
       different file (same size or name allowed) goes in without a question.
    D5: a described voice (« grave, douce, accent des Vosges. ») was cut at its commas with the full stop kept on the last word; the file's
       timbre is now ["grave", "douce", "accent des Vosges"] (also cut at « ， », « 、 », « ; »).
+   D8: an image (or a recording) removed with « retirer » after the file was built was not seen by the page guard: leaving lost it without a
+      question. The removal now counts as a change.
    Network cut. Usage: node tests/builder/guided_finish_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -63,6 +65,14 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
       const get = k => files instanceof Map ? files.get(k) : files[k]; const keys = files instanceof Map ? [...files.keys()] : Object.keys(files); const k = keys.find(x => /^elements\/voice\/.*profile\.json$/.test(x));
       return JSON.parse(new TextDecoder().decode(get(k))).canonical.timbre; });
     check(JSON.stringify(tb2) === JSON.stringify(["低沉", "温柔", "略带沙哑"]), `D5: Chinese commas and the ideographic full stop too (${JSON.stringify(tb2)})`); }
+
+  /* D8 */
+  { const p = await open(); await toAppearance(p); await img(p);
+    await p.evaluate(() => { S._builtAt = Date.now(); S._editedAfterBuild = false; });   /* as just after « Construire » */
+    const before = await p.evaluate(() => leaveGuardOn());
+    await p.click("#welcome [data-gimgdel]"); await W(p);
+    const after = await p.evaluate(() => ({ g: leaveGuardOn(), n: gImgList().length }));
+    check(before === false && after.n === 0 && after.g === true, `D8: built, then an image removed: the page guard asks before leaving (before ${before}, after ${JSON.stringify(after)})`); }
 
   check(!errors.length, "no page error " + errors.slice(0, 2).join(" | "));
   await browser.close(); server.close();

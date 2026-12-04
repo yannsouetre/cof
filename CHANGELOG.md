@@ -21,6 +21,7 @@
 - D6: in the guided mode, an image loaded then « Section suivante » leaves the Appearance section « fait » in the list (it was « passée » unless « Terminé » had been clicked). Test: `tests/builder/guided_finish_test.js`.
 - D7: in the guided mode, the same image file given a second time in Appearance is said (with the first file's name) and added only if confirmed — never refused; a different file of the same name or size goes in without a question (six languages). Test: `tests/builder/guided_finish_test.js`.
 - D5: a described voice (« grave, douce, accent des Vosges. ») is cut at its commas (also « ， », « 、 », « ; ») and its last word loses the sentence's full stop in the built voice profile. Test: `tests/builder/guided_finish_test.js`.
+- D8: in the guided mode, an image or a recording removed with « retirer » now counts as a change, so leaving a built file changed since asks first.
 
 ## Unreleased
 
