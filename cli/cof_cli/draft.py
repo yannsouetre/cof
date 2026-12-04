@@ -237,6 +237,29 @@ def fit_name(make, name, m: int = LABEL_MAX) -> str:
     return cap_label(make(nm[:keep].rstrip() + "…"), m)
 
 
+def _declared_adult_age(I):
+    """P33 (r49), adults only: the typed age of a character declared adult (≥ 18), else None (« adulte, sans âge précis », a minor, no age)."""
+    a = I.get("age") if isinstance(I, dict) else None
+    return a["value"] if isinstance(a, dict) and not a.get("adult") and isinstance(a.get("value"), (int, float)) and a["value"] >= ADULT else None
+
+
+def _band_contradicts(band, age):
+    ba = band_age(band)
+    if ba is None or age is None:
+        return False
+    if ba >= 70:
+        return age < 70
+    lo = (int(ba) // 10) * 10
+    return age < lo or age >= lo + 10
+
+
+def _kit_label_for_age(label, age):
+    """A kit voice's label without its age band when that band contradicts a declared adult age (= cofdraft.js kitLabelForAge)."""
+    if age is None:
+        return label
+    return re.sub(r" ?[(（](\d0)(?:s| ans)[)）]", lambda m: "" if age < int(m.group(1)) or age >= int(m.group(1)) + 10 else m.group(0), str(label or ""), count=1)
+
+
 def voice_label(name, canonical, lang, kit_label, generated):
     W = _VOICE_W.get(lang) or _VOICE_W.get(str(lang or "")[:2]) or _VOICE_W["en"]
     c = canonical or {}
@@ -955,6 +978,9 @@ def to_cof(d: dict, *, now: str, id: str, voice: dict | None = None, generator: 
             canonical["pitch"] = dict(canonical["pitch"], range=V["pitch"])
         if V.get("timbre"):
             canonical["timbre"] = [x.lower() for x in V["timbre"]]
+        adult_age = _declared_adult_age(I)   # P33: the kit's age band, when it contradicts a declared adult age, is not shown
+        if kv and not V.get("age_perceived") and _band_contradicts(canonical.get("age_perceived"), adult_age):
+            canonical["age_perceived"] = ""
         prof = {"canonical": canonical, "speech_style": dict({"register": "neutral", "fillers": [], "laugh": "", "pauses": "short"}, **(kv["speech_style"] if kv else {}), **({"register": V["register"]} if V.get("register") else {})),
                 "emotion_range": kv["emotion_range"] if kv else ["neutral"], "samples": []}
         if V.get("description"):
@@ -962,7 +988,7 @@ def to_cof(d: dict, *, now: str, id: str, voice: dict | None = None, generator: 
         if kv:
             prof["kit"] = dict(kv["kit"], id=kv["id"])
         files["elements/voice/v1/profile.json"] = _json(prof)
-        lbl = fit_name(lambda n: voice_label(n, canonical, lang, (kv["label"].get(lang) or kv["label"]["en"]) if kv and kv.get("label") else "", bool(d.get("voice"))), I["name"])
+        lbl = fit_name(lambda n: voice_label(n, canonical, lang, _kit_label_for_age(kv["label"].get(lang) or kv["label"]["en"], adult_age) if kv and kv.get("label") else "", bool(d.get("voice"))), I["name"])
         elements["voice"] = {"variants": {"v1": {"kind": "described", "label": lbl, "language": d["preset"]["language"] or lang, "profile": "elements/voice/v1/profile.json"}}}
         slots["voice"] = ["v1"]
     if d["memories"]:
