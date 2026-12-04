@@ -45,7 +45,7 @@ G["fr"] = [
          "<b>📥 Importer des conversations</b> (Character.AI, SillyTavern, Oobabooga) : fichiers de CAI Tools (conversation, historique en zip), PersonaText, l'export officiel de Character.AI (lu au mieux). Chaque conversation devient un souvenir <b>personnel</b> (vécu, réservé) avec sa transcription complète, titré par le début de votre premier message, dans une <b>période par plateforme</b> (« Conversations sur Character.AI ») ; jamais de date inventée (la période Character.AI va de 2022 à l'année de l'export, bornes approximatives, et ses conversations restent sans date) ; vos messages prennent le nom que vous indiquez. Une carte Character.AI importée à l'étape Personnalité reçoit des droits prudents et l'étiquette <code>content-unreviewed</code> ; son avatar demande un âge (RFC 0006).",
          "<b>Médias</b> : une à trois traces — image, son, courte vidéo, quelques lignes — ou les mêmes médias qu'un autre souvenir (deux personnages, une soirée, une photo).",
          "<b>Explicite</b> (nudité, intime) : seulement si le souvenir est vécu à 18 ans ou plus, si quelqu'un est déclaré montré, et si toute personne montrée est un adulte d'âge connu. Sinon les cases sont grisées, avec la raison.",
-         "Les <b>presets</b> choisissent leurs souvenirs comme une bibliothèque : une période cochée emporte ses moments. Au build, deux purges : tout public (les médias explicites partent, les textes restent) et sans souvenirs personnels."]),
+         "Les <b>presets</b> choisissent leurs souvenirs comme une bibliothèque : une période cochée emporte ses moments. Au build, deux purges : tout public (les médias explicites partent, les textes restent) et « Retirer les souvenirs et les nœuds de psyché personnels » (les données d'un utilisateur)."]),
 ]),
 ("Psyché", [
  ("p", "La vie intérieure du personnage, en graphe (COF 1.2). Onze sortes de nœuds : blessure, valeur, croyance, désir, besoin, peur, position, goût, habitude, contradiction, règle. Chaque nœud tient en une ou deux phrases par langue."),
@@ -135,7 +135,7 @@ G["en"] = [
          "<b>📥 Import conversations</b> (Character.AI, SillyTavern, Oobabooga): CAI Tools files (a chat, a history zip), PersonaText, Character.AI's official export (read as well as possible). Each conversation becomes a <b>personal</b> memory (lived, guarded) with its whole transcript, titled by the start of your first message, inside <b>one period per platform</b> (“Conversations on Character.AI”); no date is ever invented (the Character.AI period runs from 2022 to the export year, both bounds approximate, and its conversations stay undated); your messages take the name you give. A Character.AI card imported at the Personality step gets conservative rights and the <code>content-unreviewed</code> tag; its avatar needs an age (RFC 0006).",
          "<b>Media</b>: one to three traces — image, sound, a short video, a few lines — or the same media as another memory (two characters, one evening, one photo).",
          "<b>Explicit</b> (nudity, intimate): only if the memory is lived at 18 or more, someone is declared shown, and every person shown is a known adult. Otherwise the options are greyed out, with the reason.",
-         "<b>Presets</b> pick their memories like a library: a ticked period brings its moments. At build, two purges: all audiences (explicit media leave, texts stay) and without personal memories."]),
+         "<b>Presets</b> pick their memories like a library: a ticked period brings its moments. At build, two purges: all audiences (explicit media leave, texts stay) and “Drop the personal memories and psyche nodes” (a user's data)."]),
 ]),
 ("Psyche", [
  ("p", "The character's inner life, as a graph (COF 1.2). Eleven kinds of nodes: wound, value, belief, want, need, fear, stance, taste, habit, contradiction, rule. Each node is one or two sentences per language."),
@@ -225,7 +225,7 @@ G["de"] = [
          "<b>📥 Gespräche importieren</b> (Character.AI, SillyTavern, Oobabooga): Dateien von CAI Tools (ein Chat, ein Verlaufs-Zip), PersonaText, der offizielle Export von Character.AI (so gut wie möglich gelesen). Jedes Gespräch wird eine <b>persönliche</b> Erinnerung (erlebt, zurückhaltend) mit dem vollständigen Protokoll, betitelt mit dem Anfang Ihrer ersten Nachricht, in <b>einem Zeitraum je Plattform</b> („Gespräche auf Character.AI“); nie wird ein Datum erfunden (der Character.AI-Zeitraum reicht von 2022 bis zum Exportjahr, beide Grenzen ungefähr, und seine Gespräche bleiben undatiert); Ihre Nachrichten tragen den Namen, den Sie angeben. Eine im Schritt Persönlichkeit importierte Character.AI-Karte erhält vorsichtige Rechte und den Tag <code>content-unreviewed</code>; ihr Avatar braucht ein Alter (RFC 0006).",
          "<b>Medien</b>: ein bis drei Spuren — Bild, Ton, kurzes Video, ein paar Zeilen — oder dieselben Medien wie eine andere Erinnerung (zwei Figuren, ein Abend, ein Foto).",
          "<b>Explizit</b> (Nacktheit, intim): nur wenn die Erinnerung mit 18 oder mehr erlebt wurde, jemand als gezeigt erklärt ist und jede gezeigte Person ein Erwachsener bekannten Alters ist. Sonst sind die Optionen ausgegraut, mit Begründung.",
-         "<b>Presets</b> wählen ihre Erinnerungen wie eine Bibliothek: ein angehakter Zeitraum bringt seine Momente mit. Beim Build zwei Bereinigungen: jugendfrei (explizite Medien gehen, Texte bleiben) und ohne persönliche Erinnerungen."]),
+         "<b>Presets</b> wählen ihre Erinnerungen wie eine Bibliothek: ein angehakter Zeitraum bringt seine Momente mit. Beim Build zwei Bereinigungen: jugendfrei (explizite Medien gehen, Texte bleiben) und „Persönliche Erinnerungen und Psyche-Knoten entfernen“ (Daten eines Nutzers)."]),
 ]),
 ("Psyche", [
  ("p", "Das Innenleben der Figur als Graph (COF 1.2). Elf Knotenarten: Wunde, Wert, Überzeugung, Wunsch, Bedürfnis, Angst, Haltung, Geschmack, Gewohnheit, Widerspruch, Regel. Jeder Knoten ist ein bis zwei Sätze pro Sprache."),
@@ -405,7 +405,7 @@ G["zh"] = [
          "<b>📥 导入对话</b>（Character.AI、SillyTavern、Oobabooga）：CAI Tools 文件（单个对话、历史记录 zip）、PersonaText、Character.AI 官方导出（尽可能读取）。每段对话成为一段<b>个人</b>记忆（亲历、谨慎），附完整逐字记录，以您第一条消息的开头为标题，归入<b>每个平台的一个“时期”</b>（“在 Character.AI 上的对话”）；绝不编造日期（Character.AI 时期从 2022 年到导出年份，起止均为大约，其中的对话保持无日期）；您的消息使用您填写的名字。在“性格”步骤导入的 Character.AI 角色卡采用保守的权利并带有 <code>content-unreviewed</code> 标签；其头像需要年龄（RFC 0006）。",
          "<b>媒体</b>：一到三条痕迹——图片、声音、短视频、几行文字——或与另一条记忆共用媒体（两个角色，一个夜晚，一张照片）。",
          "<b>露骨</b>（裸露、涉性）：仅当记忆发生在 18 岁或以后、有人被声明出现、且所有出现者均为年龄已知的成年人。否则选项灰显，并说明原因。",
-         "<b>预设</b>像图书馆一样挑选记忆：勾选一个时期会带上它的瞬间。构建时有两种清理：全年龄（露骨媒体移除，文字保留）和去除个人记忆。"]),
+         "<b>预设</b>像图书馆一样挑选记忆：勾选一个时期会带上它的瞬间。构建时有两种清理：全年龄（露骨媒体移除，文字保留）和“移除个人记忆和心理节点”（用户数据）。"]),
 ]),
 ("心理", [
  ("p", "角色的内心世界，以图谱呈现（COF 1.2）。十一种节点：创伤、价值观、信念、欲望、需求、恐惧、立场、喜好、习惯、矛盾、规则。每个节点每种语言一两句话。"),
@@ -495,7 +495,7 @@ G["ja"] = [
          "<b>📥 会話を取り込む</b>（Character.AI、SillyTavern、Oobabooga）：CAI Tools のファイル（会話、履歴 zip）、PersonaText、Character.AI の公式エクスポート（できる限り読み取り）。各会話は完全な記録付きの<b>個人的な</b>記憶（経験、控えめ）になり、最初のメッセージの冒頭が題名になり、<b>プラットフォームごとの「期間」</b>（「Character.AI での会話」）に入ります。日付を作ることはありません（Character.AI の期間は 2022 年からエクスポートの年まで、どちらも概算で、その会話は日付なしのままです）。あなたのメッセージには入力した名前が付きます。「性格」ステップで取り込んだ Character.AI のカードには慎重な権利と <code>content-unreviewed</code> タグが付き、アバターには年齢が必要です（RFC 0006）。",
          "<b>メディア</b>：1〜3 つの痕跡 — 画像、音、短い動画、数行の文 — または別の記憶と同じメディア（2 人のキャラクター、1 つの夜、1 枚の写真）。",
          "<b>露骨</b>（ヌード、性的）：記憶が 18 歳以上の時期のもので、誰かが「映っている」と宣言され、映っている全員が年齢既知の成人である場合のみ。そうでなければ選択肢は理由つきで無効化されます。",
-         "<b>プリセット</b>はライブラリのように記憶を選びます：期間にチェックを入れるとその瞬間も含まれます。ビルド時には 2 つのパージ：全年齢（露骨なメディアを除き、文章は残す）と個人の記憶なし。"]),
+         "<b>プリセット</b>はライブラリのように記憶を選びます：期間にチェックを入れるとその瞬間も含まれます。ビルド時には 2 つのパージ：全年齢（露骨なメディアを除き、文章は残す）と「個人の記憶と心理ノードを取り除く」（ユーザーのデータ）。"]),
 ]),
 ("心理", [
  ("p", "キャラクターの内面をグラフで表します（COF 1.2）。十一種類のノード：傷、価値観、信念、欲求、必要、恐れ、態度、好み、習慣、矛盾、ルール。各ノードは言語ごとに 1〜2 文です。"),
