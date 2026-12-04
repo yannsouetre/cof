@@ -166,6 +166,57 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     check(Object.values(r.ids).every(x => x === null), "a one-character file: no rights of its own written, as before");
     await p.ctx.close();
   }
+
+  if (want(3)) {
+    console.log("§ 3 — plain words: the persistent lines are short, counted, without names nor parenthesis, in six languages");
+    const NAMES = /Paul|Lina|Nora|Marc|Une Saga|Studio X/;
+    const plain = (x, why) => { const sents = (x.match(/[.!?。](\s|$)/g) || []).length;
+      check(x && !NAMES.test(x) && !/[()（）]/.test(x) && !/[a-z]+[A-Z][a-zA-Z]*|\bmodification\b.*\bavatarPermission\b/.test(x.replace(/SOUL\.md|PNG/g, "")) && sents <= 2 && x.length <= 210, why + ": one or two short sentences, no name, no parenthesis (" + x.length + " chars) — « " + x + " »"); };
+    /* the same line in the five other languages: the page's own translation, plain too */
+    const others = (p, fn) => p.evaluate(fn => { const L0 = LANG, o = {}; for (const l of ["en", "de", "es", "zh", "ja"]) { LANG = l; o[l] = (0, eval)(fn)(); } LANG = L0; return o; }, fn.toString());
+    const allPlain = (o, fr, why) => check(Object.values(o).every(x => x && x !== fr && !NAMES.test(x) && !/[()（）]/.test(x)), why + ": translated in the five other languages, plain");
+    const noteNow = () => { syncIdNote(); const n = document.getElementById("idRightsNote"); return n && !n.hidden ? n.textContent : ""; };
+    // the radio: own rights kept
+    let p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X", mod: "prohibited" }); await radio(p, "Lina Sorel");
+    let s = await st(p);
+    check(s.note === "Les droits suivent chaque personnage : 1 personnage garde ses propres droits. Rien n'est élargi ni restreint.", "the radio's line — « " + s.note + " »"); plain(s.note, "the radio's line");
+    allPlain(await others(p, noteNow), s.note, "the radio's line");
+    await p.ctx.close();
+    // the closed rights of a licensed default without stated rights
+    p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X" }); await radio(p, "Lina Sorel"); s = await st(p);
+    const CL = "Le personnage par défaut est sous licence et n'a pas de droits indiqués : le fichier lui donne les droits les plus fermés. Indiquez ses droits à l'étape Droits.";
+    check(s.closed === CL && s.note.includes(CL), "the closed-rights line — « " + s.closed + " »"); plain(s.closed, "the closed-rights line");
+    allPlain(await others(p, () => closedLine()), s.closed, "the closed-rights line");
+    const rs = await p.evaluate(() => { go("rights"); S.curId = S.defaultIdentity; renderPerms(); const n = document.getElementById("closedNote"); return n && !n.hidden ? n.textContent : ""; });
+    check(rs === CL, "the same line above the Rights grid");
+    // its default has no preset: the Checks' line
+    const dnp = await p.evaluate(() => { go("checks"); const x = runChecks().find(i => i.code === "default-no-preset"); return x ? x.msg : ""; });
+    check(dnp === "Le personnage par défaut n'a aucun preset : le fichier garde celui d'un autre personnage. Ajoutez-lui un preset à l'étape Presets.", "the Checks' « no preset » line — « " + dnp + " »"); plain(dnp, "the « no preset » line");
+    await p.ctx.close();
+    // the tick « ses propres droits » for a licensed character
+    p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X" });
+    await p.evaluate(() => { go("rights"); S.curId = Object.keys(S.identities).find(k => S.identities[k].name === "Lina Sorel"); renderPerms(); }); await p.locator("#ownPermsCb").check(); await p.waitForTimeout(100);
+    const oh = await p.evaluate(() => (document.getElementById("ownClosedHint") || {}).textContent || "");
+    check(oh === "Droits les plus fermés au départ : choisissez ci-dessous ceux que l'ayant droit accorde.", "the tick's line — « " + oh + " »"); plain(oh, "the tick's line");
+    await p.ctx.close();
+    // deleting the default character
+    p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X", mod: "prohibited" }); await delChar(p, "Paul Vasseur"); s = await st(p);
+    check(s.note === "Le personnage par défaut a été supprimé : les droits du fichier sont maintenant ceux du nouveau personnage par défaut. Chacun garde les siens.", "the deletion's line — « " + s.note + " »"); plain(s.note, "the deletion's line");
+    allPlain(await others(p, noteNow), s.note, "the deletion's line");
+    await p.ctx.close();
+    // the file's one mark on a character of a several-character file
+    p = await fresh(); await openF(p, LINA); await addChar(p, { name: "Paul Vasseur" }); const f = await buildWith(p, "plain-s4"); await p.ctx.close();
+    p = await fresh(); await openF(p, f); s = await st(p);
+    check(s.note === "1 personnage porte l'œuvre nommée par le fichier, sans droits indiqués : ses exports restent bloqués. Indiquez ses droits à l'étape Droits, ou retirez l'œuvre de sa fiche s'il est original.", "the file's-mark line — « " + s.note + " »"); plain(s.note, "the file's-mark line");
+    allPlain(await others(p, noteNow), s.note, "the file's-mark line");
+    await p.ctx.close();
+    // the Checks: the other characters that block the player
+    p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Marc Martin", real: true }); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X", mod: "prohibited" });
+    const ck = await p.evaluate(() => { go("checks"); const x = runChecks().find(i => i.code === "rights-other-chars"); return x ? x.sev + " " + x.msg : ""; });
+    check(ck === "major 2 autres personnages bloquent « Ouvrir dans le player » : 1 sous licence sans droit de modification, 1 personne réelle sans consentement valable. La carte PNG et SOUL.md ne sont pas concernées.", "the Checks' count — « " + ck.slice(6) + " »"); plain(ck.slice(6), "the Checks' count");
+    allPlain(await others(p, () => (runChecks().find(i => i.code === "rights-other-chars") || {}).msg), ck.slice(6), "the Checks' count");
+    await p.ctx.close();
+  }
   /* SECTIONS */
 
   check(!errors.length, "no page error" + (errors.length ? " — " + errors.slice(0, 3).join(" | ") : ""));

@@ -116,7 +116,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     check(s1.def !== s0.def && s1.file === "prohibited" && s1.rootMod === "prohibited", "Lina made the default: her « prohibited » becomes the file's (root rights), not Paul's « allowModification » (was: " + s1.rootMod + ")");
     check(s1.ids["Paul Vasseur"] === "allowModification" && s1.mem["Paul Vasseur"] === "allowModification" && s1.ids["Lina Sorel"] === null, "Paul keeps his « allowModification » as his own rights (identities.<id>.rights); Lina's are the root's");
     check(blocked(s1, "soul") && blocked(s1, "png") && blocked(s1, "player"), "the cards and the player, which now export Lina, stay blocked");
-    check(/droits propres gardés pour 1 personnage \(/.test(s1.note) && /Rien n'est élargi ni restreint/.test(s1.note), "one line under the list counts the character that received its own rights: « " + s1.note + " »");
+    check(/: 1 personnage garde ses propres droits\./.test(s1.note) && /Rien n'est élargi ni restreint/.test(s1.note), "one line under the list counts the character that received its own rights: « " + s1.note + " »");
     await radio(p, "Paul Vasseur"); const s2 = await st(p);
     check(s2.rootMod === "allowModification" && s2.ids["Lina Sorel"] === "prohibited" && s2.ids["Paul Vasseur"] === null && JSON.stringify(s2.blocks) === JSON.stringify(s0.blocks), "back to Paul: the start again (Lina's « prohibited » her own, Paul's the file's, the same blocks)");
     await p.ctx.close();
@@ -129,7 +129,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     // a third character that followed the file's rights keeps them too
     p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X", mod: "prohibited" }); await addChar(p, { name: "Nora Kell" });
     await radio(p, "Lina Sorel"); s1 = await st(p);
-    check(s1.ids["Nora Kell"] === "allowModification" && s1.ids["Paul Vasseur"] === "allowModification" && s1.rootMod === "prohibited" && /pour 2 personnages/.test(s1.note), "Nora, who followed the file's « allowModification », keeps it as her own; the line counts 2 characters");
+    check(s1.ids["Nora Kell"] === "allowModification" && s1.ids["Paul Vasseur"] === "allowModification" && s1.rootMod === "prohibited" && /: 2 personnages gardent leurs propres droits\./.test(s1.note), "Nora, who followed the file's « allowModification », keeps it as her own; the line counts 2 characters");
     await p.ctx.close();
     // the same rights everywhere: nothing to keep, nothing ticked, no line
     p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Nora Kell" }); await radio(p, "Nora Kell"); s1 = await st(p);
@@ -184,8 +184,8 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X", mod: "prohibited" });
     await p.evaluate(() => go("checks")); await p.waitForTimeout(200);
     const line = await p.evaluate(() => { const L = runChecks(); const x = L.find(i => i.code === "rights-other-chars"); return x ? x.sev + " " + x.msg : ""; });
-    check(/^major Personnages autres que celui par défaut qui bloquent « Ouvrir dans le player » : 2 \(sous licence sans droit de modification : 1 ; personne réelle sans consentement valable : 1\)/.test(line), "the Checks count the non-default characters concerned: « " + line.slice(6, 150) + "… »");
-    const shown = await p.evaluate(() => /qui bloquent « Ouvrir dans le player » : 2 /.test(document.getElementById("issueList").textContent));
+    check(/^major 2 autres personnages bloquent « Ouvrir dans le player » : 1 sous licence sans droit de modification, 1 personne réelle sans consentement valable\./.test(line), "the Checks count the non-default characters concerned: « " + line.slice(6, 150) + "… »");
+    const shown = await p.evaluate(() => /2 autres personnages bloquent « Ouvrir dans le player » : /.test(document.getElementById("issueList").textContent));
     check(shown, "the line is on the Checks screen");
     if (process.env.SHOT) { const el = p.locator("#step-checks"); await el.screenshot({ path: process.env.SHOT }); console.log("     screenshot: " + process.env.SHOT); }
     await radio(p, "Marc Martin"); s = await st(p);
@@ -221,7 +221,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     // case b then c: Nora typed by hand (no preset of her own yet), then made the default
     p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Nora Kell" }); await radio(p, "Nora Kell");
     const line = await p.evaluate(() => { const x = runChecks().find(i => i.code === "default-no-preset"); return x ? x.msg : ""; });
-    check(/^Le personnage par défaut « Nora Kell » n'a aucun preset : le preset par défaut du fichier reste « .+ », d'un autre personnage\./.test(line), "Nora typed, no preset, made the default: the Checks say why the file's default preset stays Paul's");
+    check(/^Le personnage par défaut n'a aucun preset : le fichier garde celui d'un autre personnage\./.test(line), "Nora typed, no preset, made the default: the Checks say why the file's default preset stays Paul's");
     f = await build(p, "b-then-c"); v = validate(f); m = manifestOf(f);
     const pid0 = Object.keys(m.identities).find(k => m.identities[k].name === "Paul Vasseur");
     check(v.status === 0 && owner(m, m.default_preset) === pid0 && Object.values(m.presets).every(x => x.identity === pid0), "the built file is accepted; Paul's presets stay Paul's (pinned to him), not handed to Nora");
@@ -253,7 +253,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     check(s.rootMod === "prohibited" && s.rootAvatar === "onlyAuthor", "Lina made the default: the root says the closed rights (modification prohibited, embodiment by the author only), not Paul's (was: " + s.rootMod + ", " + s.rootAvatar + ")");
     check(blocked(s, "soul") && blocked(s, "png") && blocked(s, "player"), "SOUL.md, the PNG card and the player stay blocked (was: 0 blocks)");
     check(s.ids["Paul Vasseur"] === "allowModification" && s.mem["Paul Vasseur"] === "allowModification", "Paul, the old default, keeps his « allowModification » as his own");
-    check(/^Lina Sorel \(par défaut\) a une œuvre nommée sur sa fiche \(« Une Saga »\) et aucun droit indiqué pour ce personnage : le fichier dit les droits les plus fermés/.test(s.closed) && s.note.includes(s.closed), "one persistent line under the list says it: « " + s.closed.slice(0, 110) + "… »");
+    check(/^Le personnage par défaut est sous licence et n'a pas de droits indiqués : le fichier lui donne les droits les plus fermés\./.test(s.closed) && s.note.includes(s.closed), "one persistent line under the list says it: « " + s.closed.slice(0, 110) + "… »");
     const cofLines = await p.evaluate(async () => (await writePlan("cof")).lines.filter(l => /^⚠/.test(l)).length);
     check(cofLines > 0, "« Construire »: the window says ⚠ (the build is for personal use only)");
     const f = await buildWith(p, "b1-built"), m = manifestOf(f), v = validate(f), ex = soulExport(f);
@@ -277,13 +277,13 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     let p = await fresh(); await openF(p, PAUL); await importF(p, LINA); await delChar(p, "Paul Vasseur"); let s = await st(p);
     check(Object.keys(s.mem).join() === "Lina Sorel" && s.rootMod === "prohibited" && s.file === "prohibited", "Paul deleted: Lina, alone and default, keeps her « prohibited » at the root (was: " + s.rootMod + ", Paul's)");
     check(blocked(s, "soul") && blocked(s, "png") && blocked(s, "player"), "SOUL.md, the PNG card and the player stay blocked for her (was: 0 blocks)");
-    check(/^« Lina Sorel » est maintenant le personnage par défaut \(le précédent a été supprimé\) : les droits du fichier sont désormais les siens\./.test(s.note), "one persistent line under the list says the root changed: « " + s.note.slice(0, 100) + "… »");
+    check(/^Le personnage par défaut a été supprimé : les droits du fichier sont maintenant ceux du nouveau personnage par défaut\./.test(s.note), "one persistent line under the list says the root changed: « " + s.note.slice(0, 100) + "… »");
     let f = await buildWith(p, "b2-built"); let ex = soulExport(f);
     check(manifestOf(f).rights.permissions.modification === "prohibited" && ex.status !== 0, "the built file says « prohibited »; cof export --format soul refuses it (was: exported)");
     await p.ctx.close();
     // S3, the mirror: Lina the default (« prohibited »), Paul with his own « allowModification »; Lina deleted
     p = await fresh(); await openF(p, LINA); await addChar(p, { name: "Paul Vasseur", mod: "allowModification" }); await delChar(p, "Lina Sorel"); s = await st(p);
-    check(s.rootMod === "allowModification" && !blocked(s, "soul") && /^« Paul Vasseur » est maintenant le personnage par défaut/.test(s.note), "Lina deleted: Paul keeps his « allowModification » (was: narrowed to « prohibited » in silence), and the line says the root changed");
+    check(s.rootMod === "allowModification" && !blocked(s, "soul") && /^Le personnage par défaut a été supprimé : /.test(s.note), "Lina deleted: Paul keeps his « allowModification » (was: narrowed to « prohibited » in silence), and the line says the root changed");
     await p.ctx.close();
     // a licensed survivor without stated rights: the closed value, said
     p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X" }); await delChar(p, "Paul Vasseur"); s = await st(p);
@@ -335,7 +335,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     const lina = await p.evaluate(() => { const I = Object.values(S.identities).find(x => x.name === "Lina Sorel"); const h = document.getElementById("ownClosedHint"); return { perms: I.perms, hint: h ? h.textContent : "" }; });
     check(lina.perms.modification === "prohibited" && lina.perms.avatarPermission === "onlyAuthor" && lina.perms.allowRedistribution === false && lina.perms.commercialUsage === "personalNonProfit", "Lina ticked: her own rights open closed (modification prohibited, embodiment by the author only, …), not Paul's (was: a copy of « allowModification », « everyone »)");
     check(blocked(s, "player") && s.blocks.player.some(m => /^Lina Sorel : Personnage sous licence \(« Une Saga »\) : la licence ne permet pas/.test(m)), "the tick alone does not lift her block (was: lifted at once)");
-    check(/^Droits fermés au départ \(modification interdite, incarnation par l'auteur seul…\) : choisissez ci-dessous/.test(lina.hint), "one line under the box says so: « " + lina.hint.slice(0, 90) + "… »");
+    check(/^Droits les plus fermés au départ : choisissez ci-dessous/.test(lina.hint), "one line under the box says so: « " + lina.hint.slice(0, 90) + "… »");
     await tick("Nora Kell"); s = await st(p);
     const nora = await p.evaluate(() => { const h = document.getElementById("ownClosedHint"); return { mod: Object.values(S.identities).find(x => x.name === "Nora Kell").perms.modification, hint: !!h }; });
     check(nora.mod === "allowModification" && !nora.hint, "Nora (original) ticked: a copy of the file's rights, as before, no line");
@@ -365,8 +365,8 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     let a = await all();
     check(!/Paul Vasseur : Personnage sous licence/.test(a.player) && !/sous licence n'a pas de droits indiqués/.test(a.note) && !/personnages? sous licence n/.test(a.note), "reopened: Paul is not called « sous licence » (was: « Paul Vasseur : Personnage sous licence (« Une Saga ») sans droits propres »)");
     check(/Paul Vasseur : Œuvre nommée par le fichier \(« Une Saga »\) sans dire pour quel personnage, et aucun droit propre/.test(a.player), "Paul is still blocked (hard rule 2), in words true of him: « " + (a.player.match(/Paul Vasseur : [^|]*/) || [""])[0].slice(0, 120) + "… »");
-    check(/^Œuvre nommée par le fichier sans dire pour quel personnage, sans droits propres : 1 personnage\./.test(a.note), "the counted line under the list says the same, a count: « " + a.note.slice(0, 90) + "… »");
-    check(/ : 1 \(sous licence sans droit de modification : 0 ; personne réelle sans consentement valable : 0\)\..* Dont 1 avec une œuvre nommée par le fichier sans dire pour quel personnage/.test(a.checks), "the Checks count him apart: « " + a.checks.slice(-110) + " »");
+    check(/^1 personnage porte l'œuvre nommée par le fichier, sans droits indiqués : /.test(a.note), "the counted line under the list says the same, a count: « " + a.note.slice(0, 90) + "… »");
+    check(/^1 autre personnage bloque « Ouvrir dans le player » : 1 avec l'œuvre nommée par le fichier\./.test(a.checks) && !/sous licence/.test(a.checks), "the Checks count him apart: « " + a.checks.slice(-110) + " »");
     check(blocked(s, "soul") && s.blocks.soul.every(m => /^Personnage sous licence|^Œuvre nommée par le fichier/.test(m)), "Lina, the default: her cards blocked as before");
     // the work removed from Paul's card (he is original): free
     await p.evaluate(() => { go("identity"); });
@@ -381,14 +381,14 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     console.log("§ 12 — S5: the counted lines count the present state");
     const p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X", mod: "prohibited" }); await addChar(p, { name: "Nora Kell" });
     await radio(p, "Lina Sorel"); await radio(p, "Paul Vasseur"); let s = await st(p);
-    check(s.own["Lina Sorel"] && s.own["Nora Kell"] && /droits propres gardés pour 2 personnages/.test(s.note), "Paul → Lina → Paul: Lina and Nora have their own rights, the line says 2 (was: 1, the last click's count) — « " + s.note.slice(0, 80) + "… »");
+    check(s.own["Lina Sorel"] && s.own["Nora Kell"] && /: 2 personnages gardent leurs propres droits\./.test(s.note), "Paul → Lina → Paul: Lina and Nora have their own rights, the line says 2 (was: 1, the last click's count) — « " + s.note.slice(0, 80) + "… »");
     await p.evaluate(() => { go("rights"); S.curId = Object.keys(S.identities).find(k => S.identities[k].name === "Nora Kell"); renderPerms(); });
     await p.locator("#ownPermsCb").uncheck(); await p.waitForTimeout(100); s = await st(p);
-    check(!s.own["Nora Kell"] && /droits propres gardés pour 1 personnage \(/.test(s.note), "Nora's box unticked later at the Rights step: the line follows, 1 (was: unchanged)");
+    check(!s.own["Nora Kell"] && /: 1 personnage garde ses propres droits\./.test(s.note), "Nora's box unticked later at the Rights step: the line follows, 1 (was: unchanged)");
     const before = await p.evaluate(() => { go("checks"); return (runChecks().find(i => i.code === "rights-other-chars") || {}).msg || ""; });
     await p.evaluate(() => { go("rights"); S.curId = Object.keys(S.identities).find(k => S.identities[k].name === "Lina Sorel"); renderPerms(); const d = [...document.querySelectorAll("#permGrid > div")].find(x => (x.querySelector("code") || {}).textContent === "modification"); const sel = d.querySelector("select"); sel.value = "allowModification"; sel.dispatchEvent(new Event("change", { bubbles: true })); });
     const after = await p.evaluate(() => { go("checks"); return (runChecks().find(i => i.code === "rights-other-chars") || {}).msg || ""; });
-    check(/ : 1 \(sous licence sans droit de modification : 1 ;/.test(before) && after === "", "Contrôles: Lina counted while « prohibited », no line once her « modification » allows it (the present state)");
+    check(/^1 autre personnage bloque « Ouvrir dans le player » : 1 sous licence sans droit de modification\./.test(before) && after === "", "Contrôles: Lina counted while « prohibited », no line once her « modification » allows it (the present state)");
     const pos = await p.evaluate(() => { go("identity"); const n = document.getElementById("idRightsNote"), L = document.getElementById("identityList"); return !!(n && L && (n.compareDocumentPosition(L) & Node.DOCUMENT_POSITION_FOLLOWING)); });
     check(pos, "the line stands above the character list (was: below the last card)");
     await p.ctx.close();
