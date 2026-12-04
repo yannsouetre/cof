@@ -3996,7 +3996,7 @@ async function zipBuild(entries){ // entries: [{name, data:Uint8Array, store:boo
 async function zipRead(buf){
   const u8=new Uint8Array(buf), dv=new DataView(buf); let eocd=-1;
   for(let i=u8.length-22;i>=Math.max(0,u8.length-70000);i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}}
-  if(eocd<0)throw new Error("ZIP invalide");
+  if(eocd<0)throw new Error(typeof t==="function"?t("ce n'est pas une archive ZIP (fichier abîmé, ou pas un .cof)"):"not a ZIP archive");   /* J11 (1.2.4): « ZIP invalide » was shown in French in every language */
   const n=dv.getUint16(eocd+10,true), cdOff=dv.getUint32(eocd+16,true); const files=new Map(); let p=cdOff; const seen=new Map();let total=0;if(n>ZLIM.entries)throw zTooBig();   /* B6 (lot 14b): a name met twice is counted (files.dups); the last copy is the one kept, as before */
   for(let i=0;i<n;i++){
     const method=dv.getUint16(p+10,true), csize=dv.getUint32(p+20,true), usize=dv.getUint32(p+24,true), nlen=dv.getUint16(p+28,true), elen=dv.getUint16(p+30,true), clen=dv.getUint16(p+32,true), lho=dv.getUint32(p+42,true);
@@ -4053,7 +4053,7 @@ const I18N = { en: {
   landDemo: "No key? The “Demo” provider works offline: its answers are mechanical, but the whole flow (selection, illustration, saving) works.", example: "Example: Clara Mercier",
   placeholder: "Write to {name}…", hint: "Messages go straight from this browser to {provider}, with your key. {name} is a synthetic character and will say so if asked.",
   hintMock: "Demo provider: mechanical answers, nothing leaves this browser. Choose a real provider in the settings.", you: "You",
-  panelF: "What she has in mind", panelM: "What he has in mind", panelN: "What the character has in mind",
+  panelLangNote: "Labels follow the character's language: {lang}.", panelF: "What she has in mind", panelM: "What he has in mind", panelN: "What the character has in mind",
   panelSub: "Injected for this turn · selection temperature {t}", panelEmpty: "Send a message: this panel shows what the selection chose for that turn, and why.",
   psyche: "Psyche", memories: "Memories", coreAlways: "Core, always present:", chosen: "Chosen for this turn:", leftOut: "Left out:", none: "none",
   secrets: "{n} secret(s), never shown.", secretsOff: "neither displayed nor sent", secretsOn: "given as context, never quoted",
@@ -4149,7 +4149,7 @@ const I18N = { en: {
   landDemo: "Pas de clé ? Le fournisseur « Démo » marche hors ligne : ses réponses sont mécaniques, mais tout le parcours (sélection, illustration, enregistrement) fonctionne.", example: "Exemple : Clara Mercier",
   placeholder: "Écrivez à {name}…", hint: "Les messages partent directement de ce navigateur chez {provider}, avec votre clé. {name} est un personnage synthétique et le dira si on le lui demande.",
   hintMock: "Fournisseur de démonstration : réponses mécaniques, rien ne quitte ce navigateur. Choisissez un vrai fournisseur dans les réglages.", you: "Vous",
-  panelF: "Ce qu'elle a en tête", panelM: "Ce qu'il a en tête", panelN: "Ce que le personnage a en tête",
+  panelLangNote: "Les libellés suivent la langue du personnage : {lang}.", panelF: "Ce qu'elle a en tête", panelM: "Ce qu'il a en tête", panelN: "Ce que le personnage a en tête",
   panelSub: "Injecté pour ce tour · température de sélection {t}", panelEmpty: "Envoyez un message : ce panneau montre ce que la sélection a choisi pour ce tour, et pourquoi.",
   psyche: "Psyché", memories: "Souvenirs", coreAlways: "Noyau, toujours présent :", chosen: "Choisis pour ce tour :", leftOut: "Laissés de côté :", none: "aucun",
   secrets: "{n} secret(s), jamais montré(s).", secretsOff: "ni affichés, ni envoyés", secretsOn: "donnés comme contexte, jamais cités",
@@ -4244,7 +4244,7 @@ const I18N = { en: {
   landDemo: "Kein Schlüssel? Der Anbieter „Demo“ funktioniert offline: mechanische Antworten, aber der ganze Ablauf (Auswahl, Illustration, Speichern) funktioniert.", example: "Beispiel: Clara Mercier",
   placeholder: "An {name} schreiben…", hint: "Nachrichten gehen direkt von diesem Browser an {provider}, mit Ihrem Schlüssel. {name} ist eine synthetische Figur und sagt es auf Nachfrage.",
   hintMock: "Demo-Anbieter: mechanische Antworten, nichts verlässt diesen Browser. Wählen Sie in den Einstellungen einen echten Anbieter.", you: "Sie",
-  panelF: "Was sie im Kopf hat", panelM: "Was er im Kopf hat", panelN: "Was die Figur im Kopf hat",
+  panelLangNote: "Die Bezeichnungen folgen der Sprache der Figur: {lang}.", panelF: "Was sie im Kopf hat", panelM: "Was er im Kopf hat", panelN: "Was die Figur im Kopf hat",
   panelSub: "Für diese Runde eingefügt · Auswahltemperatur {t}", panelEmpty: "Senden Sie eine Nachricht: Diese Leiste zeigt, was die Auswahl für die Runde gewählt hat, und warum.",
   psyche: "Psyche", memories: "Erinnerungen", coreAlways: "Kern, immer dabei:", chosen: "Für diese Runde gewählt:", leftOut: "Weggelassen:", none: "keine",
   secrets: "{n} Geheimnis(se), nie gezeigt.", secretsOff: "weder angezeigt noch gesendet", secretsOn: "als Kontext gegeben, nie zitiert",
@@ -4332,7 +4332,7 @@ const I18N = { en: {
   landDemo: "¿Sin clave? El proveedor «Demo» funciona sin conexión: respuestas mecánicas, pero todo el recorrido (selección, ilustración, guardado) funciona.", example: "Ejemplo: Clara Mercier",
   placeholder: "Escribe a {name}…", hint: "Los mensajes van directamente de este navegador a {provider}, con tu clave. {name} es un personaje sintético y lo dirá si se lo preguntas.",
   hintMock: "Proveedor de demostración: respuestas mecánicas, nada sale de este navegador. Elige un proveedor real en los ajustes.", you: "Tú",
-  panelF: "Lo que ella tiene en mente", panelM: "Lo que él tiene en mente", panelN: "Lo que el personaje tiene en mente",
+  panelLangNote: "Las etiquetas siguen el idioma del personaje: {lang}.", panelF: "Lo que ella tiene en mente", panelM: "Lo que él tiene en mente", panelN: "Lo que el personaje tiene en mente",
   panelSub: "Inyectado en este turno · temperatura de selección {t}", panelEmpty: "Envía un mensaje: este panel muestra lo que la selección eligió para el turno, y por qué.",
   psyche: "Psique", memories: "Recuerdos", coreAlways: "Núcleo, siempre presente:", chosen: "Elegidos para este turno:", leftOut: "Dejados de lado:", none: "ninguno",
   secrets: "{n} secreto(s), nunca mostrado(s).", secretsOff: "ni mostrados ni enviados", secretsOn: "dados como contexto, nunca citados",
@@ -4420,7 +4420,7 @@ const I18N = { en: {
   landDemo: "没有密钥？“演示”服务商可离线使用：回答是机械的，但完整流程（选择、插图、保存）都能运行。", example: "示例：Clara Mercier",
   placeholder: "给 {name} 发消息…", hint: "消息从此浏览器直接发送到 {provider}，使用你的密钥。{name} 是合成角色，被问到时会如实说明。",
   hintMock: "演示服务商：机械回答，任何内容都不会离开此浏览器。请在设置中选择真实的服务商。", you: "你",
-  panelF: "她此刻想到的", panelM: "他此刻想到的", panelN: "角色此刻想到的",
+  panelLangNote: "标签使用角色的语言：{lang}。", panelF: "她此刻想到的", panelM: "他此刻想到的", panelN: "角色此刻想到的",
   panelSub: "本轮注入 · 选择温度 {t}", panelEmpty: "发送一条消息：此面板会显示本轮选择了什么以及原因。",
   psyche: "心理", memories: "记忆", coreAlways: "核心，始终存在：", chosen: "本轮选择：", leftOut: "未选入：", none: "无",
   secrets: "{n} 个秘密，从不显示。", secretsOff: "既不显示也不发送", secretsOn: "作为背景提供，从不引用",
@@ -4508,7 +4508,7 @@ const I18N = { en: {
   landDemo: "キーがない？「デモ」プロバイダーはオフラインで動きます。応答は機械的ですが、流れ全体（選択、挿絵、保存）は動作します。", example: "例：Clara Mercier",
   placeholder: "{name} にメッセージを送る…", hint: "メッセージはこのブラウザから {provider} へ、あなたのキーで直接送られます。{name} は合成キャラクターで、尋ねられればそう答えます。",
   hintMock: "デモプロバイダー：機械的な応答で、何もこのブラウザの外に出ません。設定で実際のプロバイダーを選んでください。", you: "あなた",
-  panelF: "彼女が思い浮かべていること", panelM: "彼が思い浮かべていること", panelN: "キャラクターが思い浮かべていること",
+  panelLangNote: "ラベルはキャラクターの言語で表示されます：{lang}。", panelF: "彼女が思い浮かべていること", panelM: "彼が思い浮かべていること", panelN: "キャラクターが思い浮かべていること",
   panelSub: "このターンに注入 · 選択温度 {t}", panelEmpty: "メッセージを送ると、このパネルにそのターンで選ばれたものと理由が表示されます。",
   psyche: "心理", memories: "記憶", coreAlways: "核、常に含まれる：", chosen: "このターンで選択：", leftOut: "除外：", none: "なし",
   secrets: "{n} 件の秘密、表示しません。", secretsOff: "表示も送信もしない", secretsOn: "文脈として渡し、引用しない",
@@ -5946,7 +5946,11 @@ function renderPanel() {
   for (const r of Object.values(sel.excluded)) { const k = r.split(":")[0]; left[k] = (left[k] || 0) + 1; }
   const leftTxt = Object.entries(left).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${t("x_" + k)} ${n}`).join(" · ");
   const inap = (sel.warnings || []).some(w => /risk inappropriate/.test(w)) ? `<div class="notice" id="inapNote">${esc(t("inappropriateNote"))}</div>` : "";
-  box.innerHTML = `${tabs}${inap}
+  /* P24 (1.2.4): a character whose preset speaks another language than the interface shows its labels in that language (expected):
+     one line says so, rather than labels in English under a French interface without a word */
+  const plang = String((P.pid && presetLang(P.pid)) || "").split("-")[0].toLowerCase();
+  const langNote = plang && plang !== LANG && LANG_NAMES[plang] ? `<div class="hint" id="pLangNote" style="margin:4px 0 6px">${esc(t("panelLangNote", { lang: LANG_NAMES[plang] }))}</div>` : "";
+  box.innerHTML = `${tabs}${inap}${langNote}
     <details open id="pPsy"><summary>${esc(t("psyche"))} <span class="badge">${core.length} + ${psy.length}</span></summary>
       ${core.length ? `<div class="hint" style="margin-top:6px">${esc(t("coreAlways"))}</div><div class="core">${core.map(s => `<span class="tag" title="${esc((s.score / 100).toFixed(2))}">${esc(labelOne(s.category, s.id, s.label))}</span>`).join("")}</div>` : ""}
       ${psy.length ? `<div class="hint" style="margin-top:10px">${esc(t("chosen"))}</div>${psy.map(itemHtml).join("")}` : ""}

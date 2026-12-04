@@ -842,7 +842,7 @@ function labelIn(label,lang,max){const parts=String(label||"").split(" / ").map(
 let memK=null;try{const k=+localStorage.getItem("cofv-gk");if(k>=1&&k<=30)memK=k}catch(e){}
 let memOrph="";try{const o=localStorage.getItem("cofv-orph");if(["stage","year","decade"].includes(o))memOrph=o}catch(e){}   // moments with no period: "" = automatic (life stages when ages are known), or stage / year / decade
 let memGMode=null,memWin,memWinPid=null,memWinAuto=false,memPlay=null,memPlayAt=null,_memPrep=null,memFs=false,memKeep=null,_stripLast=0,memChipAlpha=false,memChipQ={w:"",p:"",o:"",y:""},_MG=null,_wLast=null,_gTimed=false;
-let GBUDGET=(()=>{const b=+QS.get("budget");return b>0?b:1500})();
+const MEM_FROM=(()=>{const f=QS.get("from");return f==="preset"||/^-?\d{1,5}(\.\d+)?$/.test(f||"")?f:null})();let GBUDGET=(()=>{const b=+QS.get("budget");return b>0?b:1500})();
 const GLINES=(()=>{const b=+QS.get("lines");return b>0?b:80})();
 const GIMG=(()=>{const b=+QS.get("img");return b>0?b:800})();   // beyond this many drawn memories the bubbles stay without pictures (keywords only): 800 copies of 128 px decode in ≈ 5 s and weigh ≈ 50 MB rasterized; thousands would not stay fluid (?img=N for tests)   // lines (links, people, places) the complete view may draw and stay readable (?lines=N for tests) — Yann, 1 Nov.: 60 memories of the stress profile (≈ 200 lines) are already unreadable, Clara at 65 (≈ 20) is fine   // SVG elements the complete view may draw (?budget=N overrides); halved once when the first graph render of the session is slow
 /* what the complete view would draw for these memories, in SVG elements (a bubble 5, +2 with a thumbnail; a link 2; a person or an element 4–5 plus one line per memory), and the optimized view (bubbles and groups only) */
@@ -882,6 +882,9 @@ async function memGraph(pid,memIds,nodes,order,info){const T0=performance.now();
   const pext=v=>{const s=span(v);if(!s)return null;const w=info[v].n.when||{},fa=dsp(pt(w.from)),fb=dsp(pt(w.to)),oa=fb!==null&&fa===null,ob=fa!==null&&fb===null;return [oa?Math.min(lo,s[0]):s[0],ob?Math.max(hi,s[1]):s[1],oa,ob]};
   const inW=(v,w)=>{if(!w)return true;if(isPer(v)){const s=pext(v);return s?!(Math.floor(s[1])<w.a||Math.floor(s[0])>w.b):w.u}if(uIn.has(v))return uIn.get(v).some(p=>inW(p,w));const d=dOf(v);return d===null?w.u:Math.floor(d)>=w.a&&Math.floor(d)<=w.b};
   let costAll=_costAllC.get(order);if(!costAll){costAll=memCost(order,info);_costAllC.set(order,costAll)}   /* once per timeline (a play step reuses it) */
+  /* P24 (1.2.4): « ?from=preset » (or « ?from=<age> », a year on a calendar axis) opens the memories graph at the preset's age — the default
+     view starts at the first memory (age 8 and « enfance » for Clara), which a picture for the communication rarely wants */
+  if(memWin===undefined&&MEM_FROM!==null&&hasT){const f0=MEM_FROM==="preset"?(cutD!==null?cutD:hi):Number(MEM_FROM);if(Number.isFinite(f0)){memWin={a:Math.max(lo,Math.min(hi,Math.floor(f0))),b:hi,u:false};memWinAuto=false}}
   if(memWin===undefined){let w=null;if(costAll.opt>GBUDGET&&dd.length){const oc=v=>5+(effMedia(v).length?2:0)+(isPer(v)?3:0);const top=Math.floor(Math.max(...dd));const ym=new Map(),pe=new Map();
       const uc=new Map();for(const v of allMom){if(uIn.has(v)){const p=uIn.get(v)[0];uc.set(p,(uc.get(p)||0)+oc(v));continue}const d=dOf(v);if(d!==null){const y=Math.floor(d);ym.set(y,(ym.get(y)||0)+oc(v))}}
       for(const p of pers){const s=span(p);if(!s||Math.floor(s[0])>top)continue;const e=Math.min(Math.floor(s[1]),top);pe.set(e,(pe.get(e)||0)+oc(p)+(uc.get(p)||0))}
