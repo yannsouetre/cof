@@ -29,6 +29,7 @@
         whose work it names): still blocked without rights, said in other words; removing the work from its card frees it.
    § 12: S5 — the counted lines (under the character list, and in Contrôles) count the present state, not the last move; the line under
         the list stands above the list, next to the radios.
+   § 13: minor — « ses propres droits » ticked for an original character copies the file's ageRating and minUserAge too.
    Test characters: invented adults (Paul Vasseur, Lina Sorel, Nora Kell, Marc Martin), nothing intimate. No network, no provider.
    Usage: node tests/builder/rights_follow_test.js [repo-root] [work-dir]. COF_ONLY=1,3: only those sections. Exit code 1 on any failure. */
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os"), { spawnSync } = require("child_process");
@@ -390,6 +391,16 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     check(/ : 1 \(sous licence sans droit de modification : 1 ;/.test(before) && after === "", "Contrôles: Lina counted while « prohibited », no line once her « modification » allows it (the present state)");
     const pos = await p.evaluate(() => { go("identity"); const n = document.getElementById("idRightsNote"), L = document.getElementById("identityList"); return !!(n && L && (n.compareDocumentPosition(L) & Node.DOCUMENT_POSITION_FOLLOWING)); });
     check(pos, "the line stands above the character list (was: below the last card)");
+    await p.ctx.close();
+  }
+
+  if (want(13)) {
+    console.log("§ 13 — minor: the tick copies the file's ageRating and minUserAge");
+    const p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Nora Kell" });
+    await p.evaluate(() => { go("rights"); S.curId = Object.keys(S.identities).find(k => S.identities[k].name === "Nora Kell"); renderPerms(); });
+    await p.locator("#ownPermsCb").check(); await p.waitForTimeout(100);
+    const r = await p.evaluate(async () => { const m = (await assemble(null)).manifest; const k = Object.keys(m.identities).find(x => m.identities[x].name === "Nora Kell"); return { file: m.rights.permissions, own: m.identities[k].rights.permissions }; });
+    check(r.file.ageRating !== undefined && r.own.ageRating === r.file.ageRating && r.own.minUserAge === r.file.minUserAge && r.own.modification === r.file.modification, "Nora's own rights: the file's, ageRating « " + r.own.ageRating + " » and minUserAge « " + r.own.minUserAge + " » included (were dropped)");
     await p.ctx.close();
   }
 
