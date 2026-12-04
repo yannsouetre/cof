@@ -107,17 +107,24 @@ def preset_alternatives(manifest: dict, pid: str) -> dict[str, list[str]]:
 
 def preset_primary_image(manifest: dict, pid: str | None) -> str | None:
     """Asset id of the preset's primary image: explicit (inherited through extends) or the first image
-    of the first face / reference-set / character-sheet / body applied by the preset."""
+    of the first face / reference-set / character-sheet / body applied by the preset.
+    I17 (1.2.4): an INHERITED primary_image counts only when it is an image of a variant the preset applies — a child preset that
+    redeclares appearance gets its own automatic image, not its parent's. The preset's own value is returned as before (the validator
+    judges it). Twin: tools/shared/cofsoul.js primaryImage."""
     presets = manifest.get("presets", {}) or {}
+    A = asset_index(manifest)
+    r = resolved(manifest, pid) if pid else implicit_resolved(manifest)
     seen = set()
     q = pid
     while q and q in presets and q not in seen:
         seen.add(q)
         if presets[q].get("primary_image"):
-            return presets[q]["primary_image"]
+            pim = presets[q]["primary_image"]
+            applied = {i for lst in r.values() if isinstance(lst, list) for v in lst if isinstance(v, dict) for i in (v.get("images") or [])}
+            if q == pid or pim in applied:
+                return pim
+            break
         q = presets[q].get("extends")
-    A = asset_index(manifest)
-    r = resolved(manifest, pid) if pid else implicit_resolved(manifest)
     for k in ("face", "reference-set", "character-sheet", "body"):
         for v in [x for x in r.get("appearance", []) if x.get("kind") == k]:
             for i in v.get("images", []) or []:

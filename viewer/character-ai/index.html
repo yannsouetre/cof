@@ -574,7 +574,7 @@ function closeFile(){
 /* lot 3 (A1, owner 28 Nov.): the bar's « Accueil » closes the file shown and brings back the empty start state — nothing to ask: the explorer changes nothing, nothing can be lost */
 document.getElementById("btnHome").onclick=()=>{closeFile();document.getElementById("btnOpen").focus()};
 function permsOf(pid){const iid=presetOwner(pid);const r=(ids()[iid]||{}).rights||M.rights||{};return {...(r.permissions||{}),...(P()[pid].permissions_override||{})}}
-function primaryImage(pid){const NS=nudeSet();const e=inherited(pid,"primary_image");if(e&&A()[e]&&!NS.has(e))return e;const r=resolved(slots(pid));for(const k of ["face","reference-set","character-sheet","body"])for(const v of (r.appearance||[]).filter(x=>x.kind===k))for(const i of v.images||[])if(A()[i]&&!NS.has(i)&&String(A()[i].mediaType||"").startsWith("image/"))return i;return null}
+function primaryImage(pid){const NS=nudeSet();const r=resolved(slots(pid));const own=P()[pid]&&P()[pid].primary_image;const e=own||inherited(pid,"primary_image");   /* I17 (1.2.4): an inherited image counts only when this preset applies it (as cof-cli and cofsoul.js) */if(e&&A()[e]&&!NS.has(e)&&(own||Object.values(r||{}).some(l=>Array.isArray(l)&&l.some(v=>v&&(v.images||[]).includes(e)))))return e;for(const k of ["face","reference-set","character-sheet","body"])for(const v of (r.appearance||[]).filter(x=>x.kind===k))for(const i of v.images||[])if(A()[i]&&!NS.has(i)&&String(A()[i].mediaType||"").startsWith("image/"))return i;return null}
 const tags=()=>M.preset_tags||[];
 function tagsOf(pid){return tags().filter(t=>(t.presets||[]).includes(pid))}
 function facetOf(t){return t.facet||("tag:"+t.id)}

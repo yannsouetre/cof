@@ -4117,7 +4117,10 @@ const COFSOUL = (() => {
   }
   function primaryImage(m, pid, r, A) {
     const P = m.presets || {}, seen = new Set(); let q = pid;
-    while (q && P[q] && !seen.has(q)) { seen.add(q); if (P[q].primary_image) return P[q].primary_image; q = P[q].extends; }
+    /* I17 (1.2.4): an INHERITED primary_image counts only when the preset applies it (an image of one of its variants); its own is
+       returned as before — twin of cli/cof_cli/model.py preset_primary_image */
+    while (q && P[q] && !seen.has(q)) { seen.add(q); if (P[q].primary_image) { const pim = P[q].primary_image;
+        if (q === pid || Object.values(r || {}).some(l => Array.isArray(l) && l.some(v => v && (v.images || []).includes(pim)))) return pim; break; } q = P[q].extends; }
     for (const k of ["face", "reference-set", "character-sheet", "body"]) for (const v of (r.appearance || []).filter(x => x.kind === k)) for (const i of v.images || []) if (A[i] && String(A[i].mediaType || "").startsWith("image/")) return i;
     return null;
   }
@@ -4212,7 +4215,7 @@ const COFSOUL = (() => {
     return { nodes: list.length, personal: list.filter(v => nodes[v].visibility === "personal").length, dangerous: list.filter(v => nodes[v].risk === "dangerous").length,
       secret: list.filter(v => nodes[v].disclosure === "secret").length, inappropriate: nInap };
   }
-  return { W, textIn, identityView, identityLines, psycheLines, soulSection, selectNodes, dropInappropriate, shortClause, exportSoul, cardPsyche, presetCard, rightsLine, psycheCounts, resolved };
+  return { W, textIn, primaryImage, identityView, identityLines, psycheLines, soulSection, selectNodes, dropInappropriate, shortClause, exportSoul, cardPsyche, presetCard, rightsLine, psycheCounts, resolved };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = COFSOUL;
 /* </inline:tools/shared/cofsoul.js> */

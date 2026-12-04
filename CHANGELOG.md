@@ -25,6 +25,7 @@
 - D58: in the guided mode, a refused file is said with its name, and a second refusal no longer wipes the first off the screen (they add up until a success or a move clears the line).
 - D66: the guided end screen « Votre personnage est construit » shows the character: the thumbnail the built file carries (none when it has none).
 - K12: the AI layer (builder and player) refuses a redirection on every request (`redirect: "error"`): a prompt never follows a 3xx to another address; such an address now reads as unreachable.
+- I17: a child preset that redeclares appearance no longer inherits a primary image it does not apply — cof-cli (model.preset_primary_image), the shared cofsoul.js (SOUL.md / IDENTITY.md, card) and the explorer now give its own automatic image; its own primary_image and an inherited one it still applies are unchanged.
 
 ## Unreleased
 
