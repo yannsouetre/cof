@@ -20,6 +20,8 @@
         blocked), Paul keeps his own, one persistent line, lifted by the Rights step; the radio back restores the start.
    § 7: B2 / S3 — deleting a character (the default one or another) never hands its rights to a survivor nor narrows a survivor's: each
         keeps exactly its own; a root changed by the deletion is said in one persistent line.
+   § 8: B3 — a part exported of a licensed character without stated rights writes the closed value at its root: what the window's ⚠
+        says (« ne pourra être ni joué ni exporté ») and what the file then does agree.
    Test characters: invented adults (Paul Vasseur, Lina Sorel, Nora Kell, Marc Martin), nothing intimate. No network, no provider.
    Usage: node tests/builder/rights_follow_test.js [repo-root] [work-dir]. COF_ONLY=1,3: only those sections. Exit code 1 on any failure. */
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os"), { spawnSync } = require("child_process");
@@ -285,6 +287,31 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     // two originals with the same rights: nothing changes, nothing said
     p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Nora Kell" }); await delChar(p, "Paul Vasseur"); s = await st(p);
     check(s.rootMod === "allowModification" && s.note === "", "two originals with the file's rights, the default deleted: the same root, no line");
+    await p.ctx.close();
+  }
+
+  if (want(8)) {
+    console.log("§ 8 — B3: a part of a licensed character without stated rights says the closed value at its root");
+    const part = async (p, name, file) => { const id = await p.evaluate(n => { const k = Object.keys(S.identities).find(x => S.identities[x].name === n); if (!presetsOfChar(k).length) freshPreset(k); return k; }, name);
+      return buildWith(p, file, "exportPresets(presetsOfChar(" + JSON.stringify(id) + ")," + JSON.stringify(name) + ")"); };
+    let p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X" });
+    const warn = await p.evaluate(async () => { const k = Object.keys(S.identities).find(x => S.identities[x].name === "Lina Sorel"); if (!presetsOfChar(k).length) freshPreset(k); S._planOnly = new Set([k]); S._planPids = new Set(presetsOfChar(k)); try { return (await writePlan("part")).lines.filter(l => /^⚠ Lina Sorel : /.test(l)).join(" ") } finally { S._planOnly = null; S._planPids = null } });
+    check(/sans droits propres/.test(warn), "the part's window: ⚠ for Lina, no rights of her own — « " + warn.slice(0, 120) + "… »");
+    let f = await part(p, "Lina Sorel", "b3-part"), m = manifestOf(f), ex = soulExport(f);
+    check(Object.keys(m.identities || { x: 1 }).length <= 1 && m.rights.permissions.modification === "prohibited" && m.rights.permissions.avatarPermission === "onlyAuthor", "the part (Lina alone) says the closed rights at its root (was: " + m.rights.permissions.modification + ", Paul's)");
+    check(validate(f).status === 0 && ex.status !== 0 && /hard rule 3/.test(ex.stdout + ex.stderr), "cof validate accepts it; cof export --format soul refuses it (was: exported)");
+    const sAfter = await st(p);
+    check(sAfter.rootMod === "allowModification" && sAfter.mem["Lina Sorel"] === null, "the open file is unchanged by the export (Paul's root, Lina still without rights of her own)");
+    await p.ctx.close();
+    const q = await fresh(); await openF(q, f); let s = await st(q);
+    check(blocked(s, "soul") && blocked(s, "png") && blocked(s, "player"), "the part opened in the builder: SOUL.md, PNG and the player blocked — as the ⚠ said (was: 0 blocks)");
+    await q.ctx.close();
+    // her rights stated: the part says them; an original character's part: the file's, as before
+    p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X", mod: "allowModificationRedistribution" }); await addChar(p, { name: "Nora Kell" });
+    f = await part(p, "Lina Sorel", "b3-own"); m = manifestOf(f);
+    check(m.rights.permissions.modification === "allowModificationRedistribution", "Lina with her own rights: the part says them, as before");
+    f = await part(p, "Nora Kell", "b3-nora"); m = manifestOf(f);
+    check(m.rights.permissions.modification === "allowModification" && m.rights.permissions.avatarPermission === "everyone", "Nora (original, the file's rights): the part says the file's, as before");
     await p.ctx.close();
   }
 
