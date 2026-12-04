@@ -1442,9 +1442,8 @@ def export_hard_rules(manifest: dict, pid: str | None, *, keep_intimate: bool = 
     person without a valid consent (CB-05: scope `conversational-persona`, plus `likeness-image` when an image goes with it;
     a `granted` date; `expires` a date not past — unparseable counts as expired; `age_of_subject_at_consent` ≥ 18 when
     given), or a preset whose character cannot be resolved (PA-06); hard rule 3 — tags.ip names a franchise or a work the
-    character is based on, or says `original: false` with no work named (owner's decision of 4 Dec. 2026: leaving the name
-    empty never makes a file freer than naming the work, as the builder), and the effective `modification` is not explicitly
-    allowed (missing counts as prohibited, SPEC § 6 restrictive defaults; CB-15): an export rewrites the character in another format."""
+    character is based on and the effective `modification` is not explicitly allowed (missing counts as prohibited, SPEC
+    § 6 restrictive defaults; CB-15): an export rewrites the character in another format."""
     from .model import effective_permissions, preset_owner
     from .selection import consent_problem
     out = []
@@ -1466,11 +1465,10 @@ def export_hard_rules(manifest: dict, pid: str | None, *, keep_intimate: bool = 
             out.append(f"hard rule 2 (real persons): {why} — the export shows their likeness; never without the consent scope 'likeness-image'")
     ip = (manifest.get("tags") or {}).get("ip") or {}
     what = ip_named(ip)
-    if what or (isinstance(ip, dict) and ip.get("original") is False):                       # owner, 4 Dec. 2026: « not original », no work named — as a named work
+    if what:
         mod = effective_permissions(manifest, pid).get("modification")
         if mod not in MODIFICATION_ALLOWED:
-            who = f"a character from {what!r}" if what else "a character declared not original, with no work named (tags.ip),"
-            out.append(f"hard rule 3 (licensed characters): {who} whose rights do not allow modification "
+            out.append(f"hard rule 3 (licensed characters): a character from {what!r} whose rights do not allow modification "
                        f"(modification: {mod if mod is not None else 'missing, read as prohibited'}) — an export rewrites it in another format; ask the rights holder")
     return out
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /* Builder — the rights follow the character, third pass (lot of 13 December 2026, page mark r51; hard rule 2).
-   § 1: « not original » with no work named (owner's decision of 4 Dec. 2026) — treated exactly like a character whose work is named
-        (only the author may embody it; SOUL.md, PNG, the player and the build wait for the Rights step), said in the Checks and in the
-        window before building with the owner's sentence (a warning, a count for several characters, no pop-up); a file built by the
-        published tools in this state opens with the same treatment; `cof export` refuses it as it refuses a named work, `cof validate`
-        accepts it; an original character is untouched.
+   § 1: « not original » with no work named (owner's decision of 4 Dec. 2026; fourth pass, r52: it warns and never blocks) — default or
+        not, typed, opened or imported (a card of unknown origin): blocked by nothing that 0e4017f (r50) did not block; the owner's
+        sentence in the Checks (a warning, a count for several characters) and in the window before building; `cof export` exports it
+        with its warning, `cof validate` accepts it. What « protected » means in fact, checked: the file says « not original », missing
+        rights read as closed by cof-cli, the player refuses to embody it unless the embodiment right is « everyone ».
    § 2: a licensed character that is not the default and has no stated rights is written with the closed value as its own rights
         (identities.<id>.rights), never left to follow the file's root; said in the persistent line; a character with stated rights
         and an original character are written as before.
@@ -95,43 +95,64 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   const checksOf = p => p.evaluate(() => { go("checks"); const L = runChecks(); const x = L.filter(i => i.code === "ip-no-work"); const shown = document.getElementById("issueList").textContent; go("identity"); return { list: x.map(i => i.sev + " " + i.msg), shown, errs: L.filter(i => i.sev === "error" || i.sev === "illegal").map(i => i.msg) }; });
   const windowOf = (p, kind) => p.evaluate(async k => { const P = await writePlan(k || "cof"); return [...P.rights, ...P.lines].join(" | "); }, kind);
   if (want(1)) {
-    console.log("§ 1 — « not original », no work named: treated as a named work, and said");
-    // a file built by the published tools in this state (tags.ip.original false, no franchise, no based_on; modification prohibited)
+    console.log("§ 1 — « not original », no work named: a warning, never a block (r52)");
+    // a file packed by the published tools in this state (tags.ip.original false, no franchise, no based_on; modification prohibited)
     let p = await fresh(); await openF(p, NOWORK); let s = await st(p);
-    check(blocked(s, "soul") && blocked(s, "png") && blocked(s, "player"), "opened: SOUL.md, PNG and the player blocked, as for a named work (was: " + s.blocks.soul.length + " / " + s.blocks.png.length + " / " + s.blocks.player.length + " blocks)");
+    check(!blocked(s, "soul") && !blocked(s, "png") && !blocked(s, "player"), "opened: SOUL.md, PNG and « Ouvrir dans le player » blocked by nothing, as at r50 (r51 blocked them: " + s.blocks.soul.length + " / " + s.blocks.png.length + " / " + s.blocks.player.length + ")");
     let c = await checksOf(p);
-    check(c.list.length === 1 && c.list[0] === "major " + OWNER_FR, "the Checks: the owner's sentence, a warning (« À relire »), not an error — « " + (c.list[0] || "") + " »");
-    check(c.shown.includes(OWNER_FR) && !c.errs.some(e => /non original/.test(e)), "on the Checks screen, and never among the errors");
+    check(c.list.length === 1 && c.list[0] === "major " + OWNER_FR && c.shown.includes(OWNER_FR) && !c.errs.some(e => /non original/.test(e)), "the Checks: the owner's sentence, a warning (« À relire »), never an error");
     let w = await windowOf(p);
-    check(w.includes(OWNER_FR), "the window before building says it too");
+    check(w.includes(OWNER_FR) && !/⚠ /.test(w.split(" | ").filter(x => /non original|sous licence/.test(x) && x !== OWNER_FR).join(" ")), "the window before building: the sentence, and no ⚠ « ne pourra être ni joué ni exporté » for it");
     check(await p.evaluate(() => !document.querySelector("#dlg.on")), "no pop-up");
     let f = await buildWith(p, "nowork-built"); await p.ctx.close();
     const mf = manifestOf(f);
-    check(mf.tags.ip.original === false && !mf.tags.ip.franchise && validate(f).status === 0, "the built file: still « not original », no work; cof validate accepts it");
+    check(mf.tags.ip.original === false && !mf.tags.ip.franchise && validate(f).status === 0, "« protected » (1): the built file says « not original », no work; cof validate accepts it");
     let x = soulExport(f);
-    check(x.status !== 0 && /hard rule 3/.test(x.stdout + x.stderr), "cof export --format soul refuses it, as a named work (was: exported with a warning)");
+    check(x.status === 0 && /tags\.ip\.original is false/.test(x.stdout + x.stderr), "cof export --format soul: exported with its warning, as published (r51 refused it)");
     x = soulExport(NOWORK);
-    check(x.status !== 0 && /hard rule 3/.test(x.stdout + x.stderr) && validate(NOWORK).status === 0, "the published tools' file: cof validate OK, cof export refuses it");
-    // the same file whose rights allow modification: free, as a named work would be; the sentence still said
-    p = await fresh(); await openF(p, NOWORK_OK); s = await st(p); c = await checksOf(p);
-    check(!blocked(s, "soul") && !blocked(s, "player") && c.list.length === 1, "modification allowed: nothing blocked (as a named work), the sentence still said");
-    check(soulExport(NOWORK_OK).status === 0, "cof export of that file: exported (its rights allow it)");
-    await p.ctx.close();
-    // typed into Paul's file: no work named, no rights of its own — exactly as Lina with « Une Saga »
+    check(x.status === 0 && validate(NOWORK).status === 0, "the published tools' file: cof validate OK, cof export exports it");
+    // « protected » (2): missing rights read as closed by cof-cli
+    const eff = py(["-c", "import json,sys;from cof_cli.model import effective_permissions;m={'rights':{'permissions':{}},'presets':{'default':{}},'default_preset':'default','tags':{'ip':{'original':False}}};print(json.dumps(effective_permissions(m,'default')))"]);
+    let effP = {}; try { effP = JSON.parse(eff.stdout); } catch (e) { }
+    check(effP.modification === undefined && effP.avatarPermission === undefined, "« protected » (2): cof-cli invents no right for a missing one (" + (eff.stdout || eff.stderr).trim().slice(0, 80) + "); it reads a missing modification as prohibited only in the named-work rule");
+    // « protected » (3): the player refuses to embody it unless the embodiment right is « everyone »
+    const gate = async file => { const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } }); await ctx.route(/.*/, rt => { const u = rt.request().url(); if (u.startsWith(BASE) || u.startsWith("data:") || u.startsWith("blob:")) return rt.continue(); net.push(u.slice(0, 120)); rt.abort(); });
+      await ctx.addInitScript(() => { try { localStorage.setItem("cof-lang", "fr"); } catch (e) { } }); const q = await ctx.newPage(); q.on("pageerror", e => errors.push(e.message)); await q.goto(BASE + "/player/index.html");
+      await q.setInputFiles("#fileOpen", file); await q.waitForFunction(() => window.__player && window.__player.P.cof && window.__player.P.gate && !window.__player.P.busy, null, { timeout: 60000 }); await q.waitForTimeout(300);
+      const b = await q.evaluate(() => window.__player.P.gate.block || ""); await ctx.close(); return b; };
+    const NOWORK_ALL = packed("nowork-all", m => { m.name = "Nora Kell"; m.tags.ip = { original: false, franchise: null, based_on: null }; m.rights.permissions.modification = "prohibited"; m.rights.permissions.avatarPermission = "everyone"; });
+    const NOWORK_AUTH = packed("nowork-auth", m => { m.name = "Nora Kell"; m.tags.ip = { original: false, franchise: null, based_on: null }; m.rights.permissions.modification = "prohibited"; m.rights.permissions.avatarPermission = "onlyAuthor"; });
+    const NOWORK_MISS = packed("nowork-miss", m => { m.name = "Nora Kell"; m.tags.ip = { original: false, franchise: null, based_on: null }; delete m.rights.permissions.avatarPermission; });
+    const g1 = await gate(NOWORK_AUTH), g2 = await gate(NOWORK_ALL), g3 = await gate(NOWORK_MISS);
+    check(/non original — œuvre non précisée/.test(g3), "« protected » (2b): the player reads a missing embodiment right as closed — refused");
+    check(/non original — œuvre non précisée/.test(g1) && /avatarPermission : onlyAuthor/.test(g1), "« protected » (3): the player refuses to embody it with « onlyAuthor » — « " + g1.slice(0, 100) + " »");
+    check(g2 === "", "… and plays it when the embodiment right is « everyone »");
+    // typed into Paul's file, not the default and then the default: nothing that r50 did not block
     p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Nora Kell", notOrig: true }); s = await st(p);
-    check(s.blocks.player.some(m => /^Nora Kell : /.test(m)) && !blocked(s, "soul"), "Nora (not original, no work) as a second character: « Ouvrir dans le player » blocked for her (was: nothing), Paul's cards open");
-    check(/1 personnage sous licence/.test(s.note) || /Sous licence sans droits propres : 1/.test(s.note), "the persistent line counts her as a character without stated rights — « " + s.note.slice(0, 90) + " »");
+    check(!blocked(s, "player") && !blocked(s, "soul") && s.note === "", "Nora (not original, no work) as a second character: nothing blocked, no « sans droits » line (as r50)");
     c = await checksOf(p); w = await windowOf(p);
-    check(c.list.length === 1 && c.list[0] === "major " + OWNER_FR && w.includes(OWNER_FR), "the Checks and the window: the owner's sentence");
+    check(c.list[0] === "major " + OWNER_FR && w.includes(OWNER_FR), "the Checks and the window: the owner's sentence");
+    let r = await p.evaluate(async () => { const m = (await assemble(null)).manifest; return Object.fromEntries(Object.values(m.identities).map(I => [I.name, I.rights ? I.rights.permissions.modification : null])); });
+    check(r["Nora Kell"] === null, "written without rights of her own, as at r50 (the closed value is for a named work only)");
     await radio(p, "Nora Kell"); s = await st(p);
-    check(s.rootMod === "prohibited" && s.rootAvatar === "onlyAuthor" && blocked(s, "soul") && blocked(s, "png") && s.mem["Paul Vasseur"] === "allowModification", "made the default: the closed rights at the root (modification prohibited, embodiment by the author only), cards blocked; Paul keeps his own");
+    check(s.rootMod === "allowModification" && !blocked(s, "soul") && !blocked(s, "png") && !s.closed, "made the default: the file's rights, nothing blocked, no closed-rights line (as r50)");
     await p.ctx.close();
     // two of them: one counted line
     p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Nora Kell", notOrig: true }); await addChar(p, { name: "Iris Brand", notOrig: true }); c = await checksOf(p); w = await windowOf(p);
     const two = "2 personnages déclarés non originaux, sans œuvre nommée : le fichier sera traité comme protégé. Nommez les œuvres ou précisez vos droits à l'étape Droits.";
-    check(c.list.length === 1 && c.list[0] === "major " + two && w.includes(two), "two characters: one line, a count — « " + (c.list[0] || "").slice(6) + " »");
+    check(c.list.length === 1 && c.list[0] === "major " + two && w.includes(two), "two characters: one line, a count");
     const langs = await p.evaluate(async () => { const o = {}; const L0 = LANG; for (const l of ["en", "de", "es", "zh", "ja"]) { LANG = l; o[l] = [t("Personnage déclaré non original, sans œuvre nommée : le fichier sera traité comme protégé. Nommez l'œuvre ou précisez vos droits à l'étape Droits."), t("{n} personnages déclarés non originaux, sans œuvre nommée : le fichier sera traité comme protégé. Nommez les œuvres ou précisez vos droits à l'étape Droits.")]; } LANG = L0; return o; });
-    check(Object.values(langs).every(([a, b]) => a && b && !/œuvre nommée/.test(a + b)) && /\b(Indica|precisa)\b/.test(langs.es.join(" ")) && !/\b(Indique|precise)\b/.test(langs.es.join(" ")), "the sentence in the six languages (Spanish « tú »)");
+    check(Object.values(langs).every(([a, b]) => a && b && !/œuvre nommée/.test(a + b)) && /\b(Indica|precisa)\b/.test(langs.es.join(" ")), "the sentence in the six languages (Spanish « tú »)");
+    await p.ctx.close();
+    // a card of unknown origin imported in the builder (Character.AI card): usable as at r50
+    p = await fresh(); const cb64 = fs.readFileSync(path.join(ROOT, "tests", "fixtures", "platform-import", "caitools-card.png")).toString("base64");
+    p.evaluate(async b64 => { const fl = new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], "caitools-card.png", { type: "image/png" }); await importCardFile(fl); }, cb64).catch(() => { });
+    for (let i = 0; i < 40 && !(await p.evaluate(() => S.assets.length)); i++) await p.waitForTimeout(300); await p.waitForTimeout(800);
+    for (let i = 0; i < 4; i++) { if (await p.$("#dlg.on")) { await p.click("#dlg.on .dbtns .primary"); await p.waitForTimeout(500); } }
+    s = await st(p); c = await checksOf(p);
+    const ipCard = await p.evaluate(() => { const I = S.identities[S.defaultIdentity]; return I.ip + "|" + (I.franchise || ""); });
+    check(ipCard === "franchise|" && !blocked(s, "soul") && !blocked(s, "png") && !blocked(s, "player"), "an imported card of unknown origin (« not original », no work): SOUL.md, PNG and « Ouvrir dans le player » blocked by nothing (r51 blocked them)");
+    check(c.list[0] === "major " + OWNER_FR, "… and the Checks say the owner's sentence");
     await p.ctx.close();
     // an original character: untouched
     p = await fresh(); await openF(p, PAUL); s = await st(p); c = await checksOf(p); w = await windowOf(p);
@@ -158,8 +179,8 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     await p.ctx.close();
     // a character declared not original, no work named (§ 1): the same
     p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Nora Kell", notOrig: true }); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X" }); r = await own(); s = await st(p);
-    check(r.ids["Nora Kell"] && r.ids["Nora Kell"].modification === "prohibited" && r.ids["Nora Kell"].avatarPermission === "onlyAuthor", "Nora (not original, no work): the closed value written as hers too");
-    check(s.note === "2 personnages sous licence n'ont pas de droits indiqués : le fichier leur donne les droits les plus fermés et leurs exports restent bloqués. Indiquez leurs droits à l'étape Droits.", "two of them: the line counts 2 — « " + s.note + " »");
+    check(r.ids["Nora Kell"] === null && r.ids["Lina Sorel"] && r.ids["Lina Sorel"].modification === "prohibited", "r52: Nora (not original, no work named) is not touched — written without rights of her own, as at r50; Lina (named) gets the closed value");
+    check(s.note === "1 personnage sous licence n'a pas de droits indiqués : le fichier lui donne les droits les plus fermés et ses exports restent bloqués. Indiquez ses droits à l'étape Droits.", "the line counts Lina only (Nora, no work named, is not blocked) — « " + s.note + " »");
     await p.ctx.close();
     // a single-character original file: written as before (no identities block change)
     p = await fresh(); await openF(p, PAUL); r = await own();
