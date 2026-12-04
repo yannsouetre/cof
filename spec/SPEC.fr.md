@@ -1,5 +1,5 @@
 # COF — Character Open File
-## Spécification 1.0 (17 octobre 2026 — structure gelée le 14 octobre)
+## Spécification 1.0 (17 octobre 2026 — structure gelée le 14 octobre), format aujourd'hui en 1.2
 
 > Traduction française. Le texte normatif est la version anglaise : [SPEC.md](SPEC.md).
 
@@ -7,7 +7,9 @@
 > **Licence** : spécification CC-BY-4.0 ; implémentation de référence MIT ; vocabulaires et schémas CC0.
 > **Auteur** : Yann Souetre.
 > **Nom** : *COF — Character Open File*, extension `.cof`, type MIME `application/vnd.cof.character+zip`.
-> **1.0** : première version stable. La structure est gelée ; les versions 1.x n'ajoutent que des champs facultatifs, et tout lecteur 1.0 continue de fonctionner avec eux. Les JSON Schemas sont publiés à `https://yannsouetre.github.io/cof/schemas/1.0/` ; un corpus de non-conformité est fourni dans `tests/invalid/`.
+> **1.0** : première version stable. La structure est gelée ; les versions 1.x n'ajoutent que des champs facultatifs, et tout lecteur 1.0 continue de fonctionner avec eux. Les JSON Schemas sont publiés à `https://yannsouetre.github.io/cof/schemas/1.0/`, `…/1.1/` et `…/1.2/` ; un corpus de non-conformité est fourni dans `tests/invalid/`.
+>
+> **Format actuel : 1.2** (`cof: "1.2"`). Ce texte décrit la structure 1.0. Ce que 1.1 et 1.2 ajoutent, par ajout seulement — les souvenirs (RFC 0002), les identités, le genre, l'archétype et les relations (RFC 0003), le graphe de psyché (RFC 0004), les personnes, lieux et objets (RFC 0005), l'import depuis les plateformes (RFC 0006) — est spécifié par ces RFC, mis en œuvre par les outils de référence et vérifié par les schémas de `schemas/1.2/` (`spec/schemas/README.md` dit ce qu'ajoute chaque version).
 >
 > **v0.5** : **l'âge quitte l'identité** et devient une propriété de la **représentation** (déclinaisons morphologiques, plancher par preset) ; règles de protection **par preset** : aucun `intimate` (lui-même ≥ 18 obligatoire) combinable avec un élément de moins de 18 ans — un même fichier peut donc contenir un preset adulte avec intime et un preset mineur sans ; contrôle IA « age-legality ».
 > **v0.4** : éléments organisés en **7 catégories par nature de média**, chaque déclinaison déclarant son **type** (`kind`) ; presets à **emplacements multiples** avec règles de cumul par **région du corps** (vêtements, accessoires, pilosité, particularités, LoRA) ; **identités multiples** dans un fichier avec presets rattachés ; langues portées par les déclinaisons ; fusion et extraction de presets ; vidéos de mouvement plafonnées.
@@ -404,7 +406,7 @@ Fichier `.cof` monolithique, ou artefact OCI (`artifactType: application/vnd.cof
 ## 11. Validation, builder, conformité
 
 ### 11.0 Schémas des sous-fichiers
-Chaque sous-fichier JSON référencé par une déclinaison a son schéma dans `spec/schemas/` (`card`, `psyche`, `weights`, `voice-profile`, `attitude`, `pose`, `skeleton`, `hair`, `body`, `consent`, `visemes` — voir `spec/schemas/README.md`). Le validateur les applique en **erreur** : ces fichiers sont produits par le builder ou la CLI, un écart est un bogue, pas une liberté. `consent.schema.json` est la source du `$defs/consent` du manifeste.
+Chaque sous-fichier JSON référencé par une déclinaison a son schéma dans `spec/schemas/` (`card`, `psyche`, `weights`, `voice-profile`, `attitude`, `pose`, `skeleton`, `hair`, `body`, `consent`, `visemes` ; depuis la 1.1 `memory` (RFC 0002), depuis la 1.2 `psyche-node` (RFC 0004) — voir `spec/schemas/README.md`). Le validateur les applique en **erreur** : ces fichiers sont produits par le builder ou la CLI, un écart est un bogue, pas une liberté. `consent.schema.json` est la source du `$defs/consent` du manifeste.
 
 ### 11.1 Niveaux de conformité
 `COF-Core` (mimetype, manifeste, droits, assets hashés, presets résolubles) ; `COF-Psyche` ; `COF-Visual` ; `COF-Voice` ; `COF-3D` ; `COF-Motion` ; `COF-Weights` (base model + hash + licence) ; `COF-Rights+` (C2PA + signature). Le validateur rend erreurs/avertissements, recalcule complétude, `coverage` et `targets_ready` par preset.

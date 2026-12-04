@@ -477,7 +477,7 @@ A file that uses it declares `cof: "1.2"`; a 1.0 or 1.1 reader sees the category
 
 **Rendering.** `cof export --format agent` writes the nodes into `SOUL.md` as « Who she is », in the order wound → values → beliefs → wants and needs → fears → stances → tastes → habits → contradictions → rules (RFC 0004 § 3 quinquies); since 1.2.3, `card`, `png` and `charx` append the same text to `data.personality` (§ 7 bis).
 
-**Status.** `psyche-node.schema.json` calls itself « FROZEN for 1.2 »; RFC 0004 and RFC 0005 are « open for comments until 22 November 2026 », and « what the comments change ships in a 1.2.x patch » (their headers). Example 10 holds 23 nodes, 22 of them in its default preset.
+**Status.** `psyche-node.schema.json` calls itself « FROZEN for 1.2 » (its title « COF 1.2 »); the comment period of RFC 0004 and RFC 0005 closed on 22 November 2026, and « what the comments change ships in a 1.2.x patch » (their headers). Example 10 holds 23 nodes, 22 of them in its default preset.
 
 ---
 
@@ -585,11 +585,11 @@ Change controller:       COF project maintainers
 
 | RFC | Subject | Status |
 |---|---|---|
-| `rfcs/0002-memories.md` | memories (1.1) | « open for comments until 14 November 2026 — published with COF 1.1.0 on 30 October 2026, which implements it; what the comments change ships in 1.1.1 » (that date has passed; the header was not updated) |
-| `rfcs/0003-identity-gender-archetype-relations.md` | gender, archetype, role, relations (1.1) | « open for comments until 14 November 2026 » (same remark) |
-| `rfcs/0004-psyche-graph.md` | the psyche graph (1.2) | « open for comments until 22 November 2026 — published with COF 1.2.0 on 8 November 2026, which implements it; what the comments change ships in a 1.2.x patch » |
-| `rfcs/0005-people-places-objects.md` | people, places, objects (1.2) | « open for comments until 22 November 2026 », same terms as 0004 |
-| `rfcs/0006-platform-import.md` | importing a platform export (conventions only) | « published with COF 1.2.1 on 8 November 2026, open for comments until 22 November 2026 » |
+| `rfcs/0002-memories.md` | memories (1.1) | « comment period closed on 14 November 2026 — published with COF 1.1.0 on 30 October 2026, which implements it; what the comments change ships in 1.1.1 » |
+| `rfcs/0003-identity-gender-archetype-relations.md` | gender, archetype, role, relations (1.1) | « comment period closed on 14 November 2026 », same terms as 0002 |
+| `rfcs/0004-psyche-graph.md` | the psyche graph (1.2) | « comment period closed on 22 November 2026 — published with COF 1.2.0 on 8 November 2026, which implements it; what the comments change ships in a 1.2.x patch » |
+| `rfcs/0005-people-places-objects.md` | people, places, objects (1.2) | « comment period closed on 22 November 2026 », same terms as 0004 |
+| `rfcs/0006-platform-import.md` | importing a platform export (conventions only) | « published with COF 1.2.1 on 8 November 2026, comment period closed on 22 November 2026 » |
 
 **Examples**: the folders `spec/examples/` (§ 10) and the packed `viewer/samples/clara-mercier.cof` (example 10, § 10). **Reference code**: `cli/cof_cli/` (`model.py` for presets, `container.py` for the archive, `validate.py`, `selection.py` for § 7 quater).
 

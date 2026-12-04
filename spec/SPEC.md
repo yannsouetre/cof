@@ -1,5 +1,5 @@
 # COF — Character Open File
-## Specification 1.0 (October 17, 2026 — structure frozen October 14)
+## Specification 1.0 (October 17, 2026 — structure frozen October 14), format now at 1.2
 
 > Normative text. A French translation is available in [SPEC.fr.md](SPEC.fr.md).
 
@@ -7,7 +7,9 @@
 > **License**: specification CC-BY-4.0; reference implementation MIT; vocabularies and schemas CC0.
 > **Author**: Yann Souetre.
 > **Name**: *COF — Character Open File*, extension `.cof`, MIME type `application/vnd.cof.character+zip`.
-> **1.0**: first stable version. The structure is frozen; 1.x versions only add optional fields, and every 1.0 reader keeps working with them. JSON Schemas are published at `https://yannsouetre.github.io/cof/schemas/1.0/`; a negative conformance corpus ships in `tests/invalid/`.
+> **1.0**: first stable version. The structure is frozen; 1.x versions only add optional fields, and every 1.0 reader keeps working with them. JSON Schemas are published at `https://yannsouetre.github.io/cof/schemas/1.0/`, `…/1.1/` and `…/1.2/`; a negative conformance corpus ships in `tests/invalid/`.
+>
+> **Current format: 1.2** (`cof: "1.2"`). This text describes the 1.0 structure. What 1.1 and 1.2 add, by addition only — memories (RFC 0002), identities, gender, archetype and relations (RFC 0003), the psyche graph (RFC 0004), people, places and objects (RFC 0005), platform import (RFC 0006) — is specified by those RFCs, implemented by the reference tools and checked by the schemas of `schemas/1.2/` (`spec/schemas/README.md` lists what each version adds).
 >
 > **v0.5**: **age leaves the identity** and becomes a property of the **representation** (morphological variants, per-preset floor); protection rules **per preset**: no `intimate` (itself required to be ≥ 18) may be combined with an element under 18 — a single file may therefore contain an adult preset with intimate content and a minor preset without; AI "age-legality" check.
 > **v0.4**: elements organized into **7 categories by media type**, each variant declaring its **type** (`kind`); presets with **multiple slots** and stacking rules by **body region** (clothing, accessories, body/facial hair, special features, LoRA); **multiple identities** in one file with attached presets; languages carried by variants; merging and extraction of presets; capped motion videos.
@@ -404,7 +406,7 @@ Monolithic `.cof` file, or OCI artifact (`artifactType: application/vnd.cof.char
 ## 11. Validation, builder, conformance
 
 ### 11.0 Sub-file schemas
-Each JSON sub-file referenced by a variant has its schema in `spec/schemas/` (`card`, `psyche`, `weights`, `voice-profile`, `attitude`, `pose`, `skeleton`, `hair`, `body`, `consent`, `visemes` — see `spec/schemas/README.md`). The validator enforces them as **errors**: these files are produced by the builder or the CLI, so a deviation is a bug, not a freedom. `consent.schema.json` is the source of the manifest's `$defs/consent`.
+Each JSON sub-file referenced by a variant has its schema in `spec/schemas/` (`card`, `psyche`, `weights`, `voice-profile`, `attitude`, `pose`, `skeleton`, `hair`, `body`, `consent`, `visemes`; since 1.1 `memory` (RFC 0002), since 1.2 `psyche-node` (RFC 0004) — see `spec/schemas/README.md`). The validator enforces them as **errors**: these files are produced by the builder or the CLI, so a deviation is a bug, not a freedom. `consent.schema.json` is the source of the manifest's `$defs/consent`.
 
 ### 11.1 Conformance levels
 `COF-Core` (mimetype, manifest, rights, hashed assets, resolvable presets); `COF-Psyche`; `COF-Visual`; `COF-Voice`; `COF-3D`; `COF-Motion`; `COF-Weights` (base model + hash + license); `COF-Rights+` (C2PA + signature). The validator reports errors/warnings and recomputes completeness, `coverage` and `targets_ready` per preset.

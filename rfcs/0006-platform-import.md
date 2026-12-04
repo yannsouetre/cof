@@ -1,6 +1,6 @@
 # RFC 0006 — Importing a platform export: the character, and each chat as a personal memory
 
-- Status: **published with COF 1.2.1 on 8 November 2026, open for comments until 22 November 2026** (as RFC 0004 and 0005) — validated by Yann on 4 November 2026
+- Status: **published with COF 1.2.1 on 8 November 2026, comment period closed on 22 November 2026** (as RFC 0004 and 0005) — validated by Yann on 4 November 2026
 - Author: Yann Souetre (with Claude)
 - Date: 2026-11-04
 - Kind: **conventions only** — no schema change, no new field, no new enum value
