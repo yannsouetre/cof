@@ -25,6 +25,8 @@
    § 9: S1 — « Ce personnage a ses propres droits » ticked for a licensed character opens its rights closed (never a copy of the
         file's), said in one line; for an original character, a copy of the file's as before.
    § 10: S2 — a radio round trip leaves every tick as it was (an original character's own rights equal to the file's stay ticked).
+   § 11: S4 — opening a file of several characters never calls an original character « sous licence » (the file's one mark does not say
+        whose work it names): still blocked without rights, said in other words; removing the work from its card frees it.
    Test characters: invented adults (Paul Vasseur, Lina Sorel, Nora Kell, Marc Martin), nothing intimate. No network, no provider.
    Usage: node tests/builder/rights_follow_test.js [repo-root] [work-dir]. COF_ONLY=1,3: only those sections. Exit code 1 on any failure. */
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os"), { spawnSync } = require("child_process");
@@ -347,6 +349,28 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     check(s.own["Nora Kell"] && s.ids["Nora Kell"] === "allowModification" && !s.own["Paul Vasseur"] && s.ids["Lina Sorel"] === "prohibited", "Paul → Nora → Paul: Nora's box still ticked, her rights still written as her own (was: unticked in silence)");
     await radio(p, "Lina Sorel"); await radio(p, "Nora Kell"); await radio(p, "Paul Vasseur"); s = await st(p);
     check(JSON.stringify(s.own) === JSON.stringify(s0.own) && JSON.stringify(s.ids) === JSON.stringify(s0.ids) && s.rootMod === s0.rootMod, "Paul → Lina → Nora → Paul: every tick and every right as at the start");
+    await p.ctx.close();
+  }
+
+  if (want(11)) {
+    console.log("§ 11 — S4: opening a several-character file never calls an original character « sous licence »");
+    let p = await fresh(); await openF(p, LINA); await addChar(p, { name: "Paul Vasseur" });
+    const f = await buildWith(p, "s4-two"); await p.ctx.close();
+    check(manifestOf(f).tags.ip.franchise === "Une Saga" && Object.keys(manifestOf(f).identities).length === 2, "a file of two characters (Lina, licensed, default; Paul, original) with the file's one mark « Une Saga »");
+    p = await fresh(); await openF(p, f); let s = await st(p);
+    const all = () => p.evaluate(async () => { go("checks"); const L = runChecks(); const x = L.find(i => i.code === "rights-other-chars"); go("identity"); const P = await writePlan("player"); return { checks: x ? x.msg : "", player: P.blocks.map(b => b.msg).join(" | "), note: (document.getElementById("idRightsNote") || {}).textContent || "" }; });
+    let a = await all();
+    check(!/Paul Vasseur : Personnage sous licence/.test(a.player) && !/^Sous licence sans droits propres/.test(a.note) && !/Sous licence sans droits propres/.test(a.note), "reopened: Paul is not called « sous licence » (was: « Paul Vasseur : Personnage sous licence (« Une Saga ») sans droits propres »)");
+    check(/Paul Vasseur : Œuvre nommée par le fichier \(« Une Saga »\) sans dire pour quel personnage, et aucun droit propre/.test(a.player), "Paul is still blocked (hard rule 2), in words true of him: « " + (a.player.match(/Paul Vasseur : [^|]*/) || [""])[0].slice(0, 120) + "… »");
+    check(/^Œuvre nommée par le fichier sans dire pour quel personnage, sans droits propres : 1 personnage\./.test(a.note), "the counted line under the list says the same, a count: « " + a.note.slice(0, 90) + "… »");
+    check(/ : 1 \(sous licence sans droit de modification : 0 ; personne réelle sans consentement valable : 0\)\..* Dont 1 avec une œuvre nommée par le fichier sans dire pour quel personnage/.test(a.checks), "the Checks count him apart: « " + a.checks.slice(-110) + " »");
+    check(blocked(s, "soul") && s.blocks.soul.every(m => /^Personnage sous licence|^Œuvre nommée par le fichier/.test(m)), "Lina, the default: her cards blocked as before");
+    // the work removed from Paul's card (he is original): free
+    await p.evaluate(() => { go("identity"); });
+    const i = await p.evaluate(() => Object.values(S.identities).findIndex(I => I.name === "Paul Vasseur"));
+    await p.evaluate(i => { const d = document.querySelectorAll("#identityList > .variant")[i]; const fr = d.querySelector("[data-i=franchise]"); fr.value = ""; fr.dispatchEvent(new Event("input", { bubbles: true })); const ip = d.querySelector("[data-i=ip]"); ip.value = "original"; ip.dispatchEvent(new Event("change", { bubbles: true })); }, i);
+    a = await all(); s = await st(p);
+    check(!/Paul Vasseur/.test(a.player) && a.note === "" && !a.checks, "the work removed from Paul's card: nothing blocks him, no line");
     await p.ctx.close();
   }
 
