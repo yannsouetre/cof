@@ -887,6 +887,9 @@ LANGS = ["en","de","es","zh","ja"]
 # ---- welcome SCREEN, ⚙ Paramétrage, write confirmations (COF 1.2.3, Yann's review of 13 Nov.) — written into builder/index.html as one
 # Object.assign block between the markers /* <i18n:welcome2> */ … /* </i18n:welcome2> */ by `python3 builder/i18n_src.py` (--check: fails when stale)
 W2 = {
+# ---- packet 5 of the conversation Prototypes (J11): opening errors said in the interface language
+"ce n'est pas une archive ZIP (fichier abîmé, ou pas un .cof)": ("this is not a ZIP archive (damaged file, or not a .cof)", "das ist kein ZIP-Archiv (beschädigte Datei oder keine .cof)", "no es un archivo ZIP (archivo dañado o no es un .cof)", "这不是 ZIP 压缩包（文件已损坏，或不是 .cof）", "ZIP アーカイブではありません（ファイルが壊れているか、.cof ではありません）"),
+"version du format absente": ("format version missing", "Formatversion fehlt", "falta la versión del formato", "缺少格式版本", "フォーマットのバージョンがありません"),
 # ---- lot of 13 Dec. (r49, P30): the size badge of a file that was never built
 "non construit": ("not built", "nicht erstellt", "sin construir", "未构建", "未作成"),
 "Aucun .cof construit pour l'instant : sa taille s'affichera ici après la construction.": ("No .cof built yet: its size will show here once it is built.", "Noch keine .cof erstellt: ihre Größe erscheint hier nach dem Erstellen.", "Todavía no se ha construido ningún .cof: su tamaño aparecerá aquí al construirlo.", "尚未构建 .cof：构建后其大小会显示在这里。", ".cof はまだ作成されていません。作成後、ここにサイズが表示されます。"),
