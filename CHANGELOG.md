@@ -2,6 +2,7 @@
 
 ## Unreleased — accessibility, small safety fixes and texts by the conversation Prototypes (packet 5), to be placed by Development
 - K6: the advanced mode's drop zones (images, card, skills and files, memory media, psyche image, Daz) are buttons of the tab order and open their file chooser with Enter or Space, with a visible focus ring (a defect of 1.2.2, N6). Test: `tests/builder/drop_keyboard_test.js`.
+- K4: on a touch screen, check boxes and round buttons, sliders, filter chips, « Détails techniques » lines and the windows' cross are 24 px or more (they measured 13 to 23 px); the mouse keeps its sizes. The greyed tiles already said « mode avancé » in their own text, and a tap explains them. Test: `tests/builder/touch_targets_test.js`.
 
 ## Unreleased
 
