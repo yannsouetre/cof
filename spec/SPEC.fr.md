@@ -120,7 +120,7 @@ extensions/<vendeur>/…
 ### 1.3 Enveloppes de compatibilité (exports)
 PNG `chara`+`ccv3` (texte + vignette), `.charx`, `SOUL.md`/`IDENTITY.md`, `.vrm`, artefact OCI (§ 10). Toujours calculées depuis le **preset par défaut** (ou un preset choisi).
 
-Ce que les outils de référence écrivent aujourd'hui (1.2.4) : `cof export` écrit la carte PNG, le `.charx` (depuis la 1.2.3 ; `cof import` le lit depuis), `SOUL.md` / `IDENTITY.md` et les exports pour agents ; le builder écrit la carte PNG et `SOUL.md` / `IDENTITY.md` (son export `.charx` est prévu en 1.4). Aucun outil n'écrit encore de `.vrm` ni d'artefact OCI.
+Ce que les outils de référence écrivent aujourd'hui (1.2.4) : `cof export` écrit la carte PNG, le `.charx` (depuis la 1.2.3 ; `cof import` le lit depuis), `SOUL.md` / `IDENTITY.md`, la carte seule en JSON (`--format card`) et les exports pour agents (`--format agent`, un espace de travail à la façon d'OpenClaw ; `--format hermes`, un profil Hermes Agent) ; le builder écrit la carte PNG et `SOUL.md` / `IDENTITY.md` (son export `.charx` est prévu en 1.4). Aucun outil n'écrit encore de `.vrm` ni d'artefact OCI.
 
 ---
 

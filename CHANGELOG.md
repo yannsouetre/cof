@@ -30,6 +30,7 @@
 - P6: a random or assisted draw with a style the placeholder kit does not draw (« ink-sketch », « watercolor »…) no longer gets cof validate's « declared style … but variants/images in … » warning: a kit placeholder carries its style only when it is the declared one.
 - F7 (review of packet 5): the very-old fixture is tracked (it was caught by the *.cof rule of .gitignore).
 - I8 (review of packet 5): the specification names the one exception, cof migrate, which moves a v0.2 lorebook to elements/personality/p1/lorebook.json.
+- I7 (review of packet 5): § 1.3 also names cof export --format card and --format hermes.
 
 ## Unreleased
 

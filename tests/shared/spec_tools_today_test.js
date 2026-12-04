@@ -19,6 +19,9 @@ check(/`cof export` writes the PNG card, the `\.charx` \(since 1\.2\.3/.test(e13
 check(/`cof export` écrit la carte PNG, le `\.charx` \(depuis la 1\.2\.3/.test(f13) && /son export `\.charx` est prévu en 1\.4/.test(f13) && /Aucun outil n'écrit encore de `\.vrm`/.test(f13), "SPEC.fr.md § 1.3: the same");
 check(/ancillary exports \(PNG ccv3 and SOUL\/IDENTITY; `\.charx` planned for 1\.4\)/.test(en) && !/ancillary exports \(PNG ccv3, `\.charx`, SOUL\/IDENTITY, `\.vrm`\)/.test(en), "SPEC.md § 11.2: the builder's real exports");
 check(/exports annexes \(PNG ccv3 et SOUL\/IDENTITY ; `\.charx` prévu en 1\.4\)/.test(fr), "SPEC.fr.md § 11.2: the same");
+/* I7, review of packet 5: every format of `cof export` named — the card alone and hermes too */
+check(/the card alone as JSON \(`--format card`\)/.test(e13) && /`--format hermes`, a Hermes Agent profile/.test(e13) && /`--format agent`/.test(e13), "SPEC.md § 1.3: card, agent and hermes named");
+check(/la carte seule en JSON \(`--format card`\)/.test(f13) && /`--format hermes`, un profil Hermes Agent/.test(f13), "SPEC.fr.md § 1.3: the same");
 /* I8 */
 check(/the reference tools keep a card's lorebook inside `card\.json` as `character_book` and write no separate `lorebook\.json`/.test(en), "SPEC.md: where the tools keep a lorebook");
 check(/except `cof migrate`, which moves the `lorebook` of a v0\.2 file to `elements\/personality\/p1\/lorebook\.json`/.test(en) && /sauf `cof migrate`, qui déplace le `lorebook` d'un fichier v0\.2 vers `elements\/personality\/p1\/lorebook\.json`/.test(fr), "review of packet 5: the exception named in both languages (cli/cof_cli/migrate.py)");
