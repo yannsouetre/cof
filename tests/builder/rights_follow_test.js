@@ -14,6 +14,10 @@
         a default character without any preset is said in the Checks).
    § 5: case h — a licensed character imported with the same rights as the open file keeps them as its own: widening the file's rights
         at the Rights step no longer lifts its block.
+   Second pass (r50, review of r47 — one principle: a character that is not original never gets a right its author did not state FOR IT;
+   where the format needs a value for it, the closed one: modification prohibited, embodiment by the author only, …):
+   § 6: B1 — a licensed character without stated rights made the default: the closed rights at the root (cards, player and the build
+        blocked), Paul keeps his own, one persistent line, lifted by the Rights step; the radio back restores the start.
    Test characters: invented adults (Paul Vasseur, Lina Sorel, Nora Kell, Marc Martin), nothing intimate. No network, no provider.
    Usage: node tests/builder/rights_follow_test.js [repo-root] [work-dir]. COF_ONLY=1,3: only those sections. Exit code 1 on any failure. */
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os"), { spawnSync } = require("child_process");
@@ -61,10 +65,11 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     const o = { blocks: {} };
     for (const k of ["soul", "png", "player"]) { const P = await writePlan(k); o.blocks[k] = P.blocks.filter(b => b.rule === 2 || b.rule === 3).map(b => b.msg); }
     const m = (await assemble(null)).manifest;
-    o.rootMod = ((m.rights || {}).permissions || {}).modification; o.def = m.default_identity; o.dp = m.default_preset;
+    o.rootMod = ((m.rights || {}).permissions || {}).modification; o.rootAvatar = ((m.rights || {}).permissions || {}).avatarPermission; o.def = m.default_identity; o.dp = m.default_preset;
     o.ids = Object.fromEntries(Object.entries(m.identities || {}).map(([k, I]) => [I.name, I.rights ? I.rights.permissions.modification : null]));
     o.mem = Object.fromEntries(Object.values(S.identities).map(I => [I.name, I.perms ? I.perms.modification : null])); o.file = S.perms.modification;
-    const n = document.getElementById("idRightsNote"); o.note = n && !n.hidden ? n.textContent : "";
+    const n = document.getElementById("idRightsNote"); o.note = n && !n.hidden ? n.textContent : ""; o.closed = typeof closedLine === "function" ? closedLine() : "";
+    o.own = Object.fromEntries(Object.entries(S.identities).map(([k, I]) => [I.name, k !== S.defaultIdentity && !!I.perms]));
     return o; });
   /* a character typed by hand into the open file (as the « + Ajouter un personnage » button, then its card) */
   const addChar = (p, K) => p.evaluate(K => { const id = newIdentity(); const I = S.identities[id]; Object.assign(I, { name: K.name, _nameEdited: true, ip: K.franchise ? "franchise" : "original", franchise: K.franchise || "" });
@@ -72,6 +77,19 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   /* the page's own radio « personnage par défaut », clicked */
   const radio = async (p, name) => { const i = await p.evaluate(n => { go("identity"); return Object.values(S.identities).findIndex(I => I.name === n); }, name); await p.locator("#identityList input[name=defid]").nth(i).check(); await p.waitForTimeout(150); };
   const blocked = (o, k) => o.blocks[k].length > 0;
+  /* « Construire » (or any writer started by `start`), its confirmation windows accepted; the .cof written, saved in WORK */
+  const buildWith = async (p, name, start) => {
+    await p.evaluate(s => { window.__dl.length = 0; setTimeout(() => (0, eval)(s), 0); }, start || "$('#btnBuild').onclick()");
+    for (let i = 0; i < 4; i++) {
+      const got = await Promise.race([p.waitForFunction(() => window.__dl.some(b => b.type === "application/vnd.cof.character+zip"), null, { timeout: 60000 }).then(() => "dl"),
+        p.waitForSelector("#dlg.on .dbtns .primary", { timeout: 60000 }).then(() => "dlg")]);
+      if (got === "dl") break; await p.click("#dlg.on .dbtns .primary"); await p.waitForTimeout(300);
+    }
+    const b64 = await p.evaluate(async () => { const b = window.__dl.filter(x => x.type === "application/vnd.cof.character+zip").pop(); const u = new Uint8Array(await b.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); });
+    const f = path.join(WORK, name + ".cof"); fs.writeFileSync(f, Buffer.from(b64, "base64")); return f;
+  };
+  const soulExport = f => py(["-m", "cof_cli.cli", "export", f, "--format", "soul", "-o", f.replace(/\.cof$/, "-soul"), "--overwrite"]);
+  const setRight = (p, k, v) => p.evaluate(([k, v]) => { go("rights"); S.curId = S.defaultIdentity; renderPerms(); const d = [...document.querySelectorAll("#permGrid > div")].find(x => (x.querySelector("code") || {}).textContent === k); const sel = d.querySelector("select"); sel.value = v; sel.dispatchEvent(new Event("change", { bubbles: true })); go("identity"); }, [k, v]);
 
   if (want(1)) {
     console.log("§ 1 — the radio « par défaut » moves: each character keeps its rights");
@@ -204,6 +222,33 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     await p.ctx.close();
     p = await fresh(); await openF(p, PAUL); await same(p, LINA_OK); await importF(p, LINA_OK); s = await st(p);
     check(s.mem["Lina Sorel"] === "allowModification" && !blocked(s, "player"), "Lina imported with « allowModification », the same as the open file: kept as her own, not blocked");
+    await p.ctx.close();
+  }
+
+  if (want(6)) {
+    console.log("§ 6 — B1: a licensed character without stated rights made the default gets the closed rights, never the file's");
+    let p = await fresh(); await openF(p, PAUL); const lid = await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X" });
+    await p.evaluate(id => freshPreset(id), lid);   /* a preset of her own: the file's default preset follows her (what cof export reads) */
+    const s0 = await st(p);
+    await radio(p, "Lina Sorel"); let s = await st(p);
+    check(s.rootMod === "prohibited" && s.rootAvatar === "onlyAuthor", "Lina made the default: the root says the closed rights (modification prohibited, embodiment by the author only), not Paul's (was: " + s.rootMod + ", " + s.rootAvatar + ")");
+    check(blocked(s, "soul") && blocked(s, "png") && blocked(s, "player"), "SOUL.md, the PNG card and the player stay blocked (was: 0 blocks)");
+    check(s.ids["Paul Vasseur"] === "allowModification" && s.mem["Paul Vasseur"] === "allowModification", "Paul, the old default, keeps his « allowModification » as his own");
+    check(/^Lina Sorel \(par défaut\) a une œuvre nommée sur sa fiche \(« Une Saga »\) et aucun droit indiqué pour lui : le fichier dit les droits les plus fermés/.test(s.closed) && s.note.includes(s.closed), "one persistent line under the list says it: « " + s.closed.slice(0, 110) + "… »");
+    const cofLines = await p.evaluate(async () => (await writePlan("cof")).lines.filter(l => /^⚠/.test(l)).length);
+    check(cofLines > 0, "« Construire »: the window says ⚠ (the build is for personal use only)");
+    const f = await buildWith(p, "b1-built"), m = manifestOf(f), v = validate(f), ex = soulExport(f);
+    check(m.rights.permissions.modification === "prohibited" && m.rights.permissions.avatarPermission === "onlyAuthor" && v.status === 0, "the built file says the closed value at its root; cof validate accepts it");
+    check(ex.status !== 0 && /hard rule 3/.test(ex.stdout + ex.stderr), "cof export --format soul refuses the built file, hard rule 3 (was: exported)");
+    await p.evaluate(() => { go("rights"); S.curId = S.defaultIdentity; renderPerms(); });
+    const shown = await p.evaluate(() => { const n = document.getElementById("closedNote"); return n && !n.hidden ? n.textContent : ""; });
+    check(shown === s.closed, "the same line at the Rights step, above the rights");
+    await setRight(p, "modification", "allowModification"); s = await st(p);
+    check(!s.closed && !blocked(s, "soul") && s.rootMod === "allowModification" && s.rootAvatar === "onlyAuthor", "her rights stated at the Rights step (modification chosen): the line goes, what was chosen is written, the rest stays closed");
+    await p.ctx.close();
+    p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X" });
+    await radio(p, "Lina Sorel"); await radio(p, "Paul Vasseur"); s = await st(p);
+    check(s.rootMod === "allowModification" && s.mem["Lina Sorel"] === null && s.mem["Paul Vasseur"] === null && JSON.stringify(s.blocks) === JSON.stringify(s0.blocks) && /^Sous licence sans droits propres : 1 personnage/.test(s.note) && !s.closed, "the radio back to Paul: the start again (Lina without rights of her own, blocked by name, Paul's the file's)");
     await p.ctx.close();
   }
 
