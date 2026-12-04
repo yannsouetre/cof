@@ -29,6 +29,7 @@
 - K13 (shared part): the shared selection code follows `extends` only when it is a string naming a preset of the file, as cof-cli does — a number or a list was followed by the pages and not by the command line.
 - P6: a random or assisted draw with a style the placeholder kit does not draw (« ink-sketch », « watercolor »…) no longer gets cof validate's « declared style … but variants/images in … » warning: a kit placeholder carries its style only when it is the declared one.
 - F7 (review of packet 5): the very-old fixture is tracked (it was caught by the *.cof rule of .gitignore).
+- I8 (review of packet 5): the specification names the one exception, cof migrate, which moves a v0.2 lorebook to elements/personality/p1/lorebook.json.
 
 ## Unreleased
 

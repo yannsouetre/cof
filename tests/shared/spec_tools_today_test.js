@@ -21,5 +21,6 @@ check(/ancillary exports \(PNG ccv3 and SOUL\/IDENTITY; `\.charx` planned for 1\
 check(/exports annexes \(PNG ccv3 et SOUL\/IDENTITY ; `\.charx` prévu en 1\.4\)/.test(fr), "SPEC.fr.md § 11.2: the same");
 /* I8 */
 check(/the reference tools keep a card's lorebook inside `card\.json` as `character_book` and write no separate `lorebook\.json`/.test(en), "SPEC.md: where the tools keep a lorebook");
+check(/except `cof migrate`, which moves the `lorebook` of a v0\.2 file to `elements\/personality\/p1\/lorebook\.json`/.test(en) && /sauf `cof migrate`, qui déplace le `lorebook` d'un fichier v0\.2 vers `elements\/personality\/p1\/lorebook\.json`/.test(fr), "review of packet 5: the exception named in both languages (cli/cof_cli/migrate.py)");
 check(/les outils de référence gardent le lorebook d'une carte dans `card\.json` comme `character_book` et n'écrivent pas de `lorebook\.json` séparé/.test(fr), "SPEC.fr.md: the same");
 console.log(ok ? "spec_tools_today_test: all passed" : "spec_tools_today_test: FAILURES"); process.exit(ok ? 0 : 1);
