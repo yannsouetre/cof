@@ -712,5 +712,18 @@ async function t(name, fn) { await fn(); n++; console.log("ok  ", name); }
     assert.deepStrictEqual(r.ids, ["openai/gpt-4.1-mini", "openai/gpt-6-luna", "mistralai/mistral-large", "anthropic/claude-sonnet-5-5"], "OpenRouter: the default's family (openai/gpt…) first, the absent default added first");
   });
 
+  await t("K12 (1.2.4, security review): every request refuses a redirection (redirect: \"error\") — a prompt and a key never follow a 3xx elsewhere", async () => {
+    store.clear(); sess.clear(); COFAI.settings._reset();
+    for (const [provider, extra] of [["openai", { key: KEY }], ["custom", { key: KEY, baseUrl: "https://llm.example.org/v1", model: "m-1" }], ["local", { baseUrl: "http://127.0.0.1:11434/v1" }], ["gemini", { key: KEY }], ["anthropic", { key: KEY }]]) {
+      use(provider, extra); stub(() => ({ body: { choices: [{ message: { content: "ok" } }], candidates: [{ content: { parts: [{ text: "ok" }] } }], content: [{ type: "text", text: "ok" }], usage: {} } }));
+      let why = ""; await COFAI.complete({ messages: [{ role: "user", content: "x" }] }).catch(e => { why = e.message; });
+      assert.ok(calls.length, provider + ": a request was made " + why + " " + JSON.stringify(COFAI.settings.load()));
+      assert.strictEqual(calls[calls.length - 1].init.redirect, "error", provider + ": redirect " + calls[calls.length - 1].init.redirect);
+    }
+    use("openai", { key: KEY }); stub(() => ({ body: { data: [{ id: "gpt-x" }] } })); await COFAI.listModels().catch(() => { });
+    assert.strictEqual(calls[calls.length - 1].init.redirect, "error", "the model list too");
+    COFAI._fetch = null; store.clear(); sess.clear(); COFAI.settings._reset();
+  });
+
   console.log(`\n${n} cofai tests passed`);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -817,7 +817,7 @@ main>div,.row>div,.easy-main>div,.easy-icons>div{min-width:0}fieldset{min-width:
     if (typeof f !== "function") throw new CofAIError(CODES.NETWORK, "fetch is not available here", { provider: s.provider });
     let res;
     try {
-      const call = f(url, Object.assign({}, init, { signal }));
+      const call = f(url, Object.assign({}, init, { signal, redirect: "error" }));   // K12 (1.2.4, security review): a 3xx is refused, never followed — the prompt (and, same origin, the key) does not go elsewhere
       // a fetch that ignores the signal (an old browser, a stub) still stops waiting when the request is abandoned (timeout, Stop)
       res = signal ? await Promise.race([call, new Promise((_, rej) => { const no = () => rej(Object.assign(new Error("aborted"), { name: "AbortError" })); if (signal.aborted) no(); else signal.addEventListener("abort", no, { once: true }); })]) : await call;
     }

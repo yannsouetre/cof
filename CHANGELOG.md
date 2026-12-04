@@ -24,6 +24,7 @@
 - D8: in the guided mode, an image or a recording removed with « retirer » now counts as a change, so leaving a built file changed since asks first.
 - D58: in the guided mode, a refused file is said with its name, and a second refusal no longer wipes the first off the screen (they add up until a success or a move clears the line).
 - D66: the guided end screen « Votre personnage est construit » shows the character: the thumbnail the built file carries (none when it has none).
+- K12: the AI layer (builder and player) refuses a redirection on every request (`redirect: "error"`): a prompt never follows a 3xx to another address; such an address now reads as unreachable.
 
 ## Unreleased
 
