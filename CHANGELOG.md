@@ -4,6 +4,7 @@
 - K6: the advanced mode's drop zones (images, card, skills and files, memory media, psyche image, Daz) are buttons of the tab order and open their file chooser with Enter or Space, with a visible focus ring (a defect of 1.2.2, N6). Test: `tests/builder/drop_keyboard_test.js`.
 - K4: on a touch screen, check boxes and round buttons, sliders, filter chips, « Détails techniques » lines and the windows' cross are 24 px or more (they measured 13 to 23 px); the mouse keeps its sizes. The greyed tiles already said « mode avancé » in their own text, and a tap explains them. Test: `tests/builder/touch_targets_test.js`.
 - K5: every visible field of the builder has a name a screen reader reads (only 10 labels of 141 had a `for`): a label written before its field is tied to it after each render, a lone field under a legend is named by it, and the label field of a card is read « Libellé »; a click on a label puts the cursor in its field. The Rights step is left as it is. Test: `tests/builder/label_link_test.js`.
+- K13: the player follows `extends` to the file's own presets only (« constructor », « toString », « __proto__ » named the page's own objects). Reviewed: the 57 calls of the builder's `askChoice` (every text from the file escaped; titles are written as text) and the card views (no HTML from a card's 13 fields runs in the advanced, simple or read-only views); identifiers from a file are refused on opening when they do not conform. Test: `tests/player/own_preset_test.js`.
 
 ## Unreleased
 
