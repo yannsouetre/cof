@@ -12,6 +12,8 @@
         parenthesis, nothing technical, in the six languages.
    § 4: the radio « par défaut » with the keyboard — ↑ / ↓ move the focus, never the default; Space (or Enter) makes the focused
         character the default exactly as a click does, and the focus stays on it.
+   § 5: plain words, the two leftovers (fourth pass, r52) — the window before building gives each blocking character's reason without
+        parenthesis nor quoted field; the facts under the character list stand one per line.
    Test characters: invented adults (Paul Vasseur, Lina Sorel, Nora Kell, Iris Brand), nothing intimate. No network, no provider.
    Usage: node tests/builder/rights_third_test.js [repo-root] [work-dir]. COF_ONLY=1,3: only those sections. Exit code 1 on any failure. */
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os"), { spawnSync } = require("child_process");
@@ -260,6 +262,32 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     await radio(q, "Lina Sorel"); const sC = await st(q);
     check(JSON.stringify(sC.ids) === JSON.stringify(sK.ids) && sC.rootMod === sK.rootMod && sC.note === sK.note, "Space gave the same file and the same line as a click");
     await q.ctx.close(); await p.ctx.close();
+  }
+
+  if (want(5)) {
+    console.log("§ 5 — plain words: the window's per-character reasons, and one line per fact under the list");
+    const KEEP = "Ce .cof reste possible pour un usage personnel ; le personnage ne pourra être ni joué ni exporté.";
+    let p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X" }); await addChar(p, { name: "Iris Brand", franchise: "Autre Monde", mod: "prohibited" });
+    const lines = await p.evaluate(async () => (await writePlan("cof")).lines.filter(l => /^⚠ /.test(l)));
+    const lina = lines.find(l => /^⚠ Lina Sorel : /.test(l)) || "", iris = lines.find(l => /^⚠ Iris Brand : /.test(l)) || "";
+    check(lina === "⚠ Lina Sorel : sous licence, sans droits indiqués. " + KEEP + " Indiquez ses droits à l'étape Droits.", "no rights stated: « " + lina + " »");
+    check(iris === "⚠ Iris Brand : sous licence, ses droits n'autorisent pas la modification. " + KEEP + " Indiquez à l'étape Droits si l'ayant droit l'autorise.", "rights that forbid it: « " + iris + " »");
+    check([lina, iris].every(l => !/[()（）]/.test(l) && !/Ce personnage a ses propres droits|« modification »/.test(l)), "no parenthesis, no quoted field");
+    const en = await p.evaluate(async () => { const L0 = LANG; LANG = "en"; const o = (await writePlan("cof")).lines.filter(l => /^⚠ /.test(l)); LANG = L0; return o; });
+    check(en.some(l => /^⚠ Lina Sorel : licensed, no rights stated\. /.test(l)) && en.every(l => !/[()]/.test(l)), "in English too — « " + (en[0] || "") + " »");
+    const pl = await p.evaluate(async () => (await writePlan("player")).blocks.map(b => b.msg));
+    check(pl.some(m => /^Lina Sorel : /.test(m)), "« Ouvrir dans le player » still names the character that blocks");
+    await p.ctx.close();
+    // a one-character licensed file: the reason names the work, no parenthesis
+    p = await fresh(); await openF(p, LINA);
+    const one = await p.evaluate(async () => (await writePlan("cof")).lines.filter(l => /^⚠ /.test(l)));
+    check(one.length === 1 && one[0] === "⚠ Personnage sous licence « Une Saga » : ses droits n'autorisent pas la modification. " + KEEP + " Indiquez à l'étape Droits si l'ayant droit l'autorise.", "one character: « " + (one[0] || "") + " »");
+    await p.ctx.close();
+    // the facts under the list: one line each
+    p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X" }); await addChar(p, { name: "Iris Brand", franchise: "Autre Monde" }); await radio(p, "Lina Sorel");
+    const rows = await p.evaluate(() => { const n = document.getElementById("idRightsNote"); return [...n.children].map(c => ({ t: c.textContent, h: Math.round(c.getBoundingClientRect().top) })); });
+    check(rows.length === 3 && new Set(rows.map(r => r.h)).size === 3 && /^Les droits suivent/.test(rows[0].t) && /^Le personnage par défaut est sous licence/.test(rows[1].t) && /^1 personnage sous licence/.test(rows[2].t), "three facts, three lines (was: one paragraph) — " + JSON.stringify(rows.map(r => r.t.slice(0, 30))));
+    await p.ctx.close();
   }
   /* SECTIONS */
 

@@ -308,7 +308,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
       return buildWith(p, file, "exportPresets(presetsOfChar(" + JSON.stringify(id) + ")," + JSON.stringify(name) + ")"); };
     let p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X" });
     const warn = await p.evaluate(async () => { const k = Object.keys(S.identities).find(x => S.identities[x].name === "Lina Sorel"); if (!presetsOfChar(k).length) freshPreset(k); S._planOnly = new Set([k]); S._planPids = new Set(presetsOfChar(k)); try { return (await writePlan("part")).lines.filter(l => /^⚠ Lina Sorel : /.test(l)).join(" ") } finally { S._planOnly = null; S._planPids = null } });
-    check(/sans droits propres/.test(warn), "the part's window: ⚠ for Lina, no rights of her own — « " + warn.slice(0, 120) + "… »");
+    check(/^⚠ Lina Sorel : sous licence, sans droits indiqués\. .*ni joué ni exporté/.test(warn), "the part's window: ⚠ for Lina, no rights of her own — « " + warn.slice(0, 120) + "… »");
     let f = await part(p, "Lina Sorel", "b3-part"), m = manifestOf(f), ex = soulExport(f);
     check(Object.keys(m.identities || { x: 1 }).length <= 1 && m.rights.permissions.modification === "prohibited" && m.rights.permissions.avatarPermission === "onlyAuthor", "the part (Lina alone) says the closed rights at its root (was: " + m.rights.permissions.modification + ", Paul's)");
     check(validate(f).status === 0 && ex.status !== 0 && /hard rule 3/.test(ex.stdout + ex.stderr), "cof validate accepts it; cof export --format soul refuses it (was: exported)");
