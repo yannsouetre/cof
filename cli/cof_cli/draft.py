@@ -253,6 +253,16 @@ def _band_contradicts(band, age):
     return age < lo or age >= lo + 10
 
 
+def _ageless_adult(I):
+    """r50: « adulte, sans âge précis » makes no age claim: its kit voice profile has no age band (= cofdraft.js agelessAdult)."""
+    a = I.get("age") if isinstance(I, dict) else None
+    return isinstance(a, dict) and bool(a.get("adult"))
+
+
+def _kit_label_no_band(label):
+    return re.sub(r" ?[(（]\d0(?:s| ans)[)）]", "", str(label or ""), count=1)
+
+
 def _kit_label_for_age(label, age):
     """A kit voice's label without its age band when that band contradicts a declared adult age (= cofdraft.js kitLabelForAge)."""
     if age is None:
@@ -979,7 +989,8 @@ def to_cof(d: dict, *, now: str, id: str, voice: dict | None = None, generator: 
         if V.get("timbre"):
             canonical["timbre"] = [x.lower() for x in V["timbre"]]
         adult_age = _declared_adult_age(I)   # P33: the kit's age band, when it contradicts a declared adult age, is not shown
-        if kv and not V.get("age_perceived") and _band_contradicts(canonical.get("age_perceived"), adult_age):
+        no_band = _ageless_adult(I)   # r50: « adulte, sans âge précis » — no age band at all
+        if kv and not V.get("age_perceived") and ((band_age(canonical.get("age_perceived")) is not None) if no_band else _band_contradicts(canonical.get("age_perceived"), adult_age)):
             canonical["age_perceived"] = ""
         prof = {"canonical": canonical, "speech_style": dict({"register": "neutral", "fillers": [], "laugh": "", "pauses": "short"}, **(kv["speech_style"] if kv else {}), **({"register": V["register"]} if V.get("register") else {})),
                 "emotion_range": kv["emotion_range"] if kv else ["neutral"], "samples": []}
@@ -988,7 +999,7 @@ def to_cof(d: dict, *, now: str, id: str, voice: dict | None = None, generator: 
         if kv:
             prof["kit"] = dict(kv["kit"], id=kv["id"])
         files["elements/voice/v1/profile.json"] = _json(prof)
-        lbl = fit_name(lambda n: voice_label(n, canonical, lang, _kit_label_for_age(kv["label"].get(lang) or kv["label"]["en"], adult_age) if kv and kv.get("label") else "", bool(d.get("voice"))), I["name"])
+        lbl = fit_name(lambda n: voice_label(n, canonical, lang, (_kit_label_no_band(kv["label"].get(lang) or kv["label"]["en"]) if no_band else _kit_label_for_age(kv["label"].get(lang) or kv["label"]["en"], adult_age)) if kv and kv.get("label") else "", bool(d.get("voice"))), I["name"])
         elements["voice"] = {"variants": {"v1": {"kind": "described", "label": lbl, "language": d["preset"]["language"] or lang, "profile": "elements/voice/v1/profile.json"}}}
         slots["voice"] = ["v1"]
     if d["memories"]:

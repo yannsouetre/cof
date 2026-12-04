@@ -3,7 +3,8 @@
    profile with an age band that contradicted it: Ilse Varga, 42, « Bright, medium, feminine (30s) ». The kit's nearest profile is kept;
    its age band is not shown when it contradicts the declared adult age (the variant's label, and the kit's age_perceived copied into
    profile.json), in tools/shared/cofdraft.js and its Python port cli/cof_cli/draft.py alike. A band that fits stays. A minor, an undeclared
-   age and « adulte, sans âge précis »: nothing changes (no new rule, no new field). No browser, no network.
+   age: nothing changes (no new rule, no new field). r50: « adulte, sans âge précis » makes no age claim — its kit profile is shown without
+   any age band (it encoded « unchanged » before). No browser, no network.
    Usage: node tests/shared/voice_age_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), { spawnSync } = require("child_process");
@@ -45,8 +46,16 @@ v = m["elements"]["voice"]["variants"]["v1"]; print(json.dumps({"label": v["labe
     check(r.kit === want && (keep ? r.label === kl + " — kit voice, description only" : r.label === kl.replace(/ \(\d0s\)/, "") + " — kit voice, description only"), `${nm}, ${a}: « ${r.label} » (${keep ? "the band fits, kept" : "the band contradicts, not shown"})`);
     const p = py(r.draft, r.voice); check(p.label === r.label, `${nm}, ${a}: the Python port agrees`);
   }
-  /* 3. not touched: « adulte, sans âge précis », an undeclared age, a minor — the kit's label as before */
-  for (const [what, age] of [["adulte, sans âge précis", "adult"], ["undeclared age", undefined], ["a minor (16)", { value: 16, basis: "canonical" }]]) {
+  /* 3. r50: « adulte, sans âge précis » makes no age claim — the kit's profile without any age band (label and age_perceived), JS and Python */
+  for (const lang of ["en", "fr", "de", "es", "zh", "ja"]) for (const [nm, g] of [["Ilse Varga", "female"], ["Tomas Brandt", "male"]]) {
+    const r = await run(draft(nm, g, "adult", lang), lang), kl = r.kit && kitLabel(r.kit, lang);
+    check(r.draft.identity.age && r.draft.identity.age.adult && r.kit && !/[(（]\d0(s| ans)[)）]/.test(r.label) && r.label.startsWith(kl.replace(/ ?[(（]\d0(?:s| ans)[)）]/, "")) && r.age === "", `${lang}: ${nm}, « adulte, sans âge précis » — no age band: « ${r.label} » (age_perceived « ${r.age} »; was « ${kl} »)`);
+    const p = py(r.draft, r.voice); check(p.label === r.label && p.age === r.age, `${lang}: ${nm}, the Python port agrees « ${p.label} »`);
+  }
+  { const r = await run(draft("Ilse Varga", "female", "adult", "en", { description: "a clear voice", gender_presentation: "feminine" }), "en");
+    check(r.label === "Voice of Ilse Varga — described (feminine)", `« adulte, sans âge précis », a generated voice over the kit's profile: no band from the kit — « ${r.label} »`); }
+  /* 4. not touched: an undeclared age, a minor — the kit's label as before */
+  for (const [what, age] of [["undeclared age", undefined], ["a minor (16)", { value: 16, basis: "canonical" }]]) {
     const r = await run(draft("Ilse Varga", "female", age, "en"), "en");
     check(!r.label || (r.kit && r.label === kitLabel(r.kit, "en") + " — kit voice, description only"), `${what}: unchanged — « ${r.label} »`);
   }

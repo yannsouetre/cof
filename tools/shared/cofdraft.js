@@ -571,6 +571,10 @@
      kept, its age band dropped. A minor, an undeclared age or « adulte, sans âge précis »: nothing changes. No new rule, no new field. */
   function declaredAdultAge(I) { const a = I && I.age; return a && typeof a === "object" && !a.adult && typeof a.value === "number" && a.value >= ADULT ? a.value : null; }
   function bandContradicts(band, age) { const ba = bandAge(band); if (ba === null || age === null) return false; if (ba >= 70) return age < 70; const lo = Math.floor(ba / 10) * 10; return age < lo || age >= lo + 10; }
+  /* r50: « adulte, sans âge précis » makes no age claim — its kit voice profile is shown without any age band (adults only: a minor or an
+     undeclared age is not concerned) */
+  function agelessAdult(I) { const a = I && I.age; return !!(a && typeof a === "object" && a.adult); }
+  function kitLabelNoBand(label) { return String(label || "").replace(/ ?[(（]\d0(?:s| ans)[)）]/, ""); }
   function kitLabelForAge(label, age) { return age === null ? label : String(label || "").replace(/ ?[(（](\d0)(?:s| ans)[)）]/, (m, n) => age < +n || age >= +n + 10 ? "" : m)   /* the label's decade, as written: « (70s) » is 70 to 79 */; }
   function kitPick(draft, KIT0, audience) {
     const KIT = kitCompact(KIT0);
@@ -741,13 +745,14 @@
       if (V.pitch) canonical.pitch = Object.assign({}, canonical.pitch, { range: V.pitch });
       if (V.timbre) canonical.timbre = V.timbre.map(x => x.toLowerCase());
       const adultAge = declaredAdultAge(I);   /* P33: the kit's age band, when it contradicts a declared adult age, is not shown */
-      if (kv && !V.age_perceived && bandContradicts(canonical.age_perceived, adultAge)) canonical.age_perceived = "";
+      const noBand = agelessAdult(I);   /* r50: « adulte, sans âge précis » — no age band at all */
+      if (kv && !V.age_perceived && (noBand ? bandAge(canonical.age_perceived) !== null : bandContradicts(canonical.age_perceived, adultAge))) canonical.age_perceived = "";
       const prof = { canonical, speech_style: Object.assign({ register: "neutral", fillers: [], laugh: "", pauses: "short" }, kv ? kv.speech_style : {}, V.register ? { register: V.register } : {}),
         emotion_range: kv ? kv.emotion_range : ["neutral"], samples: [] };
       if (V.description) prof.prompt_renderings = { generic: V.description };
       if (kv) prof.kit = Object.assign({}, kv.kit, { id: kv.id });
       files.set("elements/voice/v1/profile.json", json(prof));
-      const lbl = fitName(n => voiceLabel(n, canonical, lang, kv && kv.label ? kitLabelForAge(kv.label[lang] || kv.label.en, adultAge) : "", !!d.voice), I.name);
+      const lbl = fitName(n => voiceLabel(n, canonical, lang, kv && kv.label ? (noBand ? kitLabelNoBand(kv.label[lang] || kv.label.en) : kitLabelForAge(kv.label[lang] || kv.label.en, adultAge)) : "", !!d.voice), I.name);
       elements.voice = { variants: { v1: { kind: "described", label: lbl, language: d.preset.language || lang, profile: "elements/voice/v1/profile.json" } } };
       slots.voice = ["v1"];
     }
