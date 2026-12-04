@@ -24,6 +24,7 @@
         says (« ne pourra être ni joué ni exporté ») and what the file then does agree.
    § 9: S1 — « Ce personnage a ses propres droits » ticked for a licensed character opens its rights closed (never a copy of the
         file's), said in one line; for an original character, a copy of the file's as before.
+   § 10: S2 — a radio round trip leaves every tick as it was (an original character's own rights equal to the file's stay ticked).
    Test characters: invented adults (Paul Vasseur, Lina Sorel, Nora Kell, Marc Martin), nothing intimate. No network, no provider.
    Usage: node tests/builder/rights_follow_test.js [repo-root] [work-dir]. COF_ONLY=1,3: only those sections. Exit code 1 on any failure. */
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os"), { spawnSync } = require("child_process");
@@ -333,6 +334,19 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     await tick("Nora Kell"); s = await st(p);
     const nora = await p.evaluate(() => { const h = document.getElementById("ownClosedHint"); return { mod: Object.values(S.identities).find(x => x.name === "Nora Kell").perms.modification, hint: !!h }; });
     check(nora.mod === "allowModification" && !nora.hint, "Nora (original) ticked: a copy of the file's rights, as before, no line");
+    await p.ctx.close();
+  }
+
+  if (want(10)) {
+    console.log("§ 10 — S2: a radio round trip leaves every tick as it was");
+    let p = await fresh(); await openF(p, PAUL); const nid = await addChar(p, { name: "Nora Kell" }); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X", mod: "prohibited" });
+    await p.evaluate(id => { S.identities[id].perms = { ...(S.permsExtra || {}), ...S.perms }; }, nid);   /* her own rights, exactly the file's (as an import of the same rights) */
+    const s0 = await st(p);
+    check(s0.own["Nora Kell"] && s0.ids["Nora Kell"] === "allowModification", "before: Nora's own rights (equal to the file's) ticked and written");
+    await radio(p, "Nora Kell"); await radio(p, "Paul Vasseur"); let s = await st(p);
+    check(s.own["Nora Kell"] && s.ids["Nora Kell"] === "allowModification" && !s.own["Paul Vasseur"] && s.ids["Lina Sorel"] === "prohibited", "Paul → Nora → Paul: Nora's box still ticked, her rights still written as her own (was: unticked in silence)");
+    await radio(p, "Lina Sorel"); await radio(p, "Nora Kell"); await radio(p, "Paul Vasseur"); s = await st(p);
+    check(JSON.stringify(s.own) === JSON.stringify(s0.own) && JSON.stringify(s.ids) === JSON.stringify(s0.ids) && s.rootMod === s0.rootMod, "Paul → Lina → Nora → Paul: every tick and every right as at the start");
     await p.ctx.close();
   }
 

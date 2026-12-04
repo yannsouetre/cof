@@ -4965,9 +4965,9 @@ function moveDefault(nid){const od=S.defaultIdentity,N=S.identities[nid],O=S.ide
   const full={...(S.permsExtra||{}),...S.perms},closeN=!N.perms&&!!namedWork(N),np=N.perms||(closeN?{...(S.permsExtra||{}),...closedPerms()}:null),same=!np||permsEq(full,np);let kept=0;   /* r50 (B1): a licensed character without stated rights made the default: the closed value, never the file's */
   if(!same)for(const [k,I] of Object.entries(S.identities))if(k!==nid&&k!==od&&!I.perms&&!namedWork(I)){I.perms={...full};kept++}
   if(S._closedFor===od)delete O.perms;   /* r50: the closed value was never its stated rights — it leaves with none, as it came */
-  else if(!same||namedWork(O)){O.perms={...full};kept++}else delete O.perms;
+  else if(!same||namedWork(O)||O._hadOwn){O.perms={...full};kept++}else delete O.perms;   /* r50 (review of r47, S2): a character whose own rights were ticked before it became the default gets them back ticked, even when they equal the file's */
   if(np){const PK=new Set(PERMS.map(([k])=>k));S.perms=Object.fromEntries(Object.entries(np).filter(([k])=>PK.has(k)));S.permsExtra=Object.fromEntries(Object.entries(np).filter(([k])=>!PK.has(k)));delete N.perms}
-  S._closedFor=closeN?nid:null;S.defaultIdentity=nid;if(ndp){S.defaultPreset=ndp;delete N.defaultPreset}return kept}
+  delete O._hadOwn;if(np&&!closeN)N._hadOwn=true;else delete N._hadOwn;S._closedFor=closeN?nid:null;S.defaultIdentity=nid;if(ndp){S.defaultPreset=ndp;delete N.defaultPreset}return kept}
 const NEUTRAL_FIXED={"appearance:environment":true,"volume3d:environment":true,"posture:openpose":true,"posture:silhouette":true,"posture:attitude":true,"posture:description":true,"motion:attitude":true,"motion:description":true};
 const NEUTRAL_EDIT={"appearance:clothing":true,"appearance:accessory":true,"appearance:hair":false,"appearance:pilosity":false,"appearance:feature":false,"posture:photo":false,"posture:photos":false,"motion:video":false,"motion:clips":true,"volume3d:other":false,"files:skill":true,"files:memory":false,"files:document":false,"files:other":false};
 function neutralityOf(cat,v){const k=cat+":"+v.kind;if(cat==="volume3d"&&v.kind==="daz")return [!!(v.daz_category&&v.daz_category!=="characters"),false];if(k in NEUTRAL_FIXED)return [NEUTRAL_FIXED[k],false];if(k in NEUTRAL_EDIT)return [NEUTRAL_EDIT[k],true];return [false,false]}
