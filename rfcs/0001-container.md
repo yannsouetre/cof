@@ -1,20 +1,22 @@
-# RFC 0001 — Conteneur ZIP, sentinelle `mimetype`, manifeste racine
+# RFC 0001 — ZIP container, `mimetype` sentinel, root manifest
 
-- Statut : en commentaires (jusqu'au 2026-10-23)
-- Auteur : Yann Souetre
-- Date : 2026-10-09
+> French version: [0001-container.fr.md](0001-container.fr.md).
+
+- Status: comment period closed on 23 October 2026
+- Author: Yann Souetre
+- Date: 2026-10-09
 
 ## Motivation
-Un personnage IA est aujourd'hui éclaté entre PNG (cartes), WAV, VRM, LoRA et notes ; aucun format ouvert ne les réunit avec les droits et le consentement (voir `docs/state-of-the-art.md`).
+An AI character is today scattered across PNGs (cards), WAVs, VRMs, LoRAs and notes; no open format brings them together with the rights and the consent (see `docs/state-of-the-art.md`).
 
-## Proposition
-Voir `spec/SPEC.md` § 1 et § 2 : archive ZIP ; première entrée `mimetype` stockée sans compression contenant `application/vnd.cof.character+zip` ; deuxième entrée `manifest.json` validée par `spec/schemas/manifest.schema.json` ; chemins ASCII sans `..` ; binaires stockés sans compression ; aucun chiffrement ; aucun code exécutable ; identité (`id` ULID, `name`, `age`, `morphology`) et `rights.permissions` obligatoires, tout le reste optionnel.
+## Proposal
+See `spec/SPEC.md` § 1 and § 2: a ZIP archive; a first entry `mimetype`, stored without compression, holding `application/vnd.cof.character+zip`; a second entry `manifest.json`, validated by `spec/schemas/manifest.schema.json`; ASCII paths without `..`; binaries stored without compression; no encryption; no executable code; identity (`id` ULID, `name`, `age`, `morphology`) and `rights.permissions` required, everything else optional.
 
 ## Impact
-Format nouveau ; exports de compatibilité vers PNG `ccv3`, `.charx`, `SOUL.md`, `.vrm`.
+A new format; compatibility exports to PNG `ccv3`, `.charx`, `SOUL.md`, `.vrm`.
 
-## Alternatives envisagées
-PNG à chunks (hérité, +33 % base64, limite 2^31) ; GLB (binaire minimal mais pensé pour la 3D) ; Matroska (tout-contenant mais sans outillage LLM/web) ; OCI (retenu comme second mode de distribution, pas comme fichier).
+## Alternatives considered
+PNG with chunks (legacy, +33 % for base64, 2^31 limit); GLB (minimal binary, but designed for 3D); Matroska (holds anything, but without LLM or web tooling); OCI (kept as a second means of distribution, not as a file).
 
-## Questions ouvertes
-Nom définitif de l'extension (`.cof` retenu, cf. § 0 de la spec) ; alignement 64 octets optionnel ; limites anti zip-bomb.
+## Open questions
+The final name of the extension (`.cof` chosen, see § 0 of the specification); optional 64-byte alignment; zip-bomb limits.

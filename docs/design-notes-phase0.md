@@ -1,86 +1,88 @@
-# Notes de conception — suite de la phase 0 (passation)
+# Design notes — after phase 0 (handover)
 
-Rédigé le 10 octobre 2026, après la v0.5 du format et l'étape 7 (schémas des sous-fichiers). Ces notes sont destinées à qui reprend les étapes 6, 8, 9, 11 et 12 : elles consignent les idées, les pièges connus et les décisions qu'il reste à prendre, avec une recommandation à chaque fois. Les décisions **déjà prises** sont dans `spec/SPEC.md` ; ce document ne les répète que quand une suite en dépend.
+> French version: [design-notes-phase0.fr.md](design-notes-phase0.fr.md). A historical note: what it calls « still to decide » was decided later, in `spec/SPEC.md`, the RFCs and the CHANGELOG.
 
-Principes qui ont guidé tout ce qui précède, à garder comme boussole :
-1. **Rien de chiffré, rien de caché** ; les protections sont des règles de validation et des contrats de lecteur, jamais de l'obscurité.
-2. **L'âge est une propriété de la représentation**, pas de l'identité ; les règles de protection s'appliquent par preset.
-3. **Deux régimes de preset** : combinaison (ce que le preset *est*) et bibliothèque (ce qu'il *peut* utiliser).
-4. **Le format structure ce qu'il peut vérifier, l'IA vérifie le reste** (cohérence, légalité d'âge) ; une sévérité `illegal` bloque, tout le reste informe.
-5. **Codes compacts > média lourd > texte**, mais un code n'entre dans la norme que s'il est régénérable par un outil ouvert et lisible par un humain (la leçon du maillage vectoriel abandonné).
+Written on 10 October 2026, after v0.5 of the format and step 7 (the sub-file schemas). These notes are for whoever takes over steps 6, 8, 9, 11 and 12: they record the ideas, the known pitfalls and the decisions still to be made, with a recommendation each time. The decisions **already made** are in `spec/SPEC.md`; this document repeats them only when a next step depends on them.
+
+Principles that guided everything so far, to keep as a compass:
+1. **Nothing encrypted, nothing hidden**; protections are validation rules and reader contracts, never obscurity.
+2. **Age is a property of the representation**, not of the identity; the protection rules apply per preset.
+3. **Two preset regimes**: combination (what the preset *is*) and library (what it *can* use).
+4. **The format structures what it can check, AI checks the rest** (coherence, age legality); a severity `illegal` blocks, everything else informs.
+5. **Compact codes > heavy media > text**, but a code enters the standard only if an open tool can regenerate it and a human can read it (the lesson of the abandoned vector mesh).
 
 ---
 
-## Étape 6 — Vocabulaires formels
+## Step 6 — Formal vocabularies
 
-### 6.1 `skeletons-1.0.json` (priorité haute : conditionne les étapes 9 et 11)
-- Une entrée par squelette, conforme à `skeleton.schema.json` : `openpose-body25`, `coco-18`, `coco-wholebody-133`, `mediapipe-pose-33`, `h36m-17` (2D) ; `VRMC_vrm-1.0` (humanoid bones), `unity-humanoid`, `mixamo`, `ue-mannequin`, `metahuman`, `smplx-1.1`, `anny-104`, `anny-163`, `mhr` (3D).
-- **Squelette canonique COF** = le sous-ensemble commun à tout le monde : `hips, spine, chest, neck, head, l/r_shoulder, l/r_elbow, l/r_wrist, l/r_hip, l/r_knee, l/r_ankle, l/r_foot` (+ `nose, l/r_eye, l/r_ear` pour la 2D). Chaque joint de chaque squelette pointe vers un canonique ou `null`. Ne pas essayer de couvrir les doigts et le visage dans le canonique en v1 : ils vont dans `hands`/`face` du `pose.json`.
-- Piège : MediaPipe 33 → BODY_25 n'est pas une bijection (`MidHip` et `Neck` sont **calculés** comme milieux). Le vocabulaire doit porter des règles `derived: { "from": ["l_hip","r_hip"], "op": "midpoint" }`, sinon l'étape 9 réinvente la conversion.
-- Piège : conventions d'axes (Y-up vs Z-up, forward ±Z) et de pose de repos (T vs A) sont la première source de clips « cassés » entre VRM, Mixamo et SMPL-X. Elles sont dans le schéma ; les remplir **tous**, même quand ça paraît évident.
+### 6.1 `skeletons-1.0.json` (high priority: steps 9 and 11 depend on it)
+- One entry per skeleton, conforming to `skeleton.schema.json`: `openpose-body25`, `coco-18`, `coco-wholebody-133`, `mediapipe-pose-33`, `h36m-17` (2D); `VRMC_vrm-1.0` (humanoid bones), `unity-humanoid`, `mixamo`, `ue-mannequin`, `metahuman`, `smplx-1.1`, `anny-104`, `anny-163`, `mhr` (3D).
+- **COF canonical skeleton** = the subset common to all: `hips, spine, chest, neck, head, l/r_shoulder, l/r_elbow, l/r_wrist, l/r_hip, l/r_knee, l/r_ankle, l/r_foot` (+ `nose, l/r_eye, l/r_ear` for 2D). Each joint of each skeleton points to a canonical joint or `null`. Do not try to cover fingers and face in the canonical skeleton in v1: they go into the `hands` / `face` of `pose.json`.
+- Pitfall: MediaPipe 33 → BODY_25 is not a bijection (`MidHip` and `Neck` are **computed** as midpoints). The vocabulary must carry rules such as `derived: { "from": ["l_hip","r_hip"], "op": "midpoint" }`, otherwise step 9 reinvents the conversion.
+- Pitfall: axis conventions (Y-up vs Z-up, forward ±Z) and rest pose (T vs A) are the first cause of « broken » clips between VRM, Mixamo and SMPL-X. They are in the schema; fill them **all**, even when it looks obvious.
 
 ### 6.2 `lma-effort-1.0.json`
-- Les 8 actions d'effort avec leur triplet (space, weight, time) : float (indirect, light, sustained), punch (direct, strong, sudden), glide (direct, light, sustained), slash (indirect, strong, sudden), dab (direct, light, sudden), wring (indirect, strong, sustained), flick (indirect, light, sudden), press (direct, strong, sustained). Le vocabulaire sert à **valider** la cohérence entre `effort.dominant_action` et les 4 axes (un `glide` avec `weight: +0.9` est une incohérence à signaler en `minor`).
-- Fournir pour chaque action 2–3 **rendus texte** (fr, en) utilisables tels quels dans un prompt vidéo ou une instruction d'agent : c'est ce qui rend le code utile sans moteur dédié.
-- Shape (rising/sinking/spreading/enclosing/advancing/retreating) : même structure.
+- The 8 effort actions with their triplet (space, weight, time): float (indirect, light, sustained), punch (direct, strong, sudden), glide (direct, light, sustained), slash (indirect, strong, sudden), dab (direct, light, sudden), wring (indirect, strong, sustained), flick (indirect, light, sudden), press (direct, strong, sustained). The vocabulary serves to **validate** the coherence between `effort.dominant_action` and the 4 axes (a `glide` with `weight: +0.9` is an inconsistency to report as `minor`).
+- Provide for each action 2–3 **text renderings** (fr, en) usable as they are in a video prompt or an agent instruction: that is what makes the code useful without a dedicated engine.
+- Shape (rising / sinking / spreading / enclosing / advancing / retreating): same structure.
 
 ### 6.3 `facs-arkit-1.0.json`
-- Table FACS AU ↔ ARKit 52 ↔ Unified Expressions ↔ VRM presets (`happy, angry, sad, relaxed, surprised, aa, ih, ou, ee, oh, blink…`). Les visèmes y sont aussi (ARKit `jawOpen`… ↔ Oculus 15 ↔ Preston Blair).
-- Ne pas prétendre à une correspondance exacte : porter un champ `fidelity: exact | approximate | none` par paire. Les moteurs s'en servent pour décider s'ils remappent ou ignorent.
+- A table FACS AU ↔ ARKit 52 ↔ Unified Expressions ↔ VRM presets (`happy, angry, sad, relaxed, surprised, aa, ih, ou, ee, oh, blink…`). The visemes are there too (ARKit `jawOpen`… ↔ Oculus 15 ↔ Preston Blair).
+- Do not claim an exact correspondence: carry a field `fidelity: exact | approximate | none` per pair. Engines use it to decide whether they remap or ignore.
 
-### 6.4 `hair-1.0.json` et `fdv-1.0.json` (visage descriptif)
-- HAIR : le schéma `hair.schema.json` fixe déjà les échelles 0–9. Le vocabulaire ajoute les **libellés** par cran (fr/en), les correspondances vers l'échelle Andre Walker (1a–4c) et vers des termes de prompt (`"curl 7" → "tight curls"`), plus une liste fermée de coiffures (`loose, bob, lob, pixie, braids, box-braids, locs, bun, ponytail, undercut, mohawk, afro, twists, cornrows, buzz…`).
-- FDV (face descriptive vocabulary) : **rester descriptif et prompt-orienté**, pas anthropométrique. Axes proposés : forme du visage (oval, round, square, heart, long, diamond), yeux (forme, écartement, paupières), sourcils, nez (longueur, largeur, arête), bouche (épaisseur, largeur), menton/mâchoire, pommettes, signes (taches de rousseur, grains de beauté, cicatrices, rides par zone), lunettes exclues (accessoire). Chaque axe = valeurs fermées + rendu prompt fr/en. Le but est que `face.json` (non encore schématisé) puisse être **écrit à la main** et **relu par un humain**. Ne pas réintroduire de coordonnées.
-- `face.json` à schématiser dans la foulée (il manque à la liste des 11) : `fdv` (valeurs du vocabulaire) + `renderings.prompt` + `age` (déjà sur la déclinaison, ne pas dupliquer).
+### 6.4 `hair-1.0.json` and `fdv-1.0.json` (descriptive face)
+- HAIR: the schema `hair.schema.json` already fixes the 0–9 scales. The vocabulary adds the **labels** for each step (fr/en), the correspondences to the Andre Walker scale (1a–4c) and to prompt terms (`"curl 7" → "tight curls"`), plus a closed list of hairstyles (`loose, bob, lob, pixie, braids, box-braids, locs, bun, ponytail, undercut, mohawk, afro, twists, cornrows, buzz…`).
+- FDV (face descriptive vocabulary): **stay descriptive and prompt-oriented**, not anthropometric. Proposed axes: face shape (oval, round, square, heart, long, diamond), eyes (shape, spacing, eyelids), eyebrows, nose (length, width, bridge), mouth (thickness, width), chin / jaw, cheekbones, marks (freckles, moles, scars, wrinkles by area), glasses excluded (an accessory). Each axis = closed values + a prompt rendering fr/en. The aim is that `face.json` (not yet in a schema) can be **written by hand** and **read again by a human**. Do not bring coordinates back.
+- `face.json` to put into a schema right after (it is missing from the list of 11): `fdv` (vocabulary values) + `renderings.prompt` + `age` (already on the variant, do not duplicate).
 
-### 6.5 Règle d'écriture commune aux vocabulaires
-- Fichier JSON `{"id","version","license":"CC0-1.0","terms":[...]}`, chaque terme avec `id` (kebab), `label` `{fr,en}`, `prompt` `{fr,en}` optionnel, `maps` optionnel (vers d'autres vocabulaires avec `fidelity`). Un schéma `vocabulary.schema.json` générique vaudrait le coup pour les valider tous de la même façon.
-- `vocabularies/README.md` les liste ; `docs/tags-rules.md` dit lesquels alimentent `tags.auto`.
-
----
-
-## Étape 8 — `cof voice measure` (mesures acoustiques → `voice.vec.json`)
-
-- Pile recommandée : **parselmouth** (Praat) pour F0, jitter, shimmer, HNR ; **librosa** pour débit/pauses (VAD par énergie + seuil) ; pas de modèle lourd en v1. Le tout optionnel (`pip install cof-cli[voice]`).
-- Sortie `voice.vec.json` (à schématiser : `voice-vec.schema.json`) : `f0 {median_hz, p10, p90, range_semitones}`, `rate {syllables_per_s (approx. par pics d'énergie), words_per_min si transcription}`, `pauses {ratio, mean_s}`, `quality {hnr_db, jitter_pct, shimmer_pct}`, `loudness {lufs_integrated}`, `measured_on [asset ids]`, `tool`, `version`. Puis **projection** vers le profil canonique : `pitch.range` (very-low < 100 Hz … very-high > 250 Hz pour une voix adulte, à ajuster par `gender_presentation` déclaré, jamais inféré), `rate` (slow < 3 syl/s … fast > 5.5), `timbre` (breathy si HNR bas, etc.).
-- **Règle de cohérence** à ajouter (CLI + builder, `minor`) : écart entre `canonical.pitch.range` déclaré et `voice.vec.f0` mesuré, et entre `age_perceived` et l'âge du preset.
-- Piège : les échantillons synthétiques (TTS) ont un jitter/shimmer anormalement bas ; signaler `info: "échantillon probablement synthétique"` plutôt que de conclure.
-- `renderings` : phrase descriptive, fragment SSML (`<prosody pitch="…" rate="…">`), description style Parler-TTS. Ce sont ces rendus qui servent aux moteurs sans clonage ; ils valent plus que les chiffres bruts.
+### 6.5 Writing rule common to the vocabularies
+- A JSON file `{"id","version","license":"CC0-1.0","terms":[...]}`, each term with `id` (kebab), `label` `{fr,en}`, `prompt` `{fr,en}` optional, `maps` optional (to other vocabularies, with `fidelity`). A generic `vocabulary.schema.json` would be worth it, to validate them all the same way.
+- `vocabularies/README.md` lists them; `docs/tags-rules.md` says which feed `tags.auto`.
 
 ---
 
-## Étape 9 — Pose depuis photo → `pose.json` + rendu « bonhomme »
+## Step 8 — `cof voice measure` (acoustic measurements → `voice.vec.json`)
 
-- MediaPipe Pose 33 (déjà installé dans le venv Python 3.11 `~/.venv-mp`, wheel 0.10.14 à modèles embarqués, parce que les téléchargements de modèles sont bloqués) → conversion vers `openpose-body25` **via** `skeletons-1.0.json` (étape 6.1) → `pose.json` normalisé → rendu PNG ControlNet (couleurs et épaisseurs standard OpenPose : 18 couleurs sur la roue, membres en traits de 4 px à 512, points de 4 px ; fond noir).
-- Normalisation : coordonnées dans le cadre d'origine [0,1] + `aspect` ; ne pas recadrer sur la bounding box (on perd la position dans l'image, utile pour recomposer).
-- Dans le builder (JS) : pas de MediaPipe à charger (dépendances lourdes, CDN) — le builder **consomme** un `pose.json` ou laisse la CLI le produire. Le rendu bonhomme en canvas, lui, est trivial à faire côté builder (quelques dizaines de lignes) : à faire, ça rend la bibliothèque de poses visible.
-- Variante `posture/photo` avec `use: pose-only` : la CLI doit pouvoir extraire la pose **et** proposer de ne conserver que le `pose.json` + rendu (supprimer la photo) : c'est le cas d'usage « seule la pose compte » et ça allège le fichier.
-- Piège : poses assises/partiellement hors cadre → joints à confiance 0 ; le rendu doit omettre les membres dont un joint a c < 0.3, pas les tracer vers (0,0).
-
----
-
-## Étape 11 — Exemples manquants
-
-- **VRM + clips** : prendre un VRM CC0 (ex. modèles d'exemple du consortium VRM) + 2 clips VRMA courts ; vérifie la chaîne `volume3d/mesh` (rig `VRMC_vrm-1.0`) + `motion/clips` + `visemes.json` + `targets_ready` contenant `game-3d`. Faire figurer un `attitude.json` dans `motion` pour montrer le double rattachement.
-- **Personnage d'entreprise** : identité `fictional: true`, `tags.ip` franchise = l'entreprise, permissions `commercialUsage: corporation`, `allowTraining: none`, `aiDisclosure: true`, `creditNotation: required`, un preset « support client » (voix décrite, personnalité carte avec `system_prompt`) et un preset « vidéo » (visage + character sheet + style `3d-render`). C'est l'exemple qui parle aux adoptants B2B : le soigner.
-- **Consentement complet** : `fictional: false`, identité avec `consent` (schéma v0.5 : `scope` dont `voice-synthesis`, `proof` signée + sha256), échantillon de voix avec `allowVoiceCloning: true` **et** `scope ∋ voice-synthesis` (règle à ajouter au validateur : clonage autorisé ⇒ scope doit l'inclure), `allowImpersonationOfRealPerson` à `false` par défaut. Utiliser une voix synthétique et préciser dans le README que la « personne réelle » est fictive pour l'exemple.
-- **Mixte adulte / mineur** (nouveau, v0.5) : un fichier avec un preset adulte (visage 34, `intimate` 34, `permissions_override.allowSexualUsage: true`) et un preset « enfance » (visage 12, texte) avec `allowSexualUsage: false` au niveau fichier. Pas d'image intime réelle : une image neutre marquée `intimate` suffit pour l'exemple, avec `tags.content: ["nudity"]`. C'est l'exemple qui prouve la règle §9.4.
+- Recommended stack: **parselmouth** (Praat) for F0, jitter, shimmer, HNR; **librosa** for rate and pauses (energy VAD + threshold); no heavy model in v1. All optional (`pip install cof-cli[voice]`).
+- Output `voice.vec.json` (to put in a schema: `voice-vec.schema.json`): `f0 {median_hz, p10, p90, range_semitones}`, `rate {syllables_per_s (approximated by energy peaks), words_per_min if transcribed}`, `pauses {ratio, mean_s}`, `quality {hnr_db, jitter_pct, shimmer_pct}`, `loudness {lufs_integrated}`, `measured_on [asset ids]`, `tool`, `version`. Then a **projection** onto the canonical profile: `pitch.range` (very-low < 100 Hz … very-high > 250 Hz for an adult voice, adjusted by the declared `gender_presentation`, never inferred), `rate` (slow < 3 syl/s … fast > 5.5), `timbre` (breathy when HNR is low, etc.).
+- **Coherence rule** to add (CLI + builder, `minor`): the gap between the declared `canonical.pitch.range` and the measured `voice.vec.f0`, and between `age_perceived` and the preset's age.
+- Pitfall: synthetic samples (TTS) have abnormally low jitter / shimmer; report `info: "probably a synthetic sample"` rather than conclude.
+- `renderings`: a descriptive sentence, an SSML fragment (`<prosody pitch="…" rate="…">`), a Parler-TTS style description. These renderings serve the engines without cloning; they are worth more than the raw figures.
 
 ---
 
-## Étape 12 — Gel de la spec pour le lancement
+## Step 9 — Pose from a photo → `pose.json` + « stick figure » rendering
 
-- Figer sous le numéro **v0.5** (pas v0.3 comme écrit dans la feuille de route initiale : trois refontes ont eu lieu depuis).
-- Relecture croisée à faire par un **autre** modèle ou une autre personne, avec cette grille : (1) chaque champ du schéma est-il mentionné dans la spec et réciproquement ? (2) chaque règle du validateur a-t-elle une phrase dans la spec ? (3) chaque règle du builder a-t-elle son équivalent CLI (parité des scores de complétude) ? (4) la §9.4 est-elle lisible par un juriste non technicien ?
-- Dette connue à solder avant le gel : `face.json`, `outfit.json`, `voice.vec.json`, `face.mesh` non schématisés ; `tags.auto` recalculé par le builder mais pas par la CLI (`cof validate --recompute` devrait le faire) ; la CLI ne vérifie pas encore `allowVoiceCloning ⇒ consent.scope ∋ voice-synthesis` ; `cof extract --no-intimate` (copie tout public) promis au §4.5 pas implémenté ; `migrate` v0.4→v0.5 ne gère pas les presets sans `identity` dans un fichier multi-identités (prend l'identité par défaut).
+- MediaPipe Pose 33 (already installed in the Python 3.11 venv `~/.venv-mp`, wheel 0.10.14 with embedded models, because model downloads are blocked) → conversion to `openpose-body25` **through** `skeletons-1.0.json` (step 6.1) → normalised `pose.json` → ControlNet PNG rendering (OpenPose standard colours and widths: 18 colours on the wheel, limbs as 4 px strokes at 512, 4 px points; black background).
+- Normalisation: coordinates in the original frame [0,1] + `aspect`; do not crop to the bounding box (the position in the image is lost, and it is useful for recomposing).
+- In the builder (JS): no MediaPipe to load (heavy dependencies, CDN) — the builder **consumes** a `pose.json` or lets the CLI produce it. The stick-figure rendering on a canvas is trivial on the builder's side (a few dozen lines): to do, it makes the pose library visible.
+- Variant `posture/photo` with `use: pose-only`: the CLI must be able to extract the pose **and** offer to keep only the `pose.json` + rendering (removing the photo): that is the « only the pose matters » use case, and it lightens the file.
+- Pitfall: sitting poses or poses partly out of the frame → joints with confidence 0; the rendering must leave out the limbs one of whose joints has c < 0.3, not draw them to (0,0).
 
 ---
 
-## Idées non planifiées, à garder sous la main
+## Step 11 — Missing examples
 
-- **`cof lint`** séparé de `validate` : conformité (bloquante) vs qualité (conseils : images trop petites, transcription manquante, style non déclaré). Aujourd'hui tout est dans `validate` sous forme d'avertissements ; séparer rendra les sorties lisibles dans la CI des adoptants.
-- **Signature du manifeste** (RFC 8785 + JWS) : prévue §9.3, non implémentée ; dès qu'un adoptant redistribue des `.cof`, c'est la première demande qui viendra. Ne pas la faire avant le lancement, mais garder la place.
-- **Contrôle d'âge local, sans API** : un petit modèle d'estimation d'âge sur visage (ONNX, quelques Mo) dans la CLI rendrait le contrôle `age-legality` disponible hors ligne ; à évaluer après le lancement, avec un seuil très prudent (ne lever `illegal` qu'au-dessous de ~14 ans estimés, et `major` entre 14 et 18).
-- **Signalement** (§9.4.5) : la seule piste qui tient juridiquement est un **hash perceptuel** des images intimes refusées, envoyé à un tiers de confiance choisi par la communauté ; ne rien promettre avant d'avoir un partenaire.
-- **Profil de taille « stream »** : pour l'usage temps réel, un preset peut vouloir un sous-ensemble d'assets chargé en premier (`priorities.by_target.video-realtime`) ; une liste ordonnée d'assets « first paint » par preset serait un ajout léger et utile.
-- **Vocabulaire de scènes** (contexte d'usage : bureau, extérieur, combat…) côté presets : demandé implicitement par les usages vidéo, hors périmètre v0.5 ; à discuter au lancement.
+- **VRM + clips**: take a CC0 VRM (e.g. the VRM consortium's sample models) + 2 short VRMA clips; it checks the chain `volume3d/mesh` (rig `VRMC_vrm-1.0`) + `motion/clips` + `visemes.json` + `targets_ready` holding `game-3d`. Include an `attitude.json` in `motion` to show the double attachment.
+- **Corporate character**: identity `fictional: true`, `tags.ip` franchise = the company, permissions `commercialUsage: corporation`, `allowTraining: none`, `aiDisclosure: true`, `creditNotation: required`, a « customer support » preset (described voice, card personality with `system_prompt`) and a « video » preset (face + character sheet + style `3d-render`). This is the example that speaks to B2B adopters: take care of it.
+- **Full consent**: `fictional: false`, identity with `consent` (v0.5 schema: `scope` including `voice-synthesis`, a signed `proof` + sha256), a voice sample with `allowVoiceCloning: true` **and** `scope ∋ voice-synthesis` (a rule to add to the validator: cloning allowed ⇒ the scope must include it), `allowImpersonationOfRealPerson` at `false` by default. Use a synthetic voice and say in the README that the « real person » is fictional for the example.
+- **Mixed adult / minor** (new, v0.5): a file with an adult preset (face 34, `intimate` 34, `permissions_override.allowSexualUsage: true`) and a « childhood » preset (face 12, text) with `allowSexualUsage: false` at file level. No real intimate image: a neutral image marked `intimate` is enough for the example, with `tags.content: ["nudity"]`. This is the example that proves rule §9.4.
+
+---
+
+## Step 12 — Freezing the spec for the launch
+
+- Freeze under the number **v0.5** (not v0.3 as written in the initial roadmap: three redesigns have happened since).
+- A cross-review to be made by **another** model or another person, with this grid: (1) is every field of the schema mentioned in the spec and the other way round? (2) does every validator rule have a sentence in the spec? (3) does every builder rule have its CLI equivalent (parity of completeness scores)? (4) can a non-technical lawyer read §9.4?
+- Known debt to settle before the freeze: `face.json`, `outfit.json`, `voice.vec.json`, `face.mesh` not in a schema; `tags.auto` recomputed by the builder but not by the CLI (`cof validate --recompute` should do it); the CLI does not yet check `allowVoiceCloning ⇒ consent.scope ∋ voice-synthesis`; `cof extract --no-intimate` (an all-audiences copy) promised in §4.5 not implemented; `migrate` v0.4→v0.5 does not handle presets without `identity` in a multi-identity file (it takes the default identity).
+
+---
+
+## Unplanned ideas, to keep at hand
+
+- **`cof lint`** separate from `validate`: conformance (blocking) vs quality (advice: images too small, missing transcript, style not declared). Today everything is in `validate` as warnings; separating them will make the outputs readable in adopters' CI.
+- **Signature of the manifest** (RFC 8785 + JWS): planned in §9.3, not implemented; as soon as an adopter redistributes `.cof` files, it will be the first request. Do not do it before the launch, but keep the place.
+- **Local age check, without an API**: a small face age-estimation model (ONNX, a few MB) in the CLI would make the `age-legality` check available offline; to evaluate after the launch, with a very cautious threshold (raise `illegal` only below ~14 estimated years, and `major` between 14 and 18).
+- **Reporting** (§9.4.5): the only lead that holds legally is a **perceptual hash** of the refused intimate images, sent to a trusted third party chosen by the community; promise nothing before having a partner.
+- **« Stream » size profile**: for real-time use, a preset may want a subset of assets loaded first (`priorities.by_target.video-realtime`); an ordered list of « first paint » assets per preset would be a light and useful addition.
+- **Scene vocabulary** (context of use: office, outdoors, combat…) on the presets' side: implicitly requested by video uses, outside the scope of v0.5; to discuss at the launch.

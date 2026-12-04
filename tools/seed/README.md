@@ -1,85 +1,87 @@
-# Pipeline d'amorçage — personnages de la galerie COF
+# Seed pipeline — the characters of the COF gallery
 
-Ce script fabrique les personnages d'exemple de la galerie. Pour chaque fiche JSON, il génère les images de référence avec l'API Gemini, assemble le dossier COF, puis lance `cof pack` et `cof validate`. Il écrit ensuite un fichier `REVIEW.md` à cocher par un humain.
+> French version: [README.fr.md](README.fr.md).
 
-Il tourne **sur ton PC**. Il ne publie, n'envoie et ne partage **rien**.
+This script makes the gallery's example characters. For each JSON sheet, it generates the reference images with the Gemini API, assembles the COF folder, then runs `cof pack` and `cof validate`. It then writes a `REVIEW.md` file for a human to tick.
 
-## Règles de la galerie d'amorçage (vérifiées par le script)
+It runs **on your PC**. It publishes, sends and shares **nothing**.
 
-- Personnages **fictifs et originaux** uniquement : pas de personne réelle, pas de franchise, pas de « à la manière de » un artiste vivant.
-- **Adultes** (18 ans ou plus) ou **non-humains** uniquement. Aucun contenu intime : `tags.content` vaut `["none"]`.
-- Une fiche qui enfreint une de ces règles est refusée avant tout appel à l'API.
+## Rules of the seed gallery (checked by the script)
 
-## Installation (une fois)
+- **Fictional and original** characters only: no real person, no franchise, no « in the style of » a living artist.
+- **Adults** (18 or older) or **non-humans** only. No intimate content: `tags.content` is `["none"]`.
+- A sheet that breaks one of these rules is refused before any call to the API.
+
+## Installation (once)
 
 ```powershell
-# Python 3.10+ (ou : winget install astral-sh.uv, puis uv venv && .venv\Scripts\activate)
+# Python 3.10+ (or: winget install astral-sh.uv, then uv venv && .venv\Scripts\activate)
 pip install -U google-genai pillow
-pip install -e ..\..\cli              # cof-cli, depuis un clone du dépôt
-# sans clone : pip install "git+https://github.com/yannsouetre/cof#subdirectory=cli"
+pip install -e ..\..\cli              # cof-cli, from a clone of the repository
+# without a clone: pip install "git+https://github.com/yannsouetre/cof#subdirectory=cli"
 ```
 
-## La clé de l'API
+## The API key
 
-Dans une variable d'environnement, **jamais** dans un fichier, une fiche ou une conversation :
+In an environment variable, **never** in a file, a sheet or a conversation:
 
 ```powershell
-setx GEMINI_API_KEY "ta-clé"          # puis ouvrir un NOUVEAU terminal
+setx GEMINI_API_KEY "your-key"        # then open a NEW terminal
 ```
 
-Le nom du modèle d'images change souvent. Vérifie le nom actuel dans la documentation de Google (page « Nano Banana »), puis passe-le avec `--model`, ou une fois pour toutes avec `setx COF_GEMINI_MODEL "nom-du-modèle"`. Par défaut, les scripts utilisent `gemini-nano-banana-2.1` (octobre 2026 ; `gemini-3-pro-image` pour les scènes complexes, `gemini-2.5-flash-image` est l'ancien modèle). Le palier **payant** de l'API est recommandé pour des images publiées sous CC-BY-4.0 (au palier gratuit, Google peut utiliser les données envoyées).
+The name of the image model changes often. Check the current name in Google's documentation (the « Nano Banana » page), then pass it with `--model`, or once and for all with `setx COF_GEMINI_MODEL "model-name"`. By default the scripts use `gemini-nano-banana-2.1` (October 2026; `gemini-3-pro-image` for complex scenes, `gemini-2.5-flash-image` is the former model). The **paid** tier of the API is recommended for images published under CC-BY-4.0 (on the free tier, Google may use the data sent).
 
-## Utilisation
+## Use
 
 ```powershell
 cd tools\seed
-python seed.py sheets\example-aiko.json --prompts-only     # 1. relire les prompts
-python seed.py sheets\example-aiko.json --dry-run          # 2. tester toute la chaîne, sans API (images factices)
-python seed.py sheets\*.json --out out                     # 3. pour de vrai (6 images par personnage)
+python seed.py sheets\example-aiko.json --prompts-only     # 1. read the prompts again
+python seed.py sheets\example-aiko.json --dry-run          # 2. try the whole chain, without the API (placeholder images)
+python seed.py sheets\*.json --out out                     # 3. for real (6 images per character)
 ```
 
-Sorties dans `out\` :
-- `<nom>.cof`, le fichier validé ;
-- `<nom>\`, le dossier source ;
-- `<nom>.REVIEW.md`, la liste à cocher avant toute publication.
+Outputs in `out\`:
+- `<name>.cof`, the validated file;
+- `<name>\`, the source folder;
+- `<name>.REVIEW.md`, the list to tick before any publication.
 
-La première vue générée (le visage de face) sert de référence à toutes les suivantes, pour garder le même personnage. Si une vue est ratée, supprime le dossier et relance la fiche. Une fiche coûte 6 appels.
+The first view generated (the face from the front) is the reference for all the others, to keep the same character. If a view fails, delete the folder and run the sheet again. A sheet costs 6 calls.
 
-## La fiche
+## The sheet
 
-Exemple complet : `sheets/example-aiko.json`.
+A complete example: `sheets/example-aiko.json`.
 
-- **Champs obligatoires** : `name`, `summary`, `morphology.class`, `style` (vocabulaire `visual-styles-1.0`), `appearance` (une description physique et vestimentaire **précise**, en anglais), `card` (`description`, `personality`, `scenario`, `first_mes`, `mes_example`).
-- **Âge** : `age` est obligatoire, et doit être d'au moins 18, pour les classes `human`, `humanoid` et `anthropomorphic-animal`.
-- **Optionnels** : `nickname`, `language` (`en` par défaut), `tags`, `license` (`CC-BY-4.0` par défaut), `creator`.
+- **Required fields**: `name`, `summary`, `morphology.class`, `style` (vocabulary `visual-styles-1.0`), `appearance` (a **precise** physical and clothing description, in English), `card` (`description`, `personality`, `scenario`, `first_mes`, `mes_example`).
+- **Age**: `age` is required, and must be at least 18, for the classes `human`, `humanoid` and `anthropomorphic-animal`.
+- **Optional**: `nickname`, `language` (`en` by default), `tags`, `license` (`CC-BY-4.0` by default), `creator`.
 
-## Avant de publier (`REVIEW.md`)
+## Before publishing (`REVIEW.md`)
 
-1. Les 6 images montrent le même personnage.
-2. Il paraît l'âge déclaré, sans ambiguïté.
-3. Il ne ressemble à personne de réel (recherche d'image inversée sur les vues de face).
-4. Il est entièrement habillé, sans rien de suggestif, de texte ou de filigrane.
-5. Le texte de la carte correspond aux images.
-6. Les conditions de l'API d'images permettent de publier ces images sous la licence déclarée.
+1. The 6 images show the same character.
+2. It looks the declared age, without ambiguity.
+3. It looks like no real person (reverse image search on the front views).
+4. It is fully clothed, with nothing suggestive, no text and no watermark.
+5. The text of the card matches the images.
+6. The terms of the image API allow publishing these images under the declared licence.
 
-C'est **Yann** qui valide et publie.
+**Yann** validates and publishes.
 
-## Souvenirs (`memories.py`, format 1.1 — RFC 0002)
+## Memories (`memories.py`, format 1.1 — RFC 0002)
 
-Le second script ajoute des **souvenirs** à un `.cof` existant (ou à un dossier COF) : une fiche de souvenirs → une image par souvenir (même API, même clé) → `elements/memories/` → `cof pack` → `cof validate` → `REVIEW.md`. Le fichier source n'est jamais modifié : le résultat est écrit dans `out\<nom>-memories.cof`.
+The second script adds **memories** to an existing `.cof` (or to a COF folder): a memories sheet → one image per memory (same API, same key) → `elements/memories/` → `cof pack` → `cof validate` → `REVIEW.md`. The source file is never changed: the result is written to `out\<name>-memories.cof`.
 
 ```powershell
-python memories.py sheets\clara.memories.json --prompts-only      # 1. relire les prompts
-python memories.py sheets\clara.memories.json --dry-run --out out  # 2. toute la chaîne sans API (images factices)
-python memories.py sheets\clara.memories.json --out out            # 3. pour de vrai (les images à générer ; les médias « keep » sont repris tels quels)
+python memories.py sheets\clara.memories.json --prompts-only      # 1. read the prompts again
+python memories.py sheets\clara.memories.json --dry-run --out out  # 2. the whole chain without the API (placeholder images)
+python memories.py sheets\clara.memories.json --out out            # 3. for real (the images to generate; « keep » media are taken as they are)
 ```
 
-La fiche (`sheets/clara.memories.json`, exemple complet) : `source` (le `.cof` ou le dossier à étendre), `identity`, `language` (langue maîtresse écrite sur l'identité), `reference` (l'asset de ressemblance envoyé à l'API quand le personnage apparaît), `presets` (quels presets listent quels souvenirs ; les presets qui héritent d'un autre héritent aussi de ses souvenirs), et `memories[]` : `id`, `kind` (`moment` / `period`), `label`, `node` (le contenu de `memory.json` : `gist` obligatoire, en une ou plusieurs langues), `image` (facultatif : `prompt`, `shows_character`, `aspect`, `style`) et `age` (l'âge du personnage s'il est montré).
+The sheet (`sheets/clara.memories.json`, a complete example): `source` (the `.cof` or the folder to extend), `identity`, `language` (the primary language written on the identity), `reference` (the likeness asset sent to the API when the character appears), `presets` (which presets list which memories; presets that inherit from another also inherit its memories), and `memories[]`: `id`, `kind` (`moment` / `period`), `label`, `node` (the content of `memory.json`: `gist` required, in one or more languages), `image` (optional: `prompt`, `shows_character`, `aspect`, `style`) and `age` (the character's age if it is shown).
 
-Règles vérifiées avant tout appel : aucun souvenir `explicit`, aucune personne réelle, et une image qui montre le personnage exige un âge ≥ 18 — la galerie ne représente jamais de mineur ; un souvenir d'enfance montre un lieu ou un objet, pas l'enfant.
+Rules checked before any call: no `explicit` memory, no real person, and an image that shows the character requires an age ≥ 18 — the gallery never depicts a minor; a childhood memory shows a place or an object, not the child.
 
-**Un à trois médias par souvenir.** Chaque souvenir porte `images: [...]` (une entrée par image : `prompt` ; `refs` = images de référence supplémentaires, relatives à la fiche, par exemple la planche d'un autre personnage du cast ou l'image validée de la même scène ; `base` = une image existante à retoucher, envoyée en premier, générée avec `--edit-model` quand il est donné — le modèle Pro, Flash retouche mal ; `keep` = une image déjà validée, reprise sans appel ; `shows_character` / `shows_person`, `aspect`, `style`) et `media_files: [...]` pour les médias faits ailleurs (audio, vidéo avec `poster`, textes courts avec `language`). Une image ratée est notée dans la REVIEW et sautée, la chaîne continue. Une fiche faite uniquement de `keep` et de `media_files` tourne sans clé. Les médias validés vivent dans `sheets/<personnage>.memories/`. Les règles de prompt, de cohérence et de retouche sont dans la skill `gemini-media-generation`.
+**One to three media per memory.** Each memory carries `images: [...]` (one entry per image: `prompt`; `refs` = additional reference images, relative to the sheet, for instance another cast character's sheet or the validated image of the same scene; `base` = an existing image to edit, sent first, generated with `--edit-model` when it is given — the Pro model, Flash edits badly; `keep` = an image already validated, taken without a call; `shows_character` / `shows_person`, `aspect`, `style`) and `media_files: [...]` for media made elsewhere (audio, video with `poster`, short texts with `language`). A failed image is noted in the REVIEW and skipped; the chain goes on. A sheet made only of `keep` and `media_files` runs without a key. Validated media live in `sheets/<character>.memories/`. The rules for prompts, consistency and editing are in the `gemini-media-generation` skill.
 
-**Lancement sans écran** (PC de Yann) : `pipeline\watch_runs.cmd` tourne en tâche de fond ; déposer un fichier `pipeline\RUN.flag` lance `run_memories.cmd`, journal dans `out\run.log`.
+**Running without a screen** (Yann's PC): `pipeline\watch_runs.cmd` runs in the background; dropping a file `pipeline\RUN.flag` starts `run_memories.cmd`, log in `out\run.log`.
 
-Les deux scripts partagent `gen.py` (client, génération avec image de référence, images factices du mode `--dry-run`).
+Both scripts share `gen.py` (client, generation with a reference image, placeholder images for the `--dry-run` mode).

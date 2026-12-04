@@ -14,7 +14,7 @@
 > **v0.5** : **l'âge quitte l'identité** et devient une propriété de la **représentation** (déclinaisons morphologiques, plancher par preset) ; règles de protection **par preset** : aucun `intimate` (lui-même ≥ 18 obligatoire) combinable avec un élément de moins de 18 ans — un même fichier peut donc contenir un preset adulte avec intime et un preset mineur sans ; contrôle IA « age-legality ».
 > **v0.4** : éléments organisés en **7 catégories par nature de média**, chaque déclinaison déclarant son **type** (`kind`) ; presets à **emplacements multiples** avec règles de cumul par **région du corps** (vêtements, accessoires, pilosité, particularités, LoRA) ; **identités multiples** dans un fichier avec presets rattachés ; langues portées par les déclinaisons ; fusion et extraction de presets ; vidéos de mouvement plafonnées.
 > v0.3 : architecture modulaire, poids d'identité, maillages, styles, dérivés optionnels, cohérence, priorités.
-> Les choix s'appuient sur l'état de l'art (`docs/state-of-the-art.md`). Les parties « à inventer » sont marquées **[NOUVEAU]**.
+> Les choix s'appuient sur l'état de l'art (`docs/state-of-the-art.fr.md`). Les parties « à inventer » sont marquées **[NOUVEAU]**.
 
 ---
 
