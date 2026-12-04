@@ -41,7 +41,14 @@ for (const [f, s] of [["builder/index.html", B], ["player/index.html", P]]) {
 check((/return \{ version: "([^"]+)", WEIGHTS/.exec(read("tools/shared/cofselect.js")) || [])[1] === V, "tools/shared/cofselect.js: COFSELECT.version " + V);
 check(/^r\d+(-[a-z][a-z0-9]*)?$/.test(build || ""), `the page revision « ${build} » (r + a number, with a lowercase suffix for a page set that is not a release: « r39-barre », « r39-barre2 », lot 3 on 1.2.3.2)`);
 { const h = (/const VER_LINE="([^"]+)",VER_TIP="([^"]+)";/.exec(B) || []);   // lot 3 (A1): the version line left the header's title for the foot of « ⚙ Paramétrage »
-  check(h[1] === `· format 1.2 · outils ${V} · builder 0.15.0` && h[2].includes(`Outils : COF ${V}.`) && /<h1>COF Builder<\/h1>/.test(B), `builder version line (foot of ⚙ Paramétrage) « COF Builder ${h[1]} », the header's title « COF Builder »`);
+  check(h[1] === `· format 1.2 · outils ${V} · builder ${V}` && h[2].includes(`Outils : COF ${V}.`) && h[2].includes(`Builder : ${V}.`) && /<h1>COF Builder<\/h1>/.test(B), `builder version line (foot of ⚙ Paramétrage) « COF Builder ${h[1]} », the header's title « COF Builder »`);
+  /* P30 (lot of 13 Dec., r49): the builder's own number follows the tools' version, as the explorer's and the player's do (it said
+     « builder 0.15.0 » / « cof-builder/0.15.0 » from 15 Nov. on, whatever the pages became): the version line, its tip, their five
+     translations, and every « cof-builder/… » stamp the page writes (provenance.generator, completeness.computed_by) */
+  { const lines = [...all(B, /const VER_LINE="([^"]+)"/g), ...all(B, /VER_TIP="([^"]+)"/g), ...all(B, /"· format 1\.2 · outils [^"]+":"([^"]+)"/g), ...all(B, /"Format du fichier : COF 1\.2 [^"]+":"([^"]+)"/g)].join("\n");
+    const nums = all(lines, /[Bb]uilder ?[:：]? ?(\d+\.\d+\.\d+(?:\.\d+)?)/g), stamps = all(B, /cof-builder\/(\d[\d.]*\d)/g);
+    check(nums.length === 12 && nums.every(x => x === V), `the builder's number in the version line, its tip and their translations is ${V} (${nums.length} places: ${[...new Set(nums)].join(", ")})`);
+    check(stamps.length >= 4 && stamps.every(x => x === V), `every « cof-builder/… » the builder writes says cof-builder/${V} (${stamps.length} places: ${[...new Set(stamps)].join(", ")})`); }
   const tr = all(B, /"· format 1\.2 · outils [^"]+":"([^"]+)"/g);
   check(tr.length === 5 && tr.every(x => x.includes(V + " ·") && !x.includes("1.2.3 ·")), `the header's five translations carry ${V}: ${tr.map(x => x.replace(/ · builder.*/, "")).join(" | ")}`); }
 for (const f of ["viewer/index.html", "viewer/character-ai/index.html"]) check(toolVersion(read(f), "explorer") === V, `${f}: « explorer ${toolVersion(read(f), "explorer")} »`);

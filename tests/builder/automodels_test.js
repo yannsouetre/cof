@@ -110,7 +110,7 @@ const models = c => c.calls.filter(x => /models/.test(x)).length;
     await p.setViewportSize({ width: 1440, height: 900 });
     /* lot 14 H17, then lot 3 on 1.2.3.2 (coordinator, 29 Nov.): ONE version line in ⚙ Paramétrage, at the foot of the dialog (#aiVer, the
        common bar's place) — format, tools, builder and the page build of tools/shared/cofai.js, « outils {v} » said once; no second line */
-    { const src = fs.readFileSync(path.join(ROOT, "tools", "shared", "cofai.js"), "utf8"); const pb = (src.match(/pageBuild: "([^"]+)"/) || [])[1], vv = (src.match(/const COFAI = \{ version: "([^"]+)"/) || [])[1]; global.__VER = "COF Builder · format 1.2 · outils " + vv + " · builder 0.15.0 · page " + pb; global.__PVER = "Version : outils " + vv + " · page " + pb;
+    { const src = fs.readFileSync(path.join(ROOT, "tools", "shared", "cofai.js"), "utf8"); const pb = (src.match(/pageBuild: "([^"]+)"/) || [])[1], vv = (src.match(/const COFAI = \{ version: "([^"]+)"/) || [])[1]; global.__VER = "COF Builder · format 1.2 · outils " + vv + " · builder " + vv + " · page " + pb; global.__PVER = "Version : outils " + vv + " · page " + pb;
       const v = await p.evaluate(vv => { const e = document.querySelector("#dlg #aiVer"); const body = e && (e.closest(".dbody") || e.parentElement);
         const withVer = [...document.querySelectorAll("#dlg *")].filter(x => [...x.childNodes].some(n => n.nodeType === 3 && n.data.includes(vv)) && x.offsetParent !== null);
         return { txt: e && e.textContent, n: withVer.length, old: !!document.querySelector("#dlg [data-aiversion]"), last: !!body && [...body.children].filter(x => x.offsetParent !== null).pop() === e,
