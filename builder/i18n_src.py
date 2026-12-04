@@ -887,6 +887,9 @@ LANGS = ["en","de","es","zh","ja"]
 # ---- welcome SCREEN, ⚙ Paramétrage, write confirmations (COF 1.2.3, Yann's review of 13 Nov.) — written into builder/index.html as one
 # Object.assign block between the markers /* <i18n:welcome2> */ … /* </i18n:welcome2> */ by `python3 builder/i18n_src.py` (--check: fails when stale)
 W2 = {
+# ---- packet 6 of the conversation Prototypes
+"Cette image est déjà ajoutée (« {n} ») : le même fichier deux fois n'apporte rien de plus. L'ajouter quand même ?": ("This image is already added (“{n}”): the same file twice adds nothing. Add it anyway?", "Dieses Bild ist schon hinzugefügt („{n}“): Dieselbe Datei zweimal bringt nichts. Trotzdem hinzufügen?", "Esta imagen ya está añadida («{n}»): el mismo archivo dos veces no aporta nada más. ¿La añades de todos modos?", "这张图片已经添加过了（“{n}”）：同一个文件加两次没有用处。仍然添加吗？", "この画像はすでに追加されています（「{n}」）。同じファイルを二度入れても何も増えません。それでも追加しますか？"),
+"Image non ajoutée : elle l'était déjà.": ("Image not added: it already was.", "Bild nicht hinzugefügt: Es war schon da.", "Imagen no añadida: ya lo estaba.", "未添加图片：它已经在里面了。", "画像は追加されませんでした。すでに追加されています。"),
 # ---- packet 5 of the conversation Prototypes (J11): opening errors said in the interface language
 "ce n'est pas une archive ZIP (fichier abîmé, ou pas un .cof)": ("this is not a ZIP archive (damaged file, or not a .cof)", "das ist kein ZIP-Archiv (beschädigte Datei oder keine .cof)", "no es un archivo ZIP (archivo dañado o no es un .cof)", "这不是 ZIP 压缩包（文件已损坏，或不是 .cof）", "ZIP アーカイブではありません（ファイルが壊れているか、.cof ではありません）"),
 "version du format absente": ("format version missing", "Formatversion fehlt", "falta la versión del formato", "缺少格式版本", "フォーマットのバージョンがありません"),

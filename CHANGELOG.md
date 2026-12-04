@@ -19,6 +19,7 @@
 
 ## Unreleased — finishing touches by the conversation Prototypes (packet 6), to be placed by Development
 - D6: in the guided mode, an image loaded then « Section suivante » leaves the Appearance section « fait » in the list (it was « passée » unless « Terminé » had been clicked). Test: `tests/builder/guided_finish_test.js`.
+- D7: in the guided mode, the same image file given a second time in Appearance is said (with the first file's name) and added only if confirmed — never refused; a different file of the same name or size goes in without a question (six languages). Test: `tests/builder/guided_finish_test.js`.
 
 ## Unreleased
 

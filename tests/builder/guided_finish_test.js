@@ -2,6 +2,8 @@
 /* Builder, guided mode — finishing touches of the sixth packet of the conversation Prototypes (1.2.4).
    D6 (Yann, 19 Nov.): an image loaded, then « Section suivante »: the Appearance section was « passée » in the list unless « Terminé » had been
       clicked first — it is now « fait ».
+   D7 (Yann, 19 Nov.): the same image file dropped a second time in Appearance is said and added only if confirmed — never refused; a
+      different file (same size or name allowed) goes in without a question.
    Network cut. Usage: node tests/builder/guided_finish_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -32,6 +34,19 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     check(n[2] === "fait", `D6: an image loaded, then « Section suivante »: Appearance is « fait » in the list (${n[2]})`);
     const p2 = await open(); await toAppearance(p2); await next(p2); const n2 = await nav(p2);
     check(n2[2] === "passée", `D6: without an image, « Section suivante » leaves it « passée » (${n2[2]})`); }
+
+  /* D7 */
+  { const os = require("os"); const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cof-d7-")); const copy = path.join(tmp, "same-bytes-other-name.jpg"); fs.copyFileSync(IMG, copy);
+    const other = path.join(tmp, "body.front.jpg"); const buf = fs.readFileSync(IMG); buf[buf.length - 3] ^= 1; fs.writeFileSync(other, buf);
+    const count = p => p.evaluate(() => gImgList().reduce((n, [, v]) => n + (v.images || []).length, 0));
+    const p = await open(); await toAppearance(p); await img(p); p.dialogs = [];
+    p.dismissNext = true; await img(p, copy);
+    check(p.dialogs.length === 1 && /déjà ajoutée \(« body\.front\.jpg »\).*L'ajouter quand même \?/.test(p.dialogs[0]), `D7: the same bytes again are said, with the first file's name (${JSON.stringify(p.dialogs[0] || "").slice(0, 120)})`);
+    check(await count(p) === 1 && /Image non ajoutée : elle l'était déjà\./.test(await p.evaluate(() => document.querySelector("#welcome .gmain").innerText)), "D7: declined, nothing is added and a line says why");
+    p.dialogs = []; await img(p, copy);
+    check(p.dialogs.length === 1 && await count(p) === 2, "D7: confirmed, it is added (a warning, never a refusal)");
+    p.dialogs = []; await img(p, other);
+    check(p.dialogs.length === 0 && await count(p) === 3, "D7: a different file of the same name and size goes in without a question"); }
 
   check(!errors.length, "no page error " + errors.slice(0, 2).join(" | "));
   await browser.close(); server.close();

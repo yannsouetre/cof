@@ -85,7 +85,8 @@ const COF = fileOf(CLARA, "clara.cof", "application/vnd.cof.character+zip");
     /* a drop inside the zone is unchanged */
     await dropOn(p, "#welcome .gcur [data-gdrop]", [IMG1]);
     const s3 = await gState(p);
-    check(s3.guided && s3.imgs === "face:3" && !p.dialogs.length, "Y4: a drop inside the zone still adds the image " + JSON.stringify(s3));
+    check(s3.guided && s3.imgs === "face:3" && p.dialogs.length === 1 && /déjà ajoutée/.test(p.dialogs[0]), "Y4: a drop inside the zone still adds the image (the same file again: D7 asks first, accepted here) " + JSON.stringify({ s3, d: p.dialogs }));
+    p.dialogs.length = 0;
     /* a text file dropped outside the zone of the images question: the zone does not take it → the sentence, nothing added */
     await dropOn(p, "#welcome .gmain h3", [{ name: "notes.txt", type: "text/plain", b64: Buffer.from("bonjour").toString("base64") }]);
     const s4 = await gState(p);
