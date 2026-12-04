@@ -8,6 +8,8 @@
       timbre is now ["grave", "douce", "accent des Vosges"] (also cut at « ， », « 、 », « ; »).
    D8: an image (or a recording) removed with « retirer » after the file was built was not seen by the page guard: leaving lost it without a
       question. The removal now counts as a change.
+   D58: a second refused file replaced the first refusal's sentence on screen; each refusal now names its file, and they add up while the
+      error line still shows refusals (a success or a navigation clears it as before).
    Network cut. Usage: node tests/builder/guided_finish_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -73,6 +75,21 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     await p.click("#welcome [data-gimgdel]"); await W(p);
     const after = await p.evaluate(() => ({ g: leaveGuardOn(), n: gImgList().length }));
     check(before === false && after.n === 0 && after.g === true, `D8: built, then an image removed: the page guard asks before leaving (before ${before}, after ${JSON.stringify(after)})`); }
+
+  /* D58 */
+  { const p = await open(); await toAppearance(p);
+    const drop = (name, inZone) => p.evaluate(([n, z]) => { const f = new File(["not an image"], n, { type: "text/plain" });
+      if (z) gDropInto(document.querySelector("#welcome [data-gimgfile]"), [f]); else gDropOutside([f]); }, [name, inZone]);
+    const line = () => p.evaluate(() => { const e = document.querySelector("#welcome .gcur p.gerr"); return e && !e.hidden ? e.textContent : ""; });
+    await drop("first.txt", false); await W(p); const l1 = await line();
+    await drop("second.txt", true); await p.waitForTimeout(400); const l2 = await line();
+    check(/« first\.txt » : Rien n'a été ajouté/.test(l1) && /« first\.txt » : Rien n'a été ajouté/.test(l2) && /« second\.txt » : Ce fichier n'est pas une image\./.test(l2),
+      `D58: a second refused file keeps the first refusal on screen, each with its name (${JSON.stringify(l2).slice(0, 220)})`);
+    await drop("second.txt", true); await p.waitForTimeout(400);
+    check((await line()).split("second.txt").length === 2, "D58: the same refusal twice is said once");
+    await img(p); check(await line() === "", "D58: a file accepted clears the refusals");
+    await drop("third.txt", true); await p.waitForTimeout(400); const l3 = await line();
+    check(/« third\.txt »/.test(l3) && !/first|second/.test(l3), `D58: after that, a new refusal starts a new line (${JSON.stringify(l3).slice(0, 120)})`); }
 
   check(!errors.length, "no page error " + errors.slice(0, 2).join(" | "));
   await browser.close(); server.close();
