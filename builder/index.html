@@ -9616,7 +9616,7 @@ async function gAddImage(o){const f=o.querySelector("[data-gimgfile]")?.files?.[
   const vid=prev?prev[0]:addVariant("appearance",{kind,_guided:true,_gAge:ag?String(ageParse(ag.value).v??""):""});const v=variants("appearance")[vid];
   try{await onFiles("appearance",vid,v,"image",[f])}catch(e){if(isNew)delete variants("appearance")[vid];G.err=t("Image refusée :")+" "+(e&&e.message||e);return gRender()}
   for(const pid of Object.keys(S.presets)){const sl=S.presets[pid].slots||(S.presets[pid].slots={});sl.appearance=[...new Set((sl.appearance||[]).concat([vid]))]}
-  gImgAges();G.err="";G.img.age="";gRender()}
+  gImgAges();G.err="";G.img.age="";G.realAns[gSec().id]=true;gRender()}   /* D6 (1.2.4, Yann 19 Nov.): an image loaded is an answer — « Section suivante » then leaves the section « fait », not « passée », without « Terminé » */
 /* lot 12 (E2): a section left with nothing answered is « passée », not « fait » (the header still counts it) */
 function gSecPassed(s_){if(s_.id==="file")return false;if(s_.loop)return !s_.loop.list().length;return !G.realAns[s_.id]}
 function gNavSt(s_,i){let st=i===GSECTIONS.length-1&&G.built&&!S._editedAfterBuild?"done":i===G.sec?(i!==GSECTIONS.length-1&&!s_.loop&&!gCurrent(s_)&&gSecDone(s_)?"done":"cur"):G.reached.has(i)&&gSecDone(s_)&&i!==GSECTIONS.length-1?"done":G.reached.has(i)?"seen":"todo";if(st==="done"&&gSecPassed(s_))st="passed";return st}   /* R5 (lot 15): the current section, every question answered or skipped, is « fait » (or « passée ») in the list too — as its body says */
