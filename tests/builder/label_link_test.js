@@ -4,6 +4,8 @@
    of its block, or « Libellé » for the label field of a card —, and a click on a label puts the cursor in its field.
    The Rights step is left as it is (worked on elsewhere at the same time). No id is ever given to a field (keys such as the age fields' are
    built from it): a field without an id is named through `aria-labelledby`.
+   Review of packet 5: a field among several of a block (a memory's « Ressenti alors » and « Ressenti aujourd'hui ») is read after the block's
+   legend, so the two blocks' « plaisir » differ.
    Usage: node tests/builder/label_link_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const path = require("path");
@@ -40,6 +42,11 @@ const unnamed = () => [...document.querySelectorAll("input:not([type=hidden]):no
       const by = (i.getAttribute("aria-labelledby") || "").split(/\s+/).filter(Boolean).map(id => (document.getElementById(id) || {}).textContent || "");
       return [...[...(i.labels || [])].map(l => l.textContent), ...by].map(x => x.trim()).join("|") + (i.id && /^cof-/.test(i.id) ? " (id given!)" : ""); });
     check(age && /Âge représenté/.test(age), `an element card: the age field is read by its label, not « ex. 34 » (${age})`); await p.close(); }
+
+  /* review of packet 5: « Ressenti alors » and « Ressenti aujourd'hui » have the same three labels; each field is read after its block's legend */
+  for (const [role, w] of [["slider", "plaisir"], ["slider", "éveil"], ["textbox", "catégorie (everyday)"]]) {
+    const a = await named("advanced:memories", role, "Ressenti alors " + w), b = await named("advanced:memories", role, "Ressenti aujourd'hui " + w), bare = await named("advanced:memories", role, w);
+    check(a === 1 && b === 1 && bare === 0, `a memory: « ${w} » is read « Ressenti alors ${w} » and « Ressenti aujourd'hui ${w} », never twice the same (${a}, ${b}, ${bare})`); }
 
   /* a click on a label puts the cursor in its field */
   { const p = await page("advanced:build"); await p.click("text=Classe de taille visée"); const f = await p.evaluate(() => document.activeElement && document.activeElement.id);

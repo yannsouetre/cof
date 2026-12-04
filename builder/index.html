@@ -6509,8 +6509,11 @@ let _k5n=0,_k5t=0;function linkLabels(){_k5t=0;
     let c=l.nextElementSibling;if(!c)continue;
     if(!/^(INPUT|SELECT|TEXTAREA)$/.test(c.tagName)){if(c.tagName==="LABEL")continue;const cs=c.querySelectorAll("input:not([type=hidden]),select,textarea");if(cs.length!==1)continue;c=cs[0]}
     if(c.type==="hidden"||c.type==="checkbox"||c.type==="radio"||c.type==="file"||c.hasAttribute("aria-labelledby")||c.hasAttribute("aria-label"))continue;
+    /* review of packet 5: a label inside a block whose sibling block has the same labels (a memory's « Ressenti alors » and « Ressenti aujourd'hui » both have
+       « catégorie », « plaisir », « éveil ») is read after the block's legend — « Ressenti alors plaisir » —, so the two blocks differ */
+    const fs=l.closest("fieldset"),lg=fs&&fs.querySelector(":scope>legend");const lt=l.textContent.trim(),inBlock=lg&&!lg.contains(l)&&fs.parentElement&&[...fs.parentElement.querySelectorAll(":scope>fieldset label")].some(x=>x!==l&&x.closest("fieldset")!==fs&&x.textContent.trim()===lt);   /* only where a sibling block has the same label */
     if(c.id&&document.getElementById(c.id)===c&&document.querySelectorAll("#"+CSS.escape(c.id)).length===1)l.htmlFor=c.id;   /* a field never gets an id here: some keys are built from it (ageKey) */
-    else{if(!l.id)l.id="cof-l-"+(++_k5n);c.setAttribute("aria-labelledby",l.id)}}
+    if(inBlock||!l.htmlFor){if(!l.id)l.id="cof-l-"+(++_k5n);if(inBlock&&!lg.id)lg.id="cof-l-"+(++_k5n);c.setAttribute("aria-labelledby",inBlock?lg.id+" "+l.id:l.id)}}
   /* a lone field under a fieldset's legend (the salience slider of a memory) is named by that legend */
   for(const g of document.querySelectorAll("fieldset>legend")){const f=g.parentElement;if(f.closest("#step-rights,.peek"))continue;const cs=f.querySelectorAll("input:not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]),select,textarea");
     if(cs.length!==1)continue;const c=cs[0];if(c.labels&&c.labels.length||c.hasAttribute("aria-label")||c.hasAttribute("aria-labelledby"))continue;if(!g.id)g.id="cof-l-"+(++_k5n);c.setAttribute("aria-labelledby",g.id)}}
