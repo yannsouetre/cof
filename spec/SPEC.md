@@ -120,6 +120,8 @@ extensions/<vendor>/…
 ### 1.3 Compatibility envelopes (exports)
 PNG `chara`+`ccv3` (text + thumbnail), `.charx`, `SOUL.md`/`IDENTITY.md`, `.vrm`, OCI artifact (§ 10). Always computed from the **default preset** (or a chosen preset).
 
+What the reference tools write today (1.2.4): `cof export` writes the PNG card, the `.charx` (since 1.2.3; `cof import` reads it since then), `SOUL.md` / `IDENTITY.md` and the agent exports; the builder writes the PNG card and `SOUL.md` / `IDENTITY.md` (its `.charx` export is planned for 1.4). No tool writes a `.vrm` or an OCI artifact yet.
+
 ---
 
 ## 2. `manifest.json`
@@ -420,7 +422,7 @@ Single web page (HTML/JS, offline, GitHub Pages + Hugging Face Space), everythin
 
 **Priorities**: dedicated screen, defaults from § 2.5, editable; exported into the manifest.
 
-**Build**: size class, compression (cropping/JPEG quality, WebP; Opus for long audio; externalization of large assets; **video size/quality** displayed when videos are present, 20 MB cap that can be disabled with a warning), generation of derived files **on request only**, ancillary exports (PNG ccv3, `.charx`, SOUL/IDENTITY, `.vrm`), "save as" per preset, **import and merge** of other `.cof` files.
+**Build**: size class, compression (cropping/JPEG quality, WebP; Opus for long audio; externalization of large assets; **video size/quality** displayed when videos are present, 20 MB cap that can be disabled with a warning), generation of derived files **on request only**, ancillary exports (PNG ccv3 and SOUL/IDENTITY; `.charx` planned for 1.4), "save as" per preset, **import and merge** of other `.cof` files.
 
 ### 11.3 Merging and extraction (`cof merge`, `cof extract`)
 - **Merge**: same `name` + `nickname` + `fictional` + `morphology.class` ⇒ same identity (elements and presets added to that identity); otherwise a new identity, which **keeps the rights of its source file** (`identities.<id>.rights`) and its consent. Variants and presets renamed on collision (prefix), `derives_from`/`extends` and the presets' `alternatives` / `primary_image` rewritten, assets deduplicated by `sha256`, `provenance.source` ← identifiers of the source files.

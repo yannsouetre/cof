@@ -120,6 +120,8 @@ extensions/<vendeur>/…
 ### 1.3 Enveloppes de compatibilité (exports)
 PNG `chara`+`ccv3` (texte + vignette), `.charx`, `SOUL.md`/`IDENTITY.md`, `.vrm`, artefact OCI (§ 10). Toujours calculées depuis le **preset par défaut** (ou un preset choisi).
 
+Ce que les outils de référence écrivent aujourd'hui (1.2.4) : `cof export` écrit la carte PNG, le `.charx` (depuis la 1.2.3 ; `cof import` le lit depuis), `SOUL.md` / `IDENTITY.md` et les exports pour agents ; le builder écrit la carte PNG et `SOUL.md` / `IDENTITY.md` (son export `.charx` est prévu en 1.4). Aucun outil n'écrit encore de `.vrm` ni d'artefact OCI.
+
 ---
 
 ## 2. `manifest.json`
@@ -420,7 +422,7 @@ Page web unique (HTML/JS, hors ligne, GitHub Pages + Space Hugging Face), tout e
 
 **Priorités** : écran dédié, défauts du § 2.5, modifiables ; exportées dans le manifeste.
 
-**Build** : classe de taille, compression (recadrage/qualité JPEG, WebP ; Opus pour l'audio long ; externalisation des gros assets ; **taille/qualité vidéo** affichées quand des vidéos sont présentes, plafond 20 Mo désactivable avec alerte), génération de dérivés **sur demande seulement**, exports annexes (PNG ccv3, `.charx`, SOUL/IDENTITY, `.vrm`), « enregistrer sous » par preset, **importer et fusionner** d'autres `.cof`.
+**Build** : classe de taille, compression (recadrage/qualité JPEG, WebP ; Opus pour l'audio long ; externalisation des gros assets ; **taille/qualité vidéo** affichées quand des vidéos sont présentes, plafond 20 Mo désactivable avec alerte), génération de dérivés **sur demande seulement**, exports annexes (PNG ccv3 et SOUL/IDENTITY ; `.charx` prévu en 1.4), « enregistrer sous » par preset, **importer et fusionner** d'autres `.cof`.
 
 ### 11.3 Fusion et extraction (`cof merge`, `cof extract`)
 - **Fusion** : mêmes `name` + `nickname` + `fictional` + `morphology.class` ⇒ même identité (éléments et presets ajoutés à cette identité) ; sinon nouvelle identité, qui **garde les droits de son fichier d'origine** (`identities.<id>.rights`) et son consentement. Déclinaisons et presets renommés en cas de collision (préfixe), `derives_from`/`extends` et les `alternatives` / `primary_image` des presets réécrits, assets dédoublonnés par `sha256`, `provenance.source` ← identifiants des fichiers d'origine.
