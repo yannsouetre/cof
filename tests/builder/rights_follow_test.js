@@ -27,6 +27,8 @@
    § 10: S2 — a radio round trip leaves every tick as it was (an original character's own rights equal to the file's stay ticked).
    § 11: S4 — opening a file of several characters never calls an original character « sous licence » (the file's one mark does not say
         whose work it names): still blocked without rights, said in other words; removing the work from its card frees it.
+   § 12: S5 — the counted lines (under the character list, and in Contrôles) count the present state, not the last move; the line under
+        the list stands above the list, next to the radios.
    Test characters: invented adults (Paul Vasseur, Lina Sorel, Nora Kell, Marc Martin), nothing intimate. No network, no provider.
    Usage: node tests/builder/rights_follow_test.js [repo-root] [work-dir]. COF_ONLY=1,3: only those sections. Exit code 1 on any failure. */
 const fs = require("fs"), path = require("path"), http = require("http"), os = require("os"), { spawnSync } = require("child_process");
@@ -371,6 +373,23 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     await p.evaluate(i => { const d = document.querySelectorAll("#identityList > .variant")[i]; const fr = d.querySelector("[data-i=franchise]"); fr.value = ""; fr.dispatchEvent(new Event("input", { bubbles: true })); const ip = d.querySelector("[data-i=ip]"); ip.value = "original"; ip.dispatchEvent(new Event("change", { bubbles: true })); }, i);
     a = await all(); s = await st(p);
     check(!/Paul Vasseur/.test(a.player) && a.note === "" && !a.checks, "the work removed from Paul's card: nothing blocks him, no line");
+    await p.ctx.close();
+  }
+
+  if (want(12)) {
+    console.log("§ 12 — S5: the counted lines count the present state");
+    const p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X", mod: "prohibited" }); await addChar(p, { name: "Nora Kell" });
+    await radio(p, "Lina Sorel"); await radio(p, "Paul Vasseur"); let s = await st(p);
+    check(s.own["Lina Sorel"] && s.own["Nora Kell"] && /droits propres gardés pour 2 personnages/.test(s.note), "Paul → Lina → Paul: Lina and Nora have their own rights, the line says 2 (was: 1, the last click's count) — « " + s.note.slice(0, 80) + "… »");
+    await p.evaluate(() => { go("rights"); S.curId = Object.keys(S.identities).find(k => S.identities[k].name === "Nora Kell"); renderPerms(); });
+    await p.locator("#ownPermsCb").uncheck(); await p.waitForTimeout(100); s = await st(p);
+    check(!s.own["Nora Kell"] && /droits propres gardés pour 1 personnage \(/.test(s.note), "Nora's box unticked later at the Rights step: the line follows, 1 (was: unchanged)");
+    const before = await p.evaluate(() => { go("checks"); return (runChecks().find(i => i.code === "rights-other-chars") || {}).msg || ""; });
+    await p.evaluate(() => { go("rights"); S.curId = Object.keys(S.identities).find(k => S.identities[k].name === "Lina Sorel"); renderPerms(); const d = [...document.querySelectorAll("#permGrid > div")].find(x => (x.querySelector("code") || {}).textContent === "modification"); const sel = d.querySelector("select"); sel.value = "allowModification"; sel.dispatchEvent(new Event("change", { bubbles: true })); });
+    const after = await p.evaluate(() => { go("checks"); return (runChecks().find(i => i.code === "rights-other-chars") || {}).msg || ""; });
+    check(/ : 1 \(sous licence sans droit de modification : 1 ;/.test(before) && after === "", "Contrôles: Lina counted while « prohibited », no line once her « modification » allows it (the present state)");
+    const pos = await p.evaluate(() => { go("identity"); const n = document.getElementById("idRightsNote"), L = document.getElementById("identityList"); return !!(n && L && (n.compareDocumentPosition(L) & Node.DOCUMENT_POSITION_FOLLOWING)); });
+    check(pos, "the line stands above the character list (was: below the last card)");
     await p.ctx.close();
   }
 
