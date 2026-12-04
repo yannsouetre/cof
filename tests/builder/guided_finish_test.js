@@ -10,6 +10,8 @@
       question. The removal now counts as a change.
    D58: a second refused file replaced the first refusal's sentence on screen; each refusal now names its file, and they add up while the
       error line still shows refusals (a success or a navigation clears it as before).
+   D66 (film of the guided mode, 21 Nov.): the end screen « Votre personnage est construit » showed no image of the character; it now shows
+      the thumbnail the built file carries (none when the file has none).
    Network cut. Usage: node tests/builder/guided_finish_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -90,6 +92,18 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     await img(p); check(await line() === "", "D58: a file accepted clears the refusals");
     await drop("third.txt", true); await p.waitForTimeout(400); const l3 = await line();
     check(/« third\.txt »/.test(l3) && !/first|second/.test(l3), `D58: after that, a new refusal starts a new line (${JSON.stringify(l3).slice(0, 120)})`); }
+
+  /* D66 */
+  { const build = async p => { await p.evaluate(() => { G.sec = GSECTIONS.length - 1; G.reached.add(G.sec); G.editing = null; gRender(); }); await W(p);
+      await p.click("#welcome [data-gbuild]");
+      for (let i = 0; i < 80 && !(await p.evaluate(() => !!G.built)); i++) { const b = await p.$("#dlg.on .dbtns .primary"); if (b) await b.click(); await p.waitForTimeout(250); }
+      await p.waitForTimeout(300);
+      return p.evaluate(() => { const im = document.querySelector("#welcome [data-gend] img[data-gendpic]");
+        return { end: !!document.querySelector("#welcome [data-gend] h3"), img: !!im, w: im ? im.naturalWidth : 0, h: im ? im.naturalHeight : 0, thumb: !!(G.built && G.built.thumb) }; }); };
+    const p = await open(); await toAppearance(p, "34"); await img(p); const r = await build(p);
+    check(r.end && r.img && r.w > 0 && r.w <= 256 && r.h <= 256 && r.thumb, `D66: the end screen shows the built file's thumbnail (${JSON.stringify(r)})`);
+    const p2 = await open(); await toAppearance(p2, "34"); await p2.click("#welcome .gcur [data-gnoimg]"); await W(p2); const r2 = await build(p2);
+    check(r2.end && !r2.img, `D66: no image loaded, no picture on the end screen (${JSON.stringify(r2)})`); }
 
   check(!errors.length, "no page error " + errors.slice(0, 2).join(" | "));
   await browser.close(); server.close();

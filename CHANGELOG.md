@@ -23,6 +23,7 @@
 - D5: a described voice (« grave, douce, accent des Vosges. ») is cut at its commas (also « ， », « 、 », « ; ») and its last word loses the sentence's full stop in the built voice profile. Test: `tests/builder/guided_finish_test.js`.
 - D8: in the guided mode, an image or a recording removed with « retirer » now counts as a change, so leaving a built file changed since asks first.
 - D58: in the guided mode, a refused file is said with its name, and a second refusal no longer wipes the first off the screen (they add up until a success or a move clears the line).
+- D66: the guided end screen « Votre personnage est construit » shows the character: the thumbnail the built file carries (none when it has none).
 
 ## Unreleased
 
