@@ -139,6 +139,33 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     await p.ctx.close();
   }
 
+  if (want(2)) {
+    console.log("§ 2 — a licensed character, not the default, without stated rights: the closed value written as its own");
+    let p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X" }); await addChar(p, { name: "Nora Kell", mod: "allowModification" }); await addChar(p, { name: "Iris Brand" });
+    const own = () => p.evaluate(async () => { const m = (await assemble(null)).manifest; return { root: m.rights.permissions, ids: Object.fromEntries(Object.values(m.identities).map(I => [I.name, I.rights ? I.rights.permissions : null])) }; });
+    let r = await own(), s = await st(p);
+    const L = r.ids["Lina Sorel"];
+    check(!!L && L.modification === "prohibited" && L.avatarPermission === "onlyAuthor" && L.commercialUsage === "personalNonProfit" && L.allowRedistribution === false && L.allowTraining === "none" && L.aiDisclosure === true, "Lina (« Une Saga », no rights stated, not the default): identities.<id>.rights = the closed value (was: none — every other reader applied Paul's root to her)");
+    check(L && L.ageRating === r.root.ageRating && L.minUserAge === r.root.minUserAge, "the file's ageRating / minUserAge kept in it, as for the default case");
+    check(r.ids["Nora Kell"] && r.ids["Nora Kell"].modification === "allowModification" && r.ids["Iris Brand"] === null && r.ids["Paul Vasseur"] === null && r.root.modification === "allowModification", "Nora (stated rights) written as hers; Iris (original) and Paul (default) written as before");
+    check(s.blocks.player.some(m => /^Lina Sorel : Personnage sous licence \(« Une Saga »\) sans droits propres/.test(m)), "the builder still says why she is blocked: no rights stated");
+    check(s.note === "1 personnage sous licence n'a pas de droits indiqués : le fichier lui donne les droits les plus fermés et ses exports restent bloqués. Indiquez ses droits à l'étape Droits.", "the persistent line says it — « " + s.note + " »");
+    const f = await buildWith(p, "closed-own"); await p.ctx.close();
+    const mf = manifestOf(f); const lid = Object.keys(mf.identities).find(k => mf.identities[k].name === "Lina Sorel");
+    check(validate(f).status === 0 && mf.identities[lid].rights.permissions.modification === "prohibited" && mf.identities[lid].rights.permissions.avatarPermission === "onlyAuthor", "the built file: Lina's own rights are the closed value; cof validate accepts it");
+    p = await fresh(); await openF(p, f); s = await st(p);
+    check(s.blocks.player.some(m => /^Lina Sorel : /.test(m)) && !blocked(s, "soul"), "reopened: Lina still blocked in « Ouvrir dans le player », Paul's cards open");
+    await p.ctx.close();
+    // a character declared not original, no work named (§ 1): the same
+    p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Nora Kell", notOrig: true }); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X" }); r = await own(); s = await st(p);
+    check(r.ids["Nora Kell"] && r.ids["Nora Kell"].modification === "prohibited" && r.ids["Nora Kell"].avatarPermission === "onlyAuthor", "Nora (not original, no work): the closed value written as hers too");
+    check(s.note === "2 personnages sous licence n'ont pas de droits indiqués : le fichier leur donne les droits les plus fermés et leurs exports restent bloqués. Indiquez leurs droits à l'étape Droits.", "two of them: the line counts 2 — « " + s.note + " »");
+    await p.ctx.close();
+    // a single-character original file: written as before (no identities block change)
+    p = await fresh(); await openF(p, PAUL); r = await own();
+    check(Object.values(r.ids).every(x => x === null), "a one-character file: no rights of its own written, as before");
+    await p.ctx.close();
+  }
   /* SECTIONS */
 
   check(!errors.length, "no page error" + (errors.length ? " — " + errors.slice(0, 3).join(" | ") : ""));

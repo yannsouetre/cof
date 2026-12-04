@@ -151,7 +151,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     let s = await st(p);
     check(s.blocks.player.some(m => /^Lina Sorel : Personnage sous licence \(« Une Saga »\) sans droits propres/.test(m)), "« Ouvrir dans le player » blocked, Lina named, her missing rights said (was: nothing blocked)");
     check(!blocked(s, "soul") && !blocked(s, "png"), "Paul's cards (the default character they export) stay open");
-    check(/^Sous licence sans droits propres : 1 personnage\. /.test(s.note) && !/Lina/.test(s.note), "one persistent line under the list: a count, no name — « " + s.note + " »");
+    check(/^1 personnage sous licence n'a pas de droits indiqués : /.test(s.note) && !/Lina/.test(s.note), "one persistent line under the list: a count, no name — « " + s.note + " »");
     check(await p.evaluate(() => !document.querySelector("#dlg.on")), "no pop-up");
     // widening the file's rights does not lift her block (she does not follow them)
     await p.evaluate(() => { S.perms.modification = "allowModificationRedistribution"; }); s = await st(p);
@@ -165,7 +165,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     s = await st(p);
     check(!blocked(s, "player") && s.ids["Lina Sorel"] === "allowModificationRedistribution" && s.note === "", "her « modification » chosen at the Rights step: written as her own, the block gone");
     await p.locator("#ownPermsCb").uncheck(); await p.waitForTimeout(100); s = await st(p);
-    check(blocked(s, "player") && /^Sous licence sans droits propres : 1 personnage/.test(s.note), "unticked again: blocked again, the line back");
+    check(blocked(s, "player") && /^1 personnage sous licence n'a pas de droits indiqués/.test(s.note), "unticked again: blocked again, the line back");
     await p.ctx.close();
     // a one-character licensed file: its rights are the file's, as today
     const q = await fresh(); await openF(q, LINA); s = await st(q);
@@ -267,7 +267,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     await p.ctx.close();
     p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Lina Sorel", franchise: "Une Saga — Studio X" });
     await radio(p, "Lina Sorel"); await radio(p, "Paul Vasseur"); s = await st(p);
-    check(s.rootMod === "allowModification" && s.mem["Lina Sorel"] === null && s.mem["Paul Vasseur"] === null && JSON.stringify(s.blocks) === JSON.stringify(s0.blocks) && /^Sous licence sans droits propres : 1 personnage/.test(s.note) && !s.closed, "the radio back to Paul: the start again (Lina without rights of her own, blocked by name, Paul's the file's)");
+    check(s.rootMod === "allowModification" && s.mem["Lina Sorel"] === null && s.mem["Paul Vasseur"] === null && JSON.stringify(s.blocks) === JSON.stringify(s0.blocks) && /^1 personnage sous licence n'a pas de droits indiqués/.test(s.note) && !s.closed, "the radio back to Paul: the start again (Lina without rights of her own, blocked by name, Paul's the file's)");
     await p.ctx.close();
   }
 
@@ -363,7 +363,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     p = await fresh(); await openF(p, f); let s = await st(p);
     const all = () => p.evaluate(async () => { go("checks"); const L = runChecks(); const x = L.find(i => i.code === "rights-other-chars"); go("identity"); const P = await writePlan("player"); return { checks: x ? x.msg : "", player: P.blocks.map(b => b.msg).join(" | "), note: (document.getElementById("idRightsNote") || {}).textContent || "" }; });
     let a = await all();
-    check(!/Paul Vasseur : Personnage sous licence/.test(a.player) && !/^Sous licence sans droits propres/.test(a.note) && !/Sous licence sans droits propres/.test(a.note), "reopened: Paul is not called « sous licence » (was: « Paul Vasseur : Personnage sous licence (« Une Saga ») sans droits propres »)");
+    check(!/Paul Vasseur : Personnage sous licence/.test(a.player) && !/sous licence n'a pas de droits indiqués/.test(a.note) && !/personnages? sous licence n/.test(a.note), "reopened: Paul is not called « sous licence » (was: « Paul Vasseur : Personnage sous licence (« Une Saga ») sans droits propres »)");
     check(/Paul Vasseur : Œuvre nommée par le fichier \(« Une Saga »\) sans dire pour quel personnage, et aucun droit propre/.test(a.player), "Paul is still blocked (hard rule 2), in words true of him: « " + (a.player.match(/Paul Vasseur : [^|]*/) || [""])[0].slice(0, 120) + "… »");
     check(/^Œuvre nommée par le fichier sans dire pour quel personnage, sans droits propres : 1 personnage\./.test(a.note), "the counted line under the list says the same, a count: « " + a.note.slice(0, 90) + "… »");
     check(/ : 1 \(sous licence sans droit de modification : 0 ; personne réelle sans consentement valable : 0\)\..* Dont 1 avec une œuvre nommée par le fichier sans dire pour quel personnage/.test(a.checks), "the Checks count him apart: « " + a.checks.slice(-110) + " »");
