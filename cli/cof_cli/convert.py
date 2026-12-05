@@ -405,7 +405,7 @@ def export_soul(src: Path, preset: str | None = None, keep_personal: bool = Fals
     "Who she is" section rendered from the nodes the preset holds — personal nodes left out unless `keep_personal`,
     `dangerous` ones unless `keep_dangerous` — and the 1.0 lists (goals, fears, values, behaviours) are then left out of
     the sheet: a reader that finds both prefers the nodes (§ 3 quater)."""
-    from .model import asset_index, default_preset_id, effective_permissions, first, preset_identity, preset_primary_image, resolved
+    from .model import asset_index, default_preset_id, effective_permissions, first, preset_identity, preset_primary_image, resolved, young_hot_images
     manifest = json.loads((src / "manifest.json").read_text("utf-8"))
     pid = preset or default_preset_id(manifest)
     from .model import preset_owner
@@ -465,7 +465,8 @@ def export_soul(src: Path, preset: str | None = None, keep_personal: bool = Fals
     soul = "\n".join(lines)[:20000]
 
     pim = A.get(preset_primary_image(manifest, pid) or "") or {}
-    avatar = pim.get("path") or manifest.get("thumbnail") or next((A[i]["path"] for i in (first(r, "appearance", "face") or {}).get("images", []) if i in A and A[i].get("subject") == "head"), "")
+    hot_ = young_hot_images(manifest, pid)          # r57 (hard rule 1): the first-face fallback skips a young preset's nude images too
+    avatar = pim.get("path") or manifest.get("thumbnail") or next((A[i]["path"] for i in (first(r, "appearance", "face") or {}).get("images", []) if i in A and A[i].get("subject") == "head" and i not in hot_), "")
     identity = "\n".join([
         f"- Name: {name}",
         *[f"- {x}" for x in il if not x.startswith("Relations")],

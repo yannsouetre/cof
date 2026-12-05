@@ -4114,20 +4114,42 @@ const COFSOUL = (() => {
     const soul = lines.join("\n").slice(0, 20000);
     const A = {}; for (const a of m.assets || []) A[a.id] = a;
     const pim = A[primaryImage(m, pid, r, A) || ""] || {};
-    const face = first(r, "appearance", "face") || {};
-    const avatar = pim.path || m.thumbnail || ((face.images || []).filter(i => A[i] && A[i].subject === "head").map(i => A[i].path)[0]) || "";
+    const face = first(r, "appearance", "face") || {}, hot_ = youngHotImages(m, pid);   // r57 (hard rule 1): the first-face fallback skips a young preset's nude images too
+    const avatar = pim.path || m.thumbnail || ((face.images || []).filter(i => A[i] && A[i].subject === "head" && !hot_.has(i)).map(i => A[i].path)[0]) || "";
     const identity = ["- Name: " + name, ...il.filter(x => !x.startsWith("Relations")).map(x => "- " + x),
       "- Creature: " + (((ident.morphology || m.morphology || {}).species) || "human"), "- Vibe: " + String(ident.summary || m.summary || "").trim(),
       "- Emoji: " + ((m.extensions || {}).emoji || "🙂"), "- Avatar: " + avatar, ""].join("\n");
     return { soul, identity, stats: wst };
   }
+  /* r57 (hard rule 1, owner's decision on the review's finding F1): for a preset under 18 or of undeclared age (COFSELECT youngPreset =
+     selection.young_preset), the images marked nude or intimate (port of convert.intimate_asset_ids without a source folder: assets
+     flagged `nudity`, every asset of an `intimate` or `nudity: true` variant); empty for an adult preset. Twin: model.young_hot_images */
+  function variantAssetIds(v) {
+    const ids = new Set(); for (const k of ["images", "derived", "samples", "clips", "videos", "files", "media"]) for (const x of Array.isArray(v[k]) ? v[k] : []) ids.add(x);
+    if (v.mesh && typeof v.mesh === "object") for (const x of Array.isArray(v.mesh.textures) ? v.mesh.textures : []) ids.add(x);
+    for (const en of Array.isArray(v.engines) ? v.engines : []) for (const x of (en && Array.isArray(en.files)) ? en.files : []) ids.add(x);
+    return ids;
+  }
+  function intimateAssetIds(m) {
+    const out = new Set();
+    for (const a of Array.isArray(m.assets) ? m.assets : []) if (a && typeof a === "object" && a.nudity === true) out.add(a.id);
+    for (const [cat, block] of Object.entries(m.elements || {})) {
+      if (!block || typeof block !== "object") continue;
+      for (const vid of Object.keys((block.variants && typeof block.variants === "object") ? block.variants : {})) {
+        const v = SI.resolveVariant(m, cat, vid) || {};
+        if (v.kind === "intimate" || v.nudity === true) for (const x of variantAssetIds(v)) out.add(x);
+      }
+    }
+    out.delete(undefined); out.delete(null); return out;
+  }
+  const youngHotImages = (m, pid) => SI.youngPreset(m, pid) ? intimateAssetIds(m) : new Set();
   function primaryImage(m, pid, r, A) {
-    const P = m.presets || {}, seen = new Set(); let q = pid;
+    const P = m.presets || {}, seen = new Set(), hot = youngHotImages(m, pid); let q = pid;
     /* I17 (1.2.4): an INHERITED primary_image counts only when the preset applies it (an image of one of its variants); its own is
        returned as before — twin of cli/cof_cli/model.py preset_primary_image */
     while (q && P[q] && !seen.has(q)) { seen.add(q); if (P[q].primary_image) { const pim = P[q].primary_image;
-        if (q === pid || Object.values(r || {}).some(l => Array.isArray(l) && l.some(v => v && (v.images || []).includes(pim)))) return pim; break; } q = P[q].extends; }
-    for (const k of ["face", "reference-set", "character-sheet", "body"]) for (const v of (r.appearance || []).filter(x => x.kind === k)) for (const i of v.images || []) if (A[i] && String(A[i].mediaType || "").startsWith("image/")) return i;
+        if ((q === pid || Object.values(r || {}).some(l => Array.isArray(l) && l.some(v => v && (v.images || []).includes(pim)))) && !hot.has(pim)) return pim; break; } q = P[q].extends; }
+    for (const k of ["face", "reference-set", "character-sheet", "body"]) for (const v of (r.appearance || []).filter(x => x.kind === k)) for (const i of v.images || []) if (A[i] && String(A[i].mediaType || "").startsWith("image/") && !hot.has(i)) return i;
     return null;
   }
   /* the psyche part of card_for_preset: « Who she is » after the card's own personality, extensions.cof (psyche_rendered, psyche_nodes,
