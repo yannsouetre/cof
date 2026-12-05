@@ -45,6 +45,7 @@
 - D55: building a big file no longer searches every member for each asset and each memory node (quadratic): the built file is byte-identical, the lookups now grow linearly.
 - E28: in the player, a tall illustration is seen whole on a low screen (its height capped at 60 % of the window, 560 px at most, proportions kept) instead of through the conversation's slot; the « Ce qu'elle a en tête » panel already scrolls and the conversation is 432 px high at 650 px since the right column folds by default.
 - E21: the player's conversation is no longer an aria-live region rewritten at each turn; the new reply (or illustration, or error) alone is read, through a hidden polite region, and opening or resuming a conversation reads nothing.
+- G7: the COF.md the builder (and the player) writes is now the same text as cof-cli's but for the signature — it lacked `cof psyche add`, `psyche-node.json`, the lived psyche paragraph and the newer psyche and memory lines; a test compares them on every example.
 
 ## Unreleased
 
