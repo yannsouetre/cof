@@ -41,6 +41,7 @@
 - D28: rebuilding an opened file whose thumbnail is not the one the builder makes says it in the build line, in one sentence: the thumbnail is made again at every build from the default preset's portrait.
 - D30: an added file's name no longer keeps a dash at either end (« notes .txt » → notes.txt, « Mon Fichier (1).PDF » → Mon-Fichier-1.PDF); the other name rules (non-Latin, trailing space or dot) were already right.
 - D35: an unknown category (x-…) present in both files is merged on « Ajouter au fichier » — the added file's variants join the opened file's (a taken id is renamed, its presets follow) instead of replacing them.
+- D29: deleting a character whose image was chosen as the file's thumbnail says, in the confirmation, that the thumbnail goes back to « Automatique » (the moved memory and the selector were already right).
 
 ## Unreleased
 
