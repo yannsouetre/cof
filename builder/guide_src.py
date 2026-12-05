@@ -449,7 +449,7 @@ G["zh"] = [
  ("ul", ["<b>检查</b>：完整度（每个预设缺少什么）和一致性（哪里不一致）。警告从不阻止；只有错误会阻止构建。结果下方依次是 AI 检查、优先级，然后是每个预设的概要卡（得分 /100、等级、层、已就绪的目标），大小全部相同。",
          "<b>AI 检查</b>（可选）：使用 ⚙ 设置中配置的 AI。它检查预设是否描述了一个一致的角色，以及每个变体是否只展示一件事物。图片会发送给该 AI。兼容 OpenAI 的网关（<code>docs/coherence-api.md</code>）按“本地模型”设置。",
          "<b>最终文件</b>：选择图片尺寸和压缩方式，然后“构建并下载 .cof”（旁边：“在播放器中打开”、“查看清单”）。<b>导出：</b>一行提供 PNG 角色卡、SOUL.md + IDENTITY.md、以 .cof 导出角色或预设 / 标签；<b>导入：</b>一行从另一个 .cof 导入角色或预设。每次写入之前，都会有一个窗口说明默认移除的内容和会保留的内容，规则允许时每项都有一个勾选框；三条硬性规则（未成年人与涉性内容、未经同意的真实人物、授权角色）无法解除。",
-         "<b>打开文件并重新构建</b>（builder 0.14.2）：builder 只改动其表单所显示的内容。它读到的其余一切都按原样写回——它不建模的字段（<code>story</code>、<code>lorebook</code>、变体的 <code>tags</code>、<code>derived</code>、令牌 <code>profiles</code>、服装的 <code>spec</code>）、各层级的未知键、它不重新生成的变体文件（<code>story.md</code>、<code>outfit.json</code>、<code>face.json</code>…）、<code>rights/</code> 及其他根目录文件、<code>psyche.json</code> 的旧字段（矛盾、自定义特质、目标期限、恐惧强度），以及所链接 LoRA 的资源 id。您在 builder 中删除的内容会从文件中消失；您从未看到的内容会被保留。声明的 <code>cof</code> 次版本号绝不会降低。随文件而来的图片保持原样，除非您在构建步骤中要求重新编码。"]),
+         "<b>打开文件并重新构建</b>（builder 0.14.2）：builder 只改动其表单所显示的内容。它读到的其余一切都按原样写回——它不建模的字段（<code>story</code>、<code>lorebook</code>、变体的 <code>tags</code>、<code>derived</code>、token <code>profiles</code>、服装的 <code>spec</code>）、各层级的未知键、它不重新生成的变体文件（<code>story.md</code>、<code>outfit.json</code>、<code>face.json</code>…）、<code>rights/</code> 及其他根目录文件、<code>psyche.json</code> 的旧字段（矛盾、自定义特质、目标期限、恐惧强度），以及所链接 LoRA 的资源 id。您在 builder 中删除的内容会从文件中消失；您从未看到的内容会被保留。声明的 <code>cof</code> 次版本号绝不会降低。随文件而来的图片保持原样，除非您在构建步骤中要求重新编码。"]),
 ]),
 ]
 
