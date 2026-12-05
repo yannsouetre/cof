@@ -39,6 +39,7 @@
 - D51: the « en construction » window is aria-busy only while it works, reads its title politely and no longer reads its seconds counter out every 500 ms.
 - D52: on a phone, the relations of a character fold (who · relation · ✕, then the sentence, then the age) instead of making the whole page scroll sideways.
 - D28: rebuilding an opened file whose thumbnail is not the one the builder makes says it in the build line, in one sentence: the thumbnail is made again at every build from the default preset's portrait.
+- D30: an added file's name no longer keeps a dash at either end (« notes .txt » → notes.txt, « Mon Fichier (1).PDF » → Mon-Fichier-1.PDF); the other name rules (non-Latin, trailing space or dot) were already right.
 
 ## Unreleased
 

@@ -11,6 +11,8 @@
       while working, the counter not read out, the window polite.
    D52: on a phone (390 px), the relations grid (five fixed columns, ≈ 640 px) made the whole page scroll sideways: the rows fold.
    D28: the thumbnail is made again at every build, without a word: when the opened file carried another one, the build line says so.
+   D30: the file-name rules, checked again: non-Latin names, trailing spaces and dots were settled in lot 15 (K4, L1, M4); a dash was still
+      left before the extension (« notes .txt » → notes-.txt) — gone.
    Usage: node tests/builder/builder_finish_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -96,6 +98,11 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     check(/La vignette du fichier ouvert est remplacée : elle est refaite à chaque construction, d'après le portrait du preset par défaut\./.test(first), `D28: rebuilding an opened file whose thumbnail differs says it in the build line (${first.slice(-200)})`);
     const p2 = await open("fr"); await p2.evaluate(() => setMode("advanced")); await p2.evaluate(() => { S._openedThumb = null; S._lastThumbSha = "x"; });
     check(await p2.evaluate(() => thumbRedoLine()) === "", "D28: a new character (no opened thumbnail): nothing said"); }
+
+  /* D30 */
+  { const p = await open("fr"); const r = await p.evaluate(() => Object.fromEntries(["写真.txt", "notes .txt ", "a.png.", "Straße Été.wav", "..x.md", "  Mon Fichier (1).PDF", "(brouillon).md", "photo.jpg"].map(n => [n, cofName(n)])));
+    const want = { "写真.txt": "file.txt", "notes .txt ": "notes.txt", "a.png.": "a.png", "Straße Été.wav": "Strasse-Ete.wav", "..x.md": "x.md", "  Mon Fichier (1).PDF": "Mon-Fichier-1.PDF", "(brouillon).md": "brouillon.md", "photo.jpg": "photo.jpg" };
+    check(JSON.stringify(r) === JSON.stringify(want), `D30: file names cleaned without a dash at either end (${JSON.stringify(r)})`); }
 
   check(!errors.length, "no page error " + errors.slice(0, 3).join(" | "));
   await browser.close(); server.close();
