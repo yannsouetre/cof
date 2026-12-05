@@ -32,6 +32,7 @@
 - I8 (review of packet 5): the specification names the one exception, cof migrate, which moves a v0.2 lorebook to elements/personality/p1/lorebook.json.
 - I7 (review of packet 5): § 1.3 also names cof export --format card and --format hermes.
 - K5 (review of packet 5): a memory's « Ressenti alors » and « Ressenti aujourd'hui » fields are read after their block's legend, so the two blocks differ for a screen reader.
+- D67: a generated or randomly drawn sheet with one point to review says « 1 point to review » (singular, six languages).
 
 ## Unreleased
 

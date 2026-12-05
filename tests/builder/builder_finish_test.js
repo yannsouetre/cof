@@ -1,0 +1,30 @@
+#!/usr/bin/env node
+/* Builder — small defects of the sixth packet of the conversation Prototypes (1.2.4), one section per subject.
+   D67: a generated draft with one point to review said « Generated draft: 1 points to review » — the singular now (six languages).
+   Usage: node tests/builder/builder_finish_test.js [repo-root]. Exit code 1 on any failure. */
+"use strict";
+const fs = require("fs"), path = require("path"), http = require("http");
+const { chromium } = require("playwright");
+const ROOT = path.resolve(process.argv[2] || path.join(__dirname, "..", ".."));
+let ok = true;
+const check = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); ok = ok && !!c; };
+const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (!f.startsWith(ROOT)) { s.writeHead(403); return s.end(); } try { if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); s.writeHead(200, { "content-type": f.endsWith(".html") ? "text/html; charset=utf-8" : f.endsWith(".jpg") ? "image/jpeg" : "application/octet-stream" }); s.end(fs.readFileSync(f)); } catch (e) { s.writeHead(404); s.end(); } });
+(async () => {
+  await new Promise(r => server.listen(0, "127.0.0.1", r)); const BASE = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch(); const errors = [];
+  const open = async (lang, q) => { const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } }); await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+    await ctx.addInitScript(l => { try { if (!sessionStorage.getItem("s")) { sessionStorage.setItem("s", "1"); localStorage.clear(); localStorage.setItem("cof-lang", l); } } catch (e) { } }, lang || "fr");
+    const p = await ctx.newPage(); p.dialogs = []; p.on("pageerror", e => errors.push(e.message)); p.on("dialog", d => { p.dialogs.push(d.message()); d.accept().catch(() => { }); });
+    await p.goto(BASE + "/builder/" + (q || "?nowelcome")); await p.waitForTimeout(300); return p; };
+
+  /* D67 */
+  for (const [lang, one, many] of [["en", /Generated draft: 1 point to review —/, /Generated draft: 2 points to review —/], ["fr", /Brouillon généré : 1 point à relire —/, /Brouillon généré : 2 points à relire —/]]) {
+    const p = await open(lang); await p.evaluate(() => setMode("advanced"));
+    const note = n => p.evaluate(n => { const real = runChecks; window.runChecks = () => Array.from({ length: n }, () => ({ sev: "minor", msg: "x" })); S._draftReview = { noai: false }; try { rndNote(); } finally { window.runChecks = real; } return document.getElementById("rndNote").textContent; }, n);
+    const a = await note(1), b = await note(2);
+    check(one.test(a) && many.test(b), `D67 (${lang}): one point in the singular, two in the plural (${JSON.stringify([a, b])})`); }
+
+  check(!errors.length, "no page error " + errors.slice(0, 3).join(" | "));
+  await browser.close(); server.close();
+  console.log(ok ? "builder_finish_test: all passed" : "builder_finish_test: FAILURES"); process.exit(ok ? 0 : 1);
+})().catch(e => { console.error(e); process.exit(1); });
