@@ -5770,7 +5770,7 @@ async function buildSelfCheck(manifest,entries){if(typeof window.__selfCheckHook
   alert(msg);throw Object.assign(new Error(msg),{selfCheck:bad})}
 /* R3 (lot 15): the build refused names the first structure error, and how many more */
 function structErrText(issues){const E=(issues||[]).filter(i=>i.sev==="error");return t("Corrigez d'abord les erreurs (étape 7 · Contrôles) :")+" "+(E[0]?E[0].msg:"")+(E.length>1?" "+tp("(+ {n} autre(s))",{n:E.length-1}):"")}
-function download(blob,name){if(/\.cof$/i.test(name))S._zipDups=[];S._builtAt=Date.now();S._editedAfterBuild=false;if(/\.cof$/i.test(name))S._lastBuilt={name,size:blob.size,thumb:S._lastThumb||null};const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+function download(blob,name){if(/\.cof$/i.test(name))S._zipDups=[];S._builtAt=Date.now();S._editedAfterBuild=false;if(/\.cof$/i.test(name))S._lastBuilt={name,size:blob.size,thumb:S._lastThumb||null};const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;a.hidden=true;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>{try{URL.revokeObjectURL(u)}catch(e){}},60000)}   /* D50 (1.2.4): the link is in the page when clicked (older Firefox ignore a detached one) and its blob: address is freed a minute later — it was never freed */
 /* Build options: which images the size / format apply to, and the confirmation before building (Yann, 7 Nov.) */
 const IMG_ROLES=new Set(["view","sheet","reference","pose-image"]);
 function buildImages(){const loaded=$("#b_imgloaded")?.value||"keep";const all=S.assets.filter(a=>IMG_ROLES.has(a.role)&&a.path&&S.files.has(a.path));return {all,fresh:all.filter(a=>!a._loaded),touched:all.filter(a=>!(a._loaded&&loaded!=="apply"))}}

@@ -5,6 +5,8 @@
       identique à « … » — supprimez-le ou modifiez-le. »; changed, the line goes.
    D40: the memory module's own build options (memOptsHtml, « Retirer les souvenirs personnels (données d'un utilisateur) ») were drawn then
       replaced at once by the psyche module's: gone, with their strings; the options shown and kept across a language change are the psyche's.
+   D50: each download made a blob: address never freed, through a link outside the page: the link is now in the page when clicked, and the
+      address is freed a minute later.
    Usage: node tests/builder/builder_finish_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -48,6 +50,19 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     const b = await st(); const purge = await p.evaluate(() => [S._purge, document.querySelector("#b_purge").value, document.querySelector("#b_mem_allaud").checked]);
     check(a.n === 1 && a.purge && a.drop === true && /souvenirs et les nœuds de psyché personnels/.test(a.label), `D40: one block of build options, the psyche's (${JSON.stringify(a)})`);
     check(b.n === 1 && b.purge && b.drop === false && /psyche/i.test(b.label) && purge.join() === "allaud,allaud,true", `D40: after a language change, the same block, the box and the purge kept (${JSON.stringify([b, purge])})`); }
+
+  /* D50 */
+  { const ctx = await browser.newContext(); await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+    const p = await ctx.newPage(); p.on("pageerror", e => errors.push(e.message)); await p.clock.install();
+    await p.goto(BASE + "/builder/?nowelcome"); await p.clock.runFor(1000);
+    await p.evaluate(() => { window._d50 = { revoked: [], inPage: null, made: null }; const rv = URL.revokeObjectURL.bind(URL); URL.revokeObjectURL = u => { window._d50.revoked.push(u); rv(u); };
+      const ck = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) { window._d50.inPage = document.body.contains(this); window._d50.made = this.href; return; } return ck.call(this); };
+      download(new Blob(["x"], { type: "text/plain" }), "d50.txt"); });
+    const now = await p.evaluate(() => JSON.parse(JSON.stringify(window._d50))); await p.clock.runFor(61000);
+    const later = await p.evaluate(() => JSON.parse(JSON.stringify(window._d50)));
+    check(now.inPage === true && /^blob:/.test(now.made || "") && now.revoked.length === 0 && later.revoked.includes(now.made) && !(await p.$("a[download='d50.txt']")),
+      `D50: the download link is in the page when clicked, then removed; its blob: address is freed a minute later (${JSON.stringify([now, later.revoked])})`);
+    await ctx.close(); }
 
   check(!errors.length, "no page error " + errors.slice(0, 3).join(" | "));
   await browser.close(); server.close();

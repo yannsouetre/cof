@@ -35,6 +35,7 @@
 - D67: a generated or randomly drawn sheet with one point to review says « 1 point to review » (singular, six languages).
 - D23: a preset identical to another (« Preset 2 » just added, nothing changed) is said at step 7 under « À relire »: « Preset 2 : identique à « Défaut » — supprimez-le ou modifiez-le. »
 - D40: the memory module's old build options (« Retirer les souvenirs personnels (données d'un utilisateur) »), drawn then replaced at once by the psyche module's, are removed with their strings.
+- D50: a download from the builder no longer leaves its blob: address behind (freed a minute later), and its link is in the page when clicked (older Firefox).
 
 ## Unreleased
 
