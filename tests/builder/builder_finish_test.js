@@ -13,6 +13,8 @@
    D28: the thumbnail is made again at every build, without a word: when the opened file carried another one, the build line says so.
    D30: the file-name rules, checked again: non-Latin names, trailing spaces and dots were settled in lot 15 (K4, L1, M4); a dash was still
       left before the extension (« notes .txt » → notes-.txt) — gone.
+   D35: an unknown category (x-…) in both files: on « Ajouter au fichier », the added file's variants replaced the opened file's; they now
+      join them (an id already taken is renamed, its presets follow).
    Usage: node tests/builder/builder_finish_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -103,6 +105,18 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   { const p = await open("fr"); const r = await p.evaluate(() => Object.fromEntries(["写真.txt", "notes .txt ", "a.png.", "Straße Été.wav", "..x.md", "  Mon Fichier (1).PDF", "(brouillon).md", "photo.jpg"].map(n => [n, cofName(n)])));
     const want = { "写真.txt": "file.txt", "notes .txt ": "notes.txt", "a.png.": "a.png", "Straße Été.wav": "Strasse-Ete.wav", "..x.md": "x.md", "  Mon Fichier (1).PDF": "Mon-Fichier-1.PDF", "(brouillon).md": "brouillon.md", "photo.jpg": "photo.jpg" };
     check(JSON.stringify(r) === JSON.stringify(want), `D30: file names cleaned without a dash at either end (${JSON.stringify(r)})`); }
+
+  /* D35 */
+  { const base = JSON.parse(fs.readFileSync(path.join(ROOT, "spec/examples/01-clara-text-only/manifest.json"), "utf8"));
+    const withX = (name, note) => { const m = JSON.parse(JSON.stringify(base)); m.name = name; if (m.identities) for (const i of Object.values(m.identities)) i.name = name;
+      m.elements["x-aura"] = { variants: { v1: { kind: "glow", note } } }; const pid = m.default_preset || Object.keys(m.presets)[0]; m.presets[pid].slots = Object.assign({}, m.presets[pid].slots, { "x-aura": ["v1"] }); return m; };
+    const p = await open("fr");
+    const r = await p.evaluate(([a, b]) => { loadManifest(a, new Map(), {}); loadManifest(b, new Map(), { merge: true });
+      const x = S.passthrough.elements["x-aura"] || {}; const notes = Object.entries(x.variants || {}).map(([k, v]) => k + "=" + v.note).sort();
+      const slots = Object.values(S.passthrough.slots || {}).map(o => (o["x-aura"] || []).join(",")).sort(); return { notes, slots }; }, [withX("Ana", "opened"), withX("Bea", "added")]);
+    const renamed = r.notes.find(n => /=added$/.test(n)); const rid = renamed && renamed.split("=")[0];
+    check(r.notes.length === 2 && r.notes.includes("v1=opened") && rid && rid !== "v1" && r.slots.includes("v1") && r.slots.includes(rid),
+      `D35: both files' « x-aura » variants kept, the added one renamed and its preset following (${JSON.stringify(r)})`); }
 
   check(!errors.length, "no page error " + errors.slice(0, 3).join(" | "));
   await browser.close(); server.close();
