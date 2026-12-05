@@ -51,6 +51,7 @@
 - P15: the 1.2.2 release notes keep « 1.2.3 — planned for 29 November 2026 » and say it came out earlier, on 22 November, with a link to its notes.
 - K19: on a browser too old for the pages (Safari before 16.4), the builder, the player, the explorer and the import page say so in a banner, in the page's language, instead of staying inert.
 - J3: in Chinese an AI token is « token » (not 令牌, a security token) in the usage lines and the guide; in Japanese the psyche link « à cause de » is 「が原因で」 (not the blaming 「のせいで」).
+- J5: German — « fiche » is a Steckbrief (sheet) or an Eintrag (entry), « Karte » stays for character cards, and « Construire » is Bauen (it shared « Erstellen » with « Créer »).
 
 ## Unreleased
 
