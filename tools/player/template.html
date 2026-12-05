@@ -307,6 +307,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
 /* K16 (1.2.4, decision n° 19: shown to Yann with captures before and after): native controls (lists, check boxes, scroll bars, date fields)
    follow the page's theme — light controls no longer flash in the dark theme */
 :root{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark}}
+.srlive{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}   /* E21 */
 </style>
 </head>
 <body>
@@ -355,7 +356,8 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
 
 <div class="main" id="main">
   <section class="chat" aria-label="Conversation" data-ta="conversation">
-    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <div id="msgsLive" class="srlive" aria-live="polite" aria-atomic="true"></div>
+<div class="msgs" id="msgs"><!-- E21 (1.2.4): no longer a live region (it was rewritten whole at each turn); the new reply is read from #msgsLive --></div>
     <div class="input" id="inputBar">
       <div class="spkbar" id="spkBar" role="group" hidden></div>
       <div class="row"><textarea id="inp" rows="1" aria-label="Message" data-ta="message" disabled></textarea><button class="btn primary" type="button" id="btnSend" disabled><span class="lbl" id="sendLbl">Send</span></button></div>

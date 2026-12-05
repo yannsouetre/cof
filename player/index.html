@@ -307,6 +307,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
 /* K16 (1.2.4, decision n° 19: shown to Yann with captures before and after): native controls (lists, check boxes, scroll bars, date fields)
    follow the page's theme — light controls no longer flash in the dark theme */
 :root{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark}}
+.srlive{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}   /* E21 */
 </style>
 </head>
 <body>
@@ -355,7 +356,8 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
 
 <div class="main" id="main">
   <section class="chat" aria-label="Conversation" data-ta="conversation">
-    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <div id="msgsLive" class="srlive" aria-live="polite" aria-atomic="true"></div>
+<div class="msgs" id="msgs"><!-- E21 (1.2.4): no longer a live region (it was rewritten whole at each turn); the new reply is read from #msgsLive --></div>
     <div class="input" id="inputBar">
       <div class="spkbar" id="spkBar" role="group" hidden></div>
       <div class="row"><textarea id="inp" rows="1" aria-label="Message" data-ta="message" disabled></textarea><button class="btn primary" type="button" id="btnSend" disabled><span class="lbl" id="sendLbl">Send</span></button></div>
@@ -8212,7 +8214,23 @@ async function benchZip() {   // stored entries only: the files are already comp
   download(new Blob([...parts, ...central, new Uint8Array(eocd.buffer)], { type: "application/zip" }), "cof-player-bench-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".zip");
 }
 window.__bench = { get busy() { return BENCH.busy; }, get done() { return BENCH.done; }, get turns() { return BENCH.turns; }, get steps() { return BENCH.steps; }, get files() { return BENCH.files; }, report: () => benchReport() };
-window.__player = { identityView, primaryImage, updateButtons, livedConvHit, greetingOf, userIn, proposeLived, itemHtml, memMediaItems, renderPanel, P, participantKind, kindNotice, CONTEXT_BLOCKS, openCof, writeLived, transcriptMd, chatJsonl, parseTranscript, parseJsonl, resumeFrom, convExisting, savedConversations, prepareConv, selectionFor, designate, imageContext, livedYoung, livedHit, convWordScan, selCof, normaliseProposals, renderLived, buildSystem, gateFor, labelOne, intimateHint, mdEsc, boundary: () => BOUNDARY,
+/* E21 (1.2.4, browsers review n° 16): the whole conversation was an aria-live region rewritten at each turn — a screen reader read it all
+   again or not at all. #msgs is no longer live; after a render that ADDED the model's reply (or an illustration, or an error) as the last
+   message, its text alone goes to #msgsLive (visually hidden, polite). Opening, resuming or redrawing a conversation announces nothing. */
+{ const _rm = renderMsgs; renderMsgs = function () { const r = _rm.apply(this, arguments); try { srAnnounce(); } catch (e) { } return r; }; }
+function srAnnounce() {
+  const L = document.getElementById("msgsLive"); if (!L) return;
+  const arr = P.cof && !(P.gate && P.gate.block) ? P.msgs : null, n = arr ? arr.length : 0;
+  if (arr !== P._srArr || n < (P._srN || 0)) { P._srArr = arr; P._srN = n; return; }   // a new or replaced conversation: the baseline, nothing said
+  const added = n - (P._srN || 0); P._srN = n; if (added < 1 || added > 2) return;    // one turn adds the user's line and the reply; more = a resume
+  const x = arr[n - 1]; if (!x || !["assistant", "image", "error"].includes(x.role)) return;
+  const el = [...document.querySelectorAll("#msgs > .m")].pop(); if (!el) return;
+  const c = el.cloneNode(true); c.querySelectorAll("details, button, .memmeta").forEach(e => e.remove());
+  const nm = c.querySelector(".nm"), who = nm ? nm.textContent.trim() : ""; if (nm) nm.remove();
+  const said = (who ? who + " : " : "") + c.textContent.replace(/\s+/g, " ").trim();
+  L.textContent = ""; setTimeout(() => { L.textContent = said; }, 30);
+}
+window.__player = { srAnnounce, identityView, primaryImage, updateButtons, livedConvHit, greetingOf, userIn, proposeLived, itemHtml, memMediaItems, renderPanel, P, participantKind, kindNotice, CONTEXT_BLOCKS, openCof, writeLived, transcriptMd, chatJsonl, parseTranscript, parseJsonl, resumeFrom, convExisting, savedConversations, prepareConv, selectionFor, designate, imageContext, livedYoung, livedHit, convWordScan, selCof, normaliseProposals, renderLived, buildSystem, gateFor, labelOne, intimateHint, mdEsc, boundary: () => BOUNDARY,
   memMediaBlock, memMediaItems, nudeAssets, primaryImage, referenceImages, humanShaped, illuOff, capSentences, sceneLine, turnMedia, evokedMedia, applyMode, currentMode, startGroup, I18N };   // tests
 if (BENCH_ON) benchMount();   // L8: player/?bench
 

@@ -2,6 +2,8 @@
 /* Player — small defects of the sixth packet of the conversation Prototypes (1.2.4), one section per subject.
    E28: on a low screen (650 px), a tall illustration (592 × 1790, as Gemini made on 20 Nov.) was drawn 420 px wide, about 1 270 px high, so
       it was seen through the conversation's slot only: its height is now capped (60 % of the window, 560 px at most), proportions kept.
+   E21: the whole conversation was an aria-live region rewritten at each turn (read again whole, or not at all): it no longer is; the new
+      reply alone is said through a hidden polite region; opening a conversation says nothing.
    Network cut. Usage: node tests/player/player_finish_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -28,6 +30,14 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
       await new Promise(r => { const i = d.querySelector("img"); if (i.complete) r(); else i.onload = r; }); const im = [...document.querySelectorAll("#msgs .m.img img")].pop(); const b = im ? im.getBoundingClientRect() : null; const box = document.getElementById("msgs");
       return { has: !!im, w: b && Math.round(b.width), h: b && Math.round(b.height), slot: box.clientHeight }; });
     check(r.has && r.h <= Math.min(0.6 * 650, 560) + 1 && r.h < r.slot && Math.abs(r.w / r.h - 592 / 1790) < 0.02, `E28: a tall illustration is seen whole on a 650 px screen, proportions kept (${JSON.stringify(r)})`); }
+
+  /* E21 */
+  { const p = await open(1280, 800);
+    const a = await p.evaluate(() => ({ live: document.getElementById("msgs").getAttribute("aria-live"), role: document.getElementById("msgs").getAttribute("role"), said: (document.getElementById("msgsLive") || {}).textContent, region: !!document.querySelector("#msgsLive[aria-live=polite]") }));
+    await p.fill("textarea", "Raconte-moi Lyon"); await p.keyboard.press("Enter"); await p.waitForTimeout(1800);
+    const b = await p.evaluate(() => ({ said: document.getElementById("msgsLive").textContent, last: (() => { const m = [...document.querySelectorAll("#msgs > .m")].pop(); return m.querySelector(".nm").textContent.trim() + " : " + m.querySelector(".tx").textContent.replace(/\s+/g, " ").trim().slice(0, 40); })() }));
+    check(a.region && a.live === null && a.role !== "log" && a.said === "", `E21: the conversation is not a live region; opening says nothing (${JSON.stringify(a)})`);
+    check(b.said.length > 10 && b.said.startsWith(b.last.slice(0, 30)) && !/Raconte-moi Lyon$/.test(b.said), `E21: after a turn, the reply alone is said (${JSON.stringify(b).slice(0, 220)})`); }
 
   check(!errs.length, "no page error " + errs.slice(0, 3).join(" | "));
   await browser.close(); server.close();

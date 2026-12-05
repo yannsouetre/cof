@@ -4180,6 +4180,22 @@ async function benchZip() {   // stored entries only: the files are already comp
   download(new Blob([...parts, ...central, new Uint8Array(eocd.buffer)], { type: "application/zip" }), "cof-player-bench-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".zip");
 }
 window.__bench = { get busy() { return BENCH.busy; }, get done() { return BENCH.done; }, get turns() { return BENCH.turns; }, get steps() { return BENCH.steps; }, get files() { return BENCH.files; }, report: () => benchReport() };
-window.__player = { identityView, primaryImage, updateButtons, livedConvHit, greetingOf, userIn, proposeLived, itemHtml, memMediaItems, renderPanel, P, participantKind, kindNotice, CONTEXT_BLOCKS, openCof, writeLived, transcriptMd, chatJsonl, parseTranscript, parseJsonl, resumeFrom, convExisting, savedConversations, prepareConv, selectionFor, designate, imageContext, livedYoung, livedHit, convWordScan, selCof, normaliseProposals, renderLived, buildSystem, gateFor, labelOne, intimateHint, mdEsc, boundary: () => BOUNDARY,
+/* E21 (1.2.4, browsers review n° 16): the whole conversation was an aria-live region rewritten at each turn — a screen reader read it all
+   again or not at all. #msgs is no longer live; after a render that ADDED the model's reply (or an illustration, or an error) as the last
+   message, its text alone goes to #msgsLive (visually hidden, polite). Opening, resuming or redrawing a conversation announces nothing. */
+{ const _rm = renderMsgs; renderMsgs = function () { const r = _rm.apply(this, arguments); try { srAnnounce(); } catch (e) { } return r; }; }
+function srAnnounce() {
+  const L = document.getElementById("msgsLive"); if (!L) return;
+  const arr = P.cof && !(P.gate && P.gate.block) ? P.msgs : null, n = arr ? arr.length : 0;
+  if (arr !== P._srArr || n < (P._srN || 0)) { P._srArr = arr; P._srN = n; return; }   // a new or replaced conversation: the baseline, nothing said
+  const added = n - (P._srN || 0); P._srN = n; if (added < 1 || added > 2) return;    // one turn adds the user's line and the reply; more = a resume
+  const x = arr[n - 1]; if (!x || !["assistant", "image", "error"].includes(x.role)) return;
+  const el = [...document.querySelectorAll("#msgs > .m")].pop(); if (!el) return;
+  const c = el.cloneNode(true); c.querySelectorAll("details, button, .memmeta").forEach(e => e.remove());
+  const nm = c.querySelector(".nm"), who = nm ? nm.textContent.trim() : ""; if (nm) nm.remove();
+  const said = (who ? who + " : " : "") + c.textContent.replace(/\s+/g, " ").trim();
+  L.textContent = ""; setTimeout(() => { L.textContent = said; }, 30);
+}
+window.__player = { srAnnounce, identityView, primaryImage, updateButtons, livedConvHit, greetingOf, userIn, proposeLived, itemHtml, memMediaItems, renderPanel, P, participantKind, kindNotice, CONTEXT_BLOCKS, openCof, writeLived, transcriptMd, chatJsonl, parseTranscript, parseJsonl, resumeFrom, convExisting, savedConversations, prepareConv, selectionFor, designate, imageContext, livedYoung, livedHit, convWordScan, selCof, normaliseProposals, renderLived, buildSystem, gateFor, labelOne, intimateHint, mdEsc, boundary: () => BOUNDARY,
   memMediaBlock, memMediaItems, nudeAssets, primaryImage, referenceImages, humanShaped, illuOff, capSentences, sceneLine, turnMedia, evokedMedia, applyMode, currentMode, startGroup, I18N };   // tests
 if (BENCH_ON) benchMount();   // L8: player/?bench
