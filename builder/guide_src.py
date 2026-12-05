@@ -315,7 +315,7 @@ G["es"] = [
          "<b>📥 Importar conversaciones</b> (Character.AI, SillyTavern, Oobabooga): archivos de CAI Tools (un chat, un zip de historial), PersonaText, la exportación oficial de Character.AI (leída lo mejor posible). Cada conversación se convierte en un recuerdo <b>personal</b> (vivido, reservado) con su transcripción completa, titulado con el comienzo de su primer mensaje, dentro de <b>un periodo por plataforma</b> («Conversaciones en Character.AI»); nunca se inventa una fecha (el periodo de Character.AI va de 2022 al año de la exportación, ambos límites aproximados, y sus conversaciones siguen sin fecha); tus mensajes llevan el nombre que indiques. Una tarjeta de Character.AI importada en el paso Personalidad recibe derechos prudentes y la etiqueta <code>content-unreviewed</code>; su avatar necesita una edad (RFC 0006).",
          "<b>Medios</b>: de una a tres huellas — imagen, sonido, vídeo corto, unas líneas — o los mismos medios que otro recuerdo (dos personajes, una noche, una foto).",
          "<b>Explícito</b> (desnudez, íntimo): solo si el recuerdo se vivió a los 18 años o más, alguien está declarado como mostrado y toda persona mostrada es un adulto de edad conocida. Si no, las opciones aparecen en gris, con el motivo.",
-         "Los <b>presets</b> eligen sus recuerdos como una biblioteca: un periodo marcado arrastra sus momentos. Al construir, dos purgas: todo público (los medios explícitos se van, los textos se quedan) y sin recuerdos personales."]),
+         "Los <b>presets</b> eligen sus recuerdos como una biblioteca: un periodo marcado arrastra sus momentos. Al construir, dos purgas: todo público (los medios explícitos se van, los textos se quedan) y «Retirar los recuerdos y nodos de psique personales» (los datos de un usuario)."]),
 ]),
 ("Psique", [
  ("p", "La vida interior del personaje, en grafo (COF 1.2). Once tipos de nodos: herida, valor, creencia, deseo, necesidad, miedo, postura, gusto, hábito, contradicción, regla. Cada nodo cabe en una o dos frases por idioma."),
@@ -385,11 +385,11 @@ G["zh"] = [
 ("类别与变体", [
  ("p", "元素分为 8 个类别：性格、外观、身份权重（LoRA）、3D、声音、姿势、动作、文件。在每个类别中添加<b>变体</b>，每个变体有一个类型：脸、身体、发型、服装、地点……"),
  ("p", "<b>黄金法则：一个变体 = 一件事物的一致集合。</b>多张照片仅用于展示不同角度。另一张脸、另一种发型、另一件服装、另一个地点 = 另一个变体。"),
- ("ul", ["<b>散装照片</b>：唯一的例外，有意为之。脸、身体和服装混在一起，但始终是同一个人、同一年龄、同一风格。",
+ ("ul", ["<b>未分类照片</b>：唯一的例外，有意为之。脸、身体和服装混在一起，但始终是同一个人、同一年龄、同一风格。",
          "<b>角色设定图</b>：一张图展示完整角色（脸、身体、发型、服装）。"]),
 ]),
 ("年龄", [
- ("ul", ["年龄属于每个<b>表现形式</b>（脸、身体、角色设定图、散装照片、LoRA、3D），而不属于角色：Clara 可以有 12 岁的脸和 29 岁的脸。",
+ ("ul", ["年龄属于每个<b>表现形式</b>（脸、身体、角色设定图、未分类照片、LoRA、3D），而不属于角色：Clara 可以有 12 岁的脸和 29 岁的脸。",
          "服装、配饰、地点和描述没有年龄。",
          "就安全规则而言，预设取其变体中的最低年龄；若预设声明了年龄，则由该年龄界定其人生（记忆、心理：见“预设”）。",
          "同一张图片绝不能同时用于未满 18 岁的年龄和成年年龄。",
@@ -449,7 +449,7 @@ G["zh"] = [
  ("ul", ["<b>检查</b>：完整度（每个预设缺少什么）和一致性（哪里不一致）。警告从不阻止；只有错误会阻止构建。结果下方依次是 AI 检查、优先级，然后是每个预设的概要卡（得分 /100、等级、层、已就绪的目标），大小全部相同。",
          "<b>AI 检查</b>（可选）：使用 ⚙ 设置中配置的 AI。它检查预设是否描述了一个一致的角色，以及每个变体是否只展示一件事物。图片会发送给该 AI。兼容 OpenAI 的网关（<code>docs/coherence-api.md</code>）按“本地模型”设置。",
          "<b>最终文件</b>：选择图片尺寸和压缩方式，然后“构建并下载 .cof”（旁边：“在播放器中打开”、“查看清单”）。<b>导出：</b>一行提供 PNG 角色卡、SOUL.md + IDENTITY.md、以 .cof 导出角色或预设 / 标签；<b>导入：</b>一行从另一个 .cof 导入角色或预设。每次写入之前，都会有一个窗口说明默认移除的内容和会保留的内容，规则允许时每项都有一个勾选框；三条硬性规则（未成年人与涉性内容、未经同意的真实人物、授权角色）无法解除。",
-         "<b>打开文件并重新构建</b>（builder 0.14.2）：builder 只改动其表单所显示的内容。它读到的其余一切都按原样写回——它不建模的字段（<code>story</code>、<code>lorebook</code>、变体的 <code>tags</code>、<code>derived</code>、令牌 <code>profiles</code>、服装的 <code>spec</code>）、各层级的未知键、它不重新生成的变体文件（<code>story.md</code>、<code>outfit.json</code>、<code>face.json</code>…）、<code>rights/</code> 及其他根目录文件、<code>psyche.json</code> 的旧字段（矛盾、自定义特质、目标期限、恐惧强度），以及所链接 LoRA 的资源 id。您在 builder 中删除的内容会从文件中消失；您从未看到的内容会被保留。声明的 <code>cof</code> 次版本号绝不会降低。随文件而来的图片保持原样，除非您在构建步骤中要求重新编码。"]),
+         "<b>打开文件并重新构建</b>（builder 0.14.2）：builder 只改动其表单所显示的内容。它读到的其余一切都按原样写回——它不建模的字段（<code>story</code>、<code>lorebook</code>、变体的 <code>tags</code>、<code>derived</code>、token <code>profiles</code>、服装的 <code>spec</code>）、各层级的未知键、它不重新生成的变体文件（<code>story.md</code>、<code>outfit.json</code>、<code>face.json</code>…）、<code>rights/</code> 及其他根目录文件、<code>psyche.json</code> 的旧字段（矛盾、自定义特质、目标期限、恐惧强度），以及所链接 LoRA 的资源 id。您在 builder 中删除的内容会从文件中消失；您从未看到的内容会被保留。声明的 <code>cof</code> 次版本号绝不会降低。随文件而来的图片保持原样，除非您在构建步骤中要求重新编码。"]),
 ]),
 ]
 

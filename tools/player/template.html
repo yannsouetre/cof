@@ -2,6 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>/* K19 (1.2.4): a browser too old for this page (Safari before 16.4: no look-behind in regular expressions, no « deflate-raw »
+   streams) stopped on the first script and left the page inert, without a word. This small script runs first and says it. */
+(function(){var old=false;try{new RegExp("(?<=a)b")}catch(e){old=true}try{if(typeof DecompressionStream==="undefined")old=true;else new DecompressionStream("deflate-raw")}catch(e){old=true}if(!old)return;
+var L={fr:"Ce navigateur est trop ancien pour cette page : il faut Safari 16.4 ou plus récent, ou un navigateur à jour.",en:"This browser is too old for this page: it needs Safari 16.4 or later, or an up-to-date browser.",de:"Dieser Browser ist für diese Seite zu alt: Sie benötigt Safari 16.4 oder neuer oder einen aktuellen Browser.",es:"Este navegador es demasiado antiguo para esta página: necesita Safari 16.4 o posterior, o un navegador actualizado.",zh:"此浏览器版本过旧，无法使用本页面：需要 Safari 16.4 或更高版本，或已更新的浏览器。",ja:"このブラウザーは古すぎるため、このページを使えません。Safari 16.4 以降、または最新のブラウザーが必要です。"};
+var l="";try{l=localStorage.getItem("cof-lang")||localStorage.getItem("cofv-lang")||""}catch(e){}l=(l||navigator.language||"en").slice(0,2).toLowerCase();var msg=L[l]||L.en;
+var show=function(){var d=document.createElement("div");d.setAttribute("role","alert");d.id="cofTooOld";d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;background:#e0a54a;color:#13201d;font:16px/1.4 system-ui,sans-serif;padding:14px 18px;text-align:center";d.textContent=msg;document.body.appendChild(d)};
+if(document.body)show();else document.addEventListener("DOMContentLoaded",show)})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Content-Security-Policy: scripts and styles are this page's own; images, sounds and videos are the file's (blob:, data:). connect-src opens
      HTTPS (the provider you choose: Gemini, OpenAI, Anthropic, OpenRouter, or any OpenAI-compatible endpoint) and localhost (a
@@ -114,7 +121,8 @@ label.l{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
 .m.us .tx{background:var(--accent);color:var(--accent-ink);border-top-right-radius:4px}
 .m em{color:var(--muted)}.m.us em{color:inherit;opacity:.85}
 .m.cur .tx{box-shadow:0 0 0 2px color-mix(in srgb,var(--offer) 55%,transparent)}
-.m.img figure{margin:0}.m.img img{max-width:min(420px,100%);border-radius:12px;border:1px solid var(--line);display:block}
+.m.img figure{margin:0}.m.img img{max-width:min(420px,100%);max-height:min(60vh,560px);width:auto;height:auto;border-radius:12px;border:1px solid var(--line);display:block}   /* E28 (1.2.4): a tall illustration (592 × 1790) is seen whole on a low screen, not through a slot */
+@supports (height:100dvh){.m.img img{max-height:min(60dvh,560px)}}
 .m.img figcaption{font-size:12px;color:var(--muted);margin-top:4px}
 .det{margin-top:6px;font-size:12px;color:var(--muted)}.det summary{cursor:pointer}.det code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:12px var(--mono);margin-top:4px}
 .m.err .tx{border:1px solid color-mix(in srgb,var(--err) 50%,var(--line));background:color-mix(in srgb,var(--err) 8%,var(--panel))}
@@ -306,6 +314,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
 /* K16 (1.2.4, decision n° 19: shown to Yann with captures before and after): native controls (lists, check boxes, scroll bars, date fields)
    follow the page's theme — light controls no longer flash in the dark theme */
 :root{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark}}
+.srlive{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}   /* E21 */
 </style>
 </head>
 <body>
@@ -354,7 +363,8 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
 
 <div class="main" id="main">
   <section class="chat" aria-label="Conversation" data-ta="conversation">
-    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <div id="msgsLive" class="srlive" aria-live="polite" aria-atomic="true"></div>
+<div class="msgs" id="msgs"><!-- E21 (1.2.4): no longer a live region (it was rewritten whole at each turn); the new reply is read from #msgsLive --></div>
     <div class="input" id="inputBar">
       <div class="spkbar" id="spkBar" role="group" hidden></div>
       <div class="row"><textarea id="inp" rows="1" aria-label="Message" data-ta="message" disabled></textarea><button class="btn primary" type="button" id="btnSend" disabled><span class="lbl" id="sendLbl">Send</span></button></div>

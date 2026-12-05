@@ -82,7 +82,7 @@ def self_description(manifest: dict) -> str:
         "Do not rewrite existing nodes; a changed feeling is a new `lived` node linked `about` the old one. Never add a memory that shows a real person who is not a consenting identity of this file.",
         "What the character came to think or want at use time is a **lived psyche node** (COF 1.2): `cof psyche add <file.cof> --kind stance --gist fr=\"…\" --about user --strength 60 --stability shifting --link because=memories/ev3 --since-date 2026-10-25` writes `elements/psyche/<id>/psyche-node.json` with `origin: \"lived\"`, `visibility: \"personal\"` (add `--canon` for a node that belongs to the character for everyone) and a first `revisions` entry, declares it and lists it in the presets. A `core` node is never changed at use time; a `settled` one only through a lived node that declares it; `shifting` with evidence, the previous value kept in `revisions`; `fragile` within one conversation. A stance's warmth toward the user is `--valence N` (−100 … +100); `--aware partly|no` marks what the character only half knows or does not know about itself; `--until-age` / `--until-date` close a node the character no longer holds.",
         "",
-        f"_Written by cof-cli for COF {SELFDESC_VERSION}; regenerate with `cof pack`. Not part of the character._",
+        f"_Written by cof-cli for COF {manifest.get('cof', '1.0')}; regenerate with `cof pack`. Not part of the character._",   # D57 (1.2.4): the file's own version, as the builder writes it
     ]
     return "\n".join(lines) + "\n"
 
