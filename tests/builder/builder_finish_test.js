@@ -18,6 +18,9 @@
    D29: deleting a character, checked again (reserves of 18 Nov.): a memory moved to it is counted and leaves with it (no memory without an
       owner), the character selector forgets it at once (settled in lot 15, L6 and L7); its image chosen as the file's thumbnail went back to
       « Automatique » without a word — the confirmation now says it.
+   D55: building a big file searched the members linearly for each asset and each memory node (quadratic): looked up by name now. The
+      lookup of cofNeeds is timed at two sizes (a quadratic one grows about 16 times for 4 times the nodes); the built file stays byte-identical
+      (checked by hand on Clara 5 000, the load file and the Clara sample, clock fixed — hashes in the commit).
    Usage: node tests/builder/builder_finish_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -137,6 +140,13 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
       sel: (() => { go("elements"); return [...document.querySelectorAll("#charSel option")].map(o => o.textContent); })() }), setup);
     check(/et son souvenir/.test(text) && !after.lou && !after.mem && after.orphans === 0 && !after.sel.some(x => /Lou/.test(x)) && after.sel.some(x => /Bea/.test(x)), `D29: the moved memory is counted and leaves with the character, the selector forgets it (${JSON.stringify({ text: text.slice(0, 160), after })})`);
     check(/Image de la vignette : elle reviendra à « Automatique »\./.test(text) && !after.thumb, `D29: its image chosen as the thumbnail — the confirmation says the thumbnail goes back to « Automatique » (${JSON.stringify(text.slice(0, 400))})`); }
+
+  /* D55 */
+  { const p = await open("fr"); const r = await p.evaluate(() => { const run = n => { const m = { elements: { memories: { variants: {} } } }, entries = [], enc = new TextEncoder();
+        for (let i = 0; i < n; i++) { const path = "elements/memories/ev" + i + "/memory.json"; m.elements.memories.variants["ev" + i] = { memory: path }; entries.push({ name: path, data: enc.encode('{"gist":{"fr":"x"}}') }); }
+        const t0 = performance.now(); cofNeeds(m, entries); return performance.now() - t0; };
+      run(500); const a = Math.min(run(3000), run(3000)), b = Math.min(run(12000), run(12000)); return { a: Math.round(a), b: Math.round(b), ratio: +(b / Math.max(a, 0.5)).toFixed(1) }; });
+    check(r.ratio < 8, `D55: the build's lookups grow linearly with the memories (×4 nodes → ×${r.ratio} time; ${r.a} ms, ${r.b} ms)`); }
 
   check(!errors.length, "no page error " + errors.slice(0, 3).join(" | "));
   await browser.close(); server.close();

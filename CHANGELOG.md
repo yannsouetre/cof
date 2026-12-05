@@ -42,6 +42,7 @@
 - D30: an added file's name no longer keeps a dash at either end (« notes .txt » → notes.txt, « Mon Fichier (1).PDF » → Mon-Fichier-1.PDF); the other name rules (non-Latin, trailing space or dot) were already right.
 - D35: an unknown category (x-…) present in both files is merged on « Ajouter au fichier » — the added file's variants join the opened file's (a taken id is renamed, its presets follow) instead of replacing them.
 - D29: deleting a character whose image was chosen as the file's thumbnail says, in the confirmation, that the thumbnail goes back to « Automatique » (the moved memory and the selector were already right).
+- D55: building a big file no longer searches every member for each asset and each memory node (quadratic): the built file is byte-identical, the lookups now grow linearly.
 
 ## Unreleased
 
