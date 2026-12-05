@@ -48,6 +48,7 @@
 - G7: the COF.md the builder (and the player) writes is now the same text as cof-cli's but for the signature — it lacked `cof psyche add`, `psyche-node.json`, the lived psyche paragraph and the newer psyche and memory lines; a test compares them on every example.
 - D57: the signature of COF.md names the file's own version (« COF 1.0 » on a 1.0 file) — the builder said « COF 1.1 », cof-cli always « COF 1.2 ».
 - L5: rebuilding an opened file keeps the order of its presets' memory and psyche lists (new ids after) instead of rewriting them in the builder's timeline order; the memory sheets no longer receive empty dates or lists (already settled).
+- P15: the 1.2.2 release notes keep « 1.2.3 — planned for 29 November 2026 » and say it came out earlier, on 22 November, with a link to its notes.
 
 ## Unreleased
 
