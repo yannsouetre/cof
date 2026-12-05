@@ -680,7 +680,9 @@ def validate_dir(src: Path, rep: Report, *, recompute: bool = True, _schema: boo
         p = manifest["presets"][pid]
         if extends_cycle(manifest, pid):
             rep.errors.append(f"presets.{pid}: extends cycle")
-        if p.get("extends") and p["extends"] not in manifest["presets"]:
+        if p.get("extends") and not isinstance(p["extends"], str):
+            pass                                           # not a string: the schema error says it (lot of 13 Dec.)
+        elif p.get("extends") and p["extends"] not in manifest["presets"]:
             rep.errors.append(f"presets.{pid}: unknown extends {p['extends']}")
         elif p.get("extends") and preset_owner(manifest, p["extends"]) != preset_owner(manifest, pid):
             rep.errors.append(f"presets.{pid}: extends {p['extends']}, a preset of another character")

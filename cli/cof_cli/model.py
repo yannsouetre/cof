@@ -67,6 +67,14 @@ def resolve_variant(manifest: dict, cat: str, vid: str, _seen=None) -> dict | No
     return merged
 
 
+def preset_parent(presets: dict, p: dict | None) -> str | None:
+    """The preset a preset extends: its `extends` when that is a string naming a preset of the file, else None. The schema
+    says `extends` is a string; a list (`["default"]`) or an object in an invalid file is not followed — it raised « TypeError:
+    unhashable type » in every chain below (lot of 13 Dec.). Twin: tools/shared/cofselect.js ownPid (K13)."""
+    q = (p or {}).get("extends") if isinstance(p, dict) else None
+    return q if isinstance(q, str) and q in (presets or {}) else None
+
+
 def resolve_preset_slots(manifest: dict, pid: str, _seen=None) -> dict[str, list[str]]:
     presets = manifest.get("presets", {}) or {}
     p = presets.get(pid)
@@ -76,7 +84,7 @@ def resolve_preset_slots(manifest: dict, pid: str, _seen=None) -> dict[str, list
     if pid in _seen:
         return {k: list(v) for k, v in (p.get("slots") or {}).items()}
     _seen.add(pid)
-    base = resolve_preset_slots(manifest, p["extends"], _seen) if p.get("extends") else {}
+    base = resolve_preset_slots(manifest, preset_parent(presets, p), _seen) if preset_parent(presets, p) else {}
     for k, v in (p.get("slots") or {}).items():
         base[k] = list(v)          # a child replaces the whole category list
     return base
@@ -92,7 +100,7 @@ def resolve_preset_alternatives(manifest: dict, pid: str, _seen=None) -> dict[st
     if pid in _seen:
         return {k: list(v) for k, v in (p.get("alternatives") or {}).items()}
     _seen.add(pid)
-    base = resolve_preset_alternatives(manifest, p["extends"], _seen) if p.get("extends") else {}
+    base = resolve_preset_alternatives(manifest, preset_parent(presets, p), _seen) if preset_parent(presets, p) else {}
     for k, v in (p.get("alternatives") or {}).items():
         base[k] = list(v)
     return base
@@ -124,7 +132,7 @@ def preset_primary_image(manifest: dict, pid: str | None) -> str | None:
             if q == pid or pim in applied:
                 return pim
             break
-        q = presets[q].get("extends")
+        q = preset_parent(presets, presets[q])
     for k in ("face", "reference-set", "character-sheet", "body"):
         for v in [x for x in r.get("appearance", []) if x.get("kind") == k]:
             for i in v.get("images", []) or []:
@@ -298,7 +306,7 @@ def preset_owner(manifest: dict, pid: str | None) -> str | None:
         seen.add(q)
         if P[q].get("identity"):
             return P[q]["identity"]
-        q = P[q].get("extends")
+        q = preset_parent(P, P[q])
     return manifest.get("default_identity")
 
 
@@ -360,7 +368,7 @@ def preset_age_override(manifest: dict, pid: str | None):
         seen.add(q)
         if presets[q].get("age_override") is not None:
             return presets[q]["age_override"]
-        q = presets[q].get("extends")
+        q = preset_parent(presets, presets[q])
     return None
 
 
@@ -371,7 +379,7 @@ def extends_cycle(manifest: dict, pid: str) -> bool:
         if q in seen:
             return True
         seen.add(q)
-        q = presets[q].get("extends")
+        q = preset_parent(presets, presets[q])
     return False
 
 

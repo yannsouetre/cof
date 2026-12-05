@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .model import resolve_preset_slots, resolve_variant
+from .model import preset_parent, resolve_preset_slots, resolve_variant
 
 GENDERS = ("female", "male", "non-binary", "none", "other")
 RELATION_TYPES = ("parent", "child", "sibling", "partner", "ex-partner", "spouse", "friend", "colleague", "mentor", "student",
@@ -67,7 +67,7 @@ def identity_override(manifest: dict, pid: str | None) -> dict:
         for k, v in (presets[q].get("identity_override") or {}).items():
             if k in OVERRIDABLE and k not in out and v is not None:
                 out[k] = v
-        q = presets[q].get("extends")
+        q = preset_parent(presets, presets[q])
     return out
 
 
