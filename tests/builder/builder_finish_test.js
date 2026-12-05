@@ -3,6 +3,8 @@
    D67: a generated draft with one point to review said « Generated draft: 1 points to review » — the singular now (six languages).
    D23: a preset that shows exactly what another shows (« Preset 2 » just added, nothing changed) is said under « À relire »: « Preset 2 :
       identique à « … » — supprimez-le ou modifiez-le. »; changed, the line goes.
+   D40: the memory module's own build options (memOptsHtml, « Retirer les souvenirs personnels (données d'un utilisateur) ») were drawn then
+      replaced at once by the psyche module's: gone, with their strings; the options shown and kept across a language change are the psyche's.
    Usage: node tests/builder/builder_finish_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -36,6 +38,16 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
       `D23: a preset just added, identical to the default one, is said under « À relire » (${JSON.stringify({ before, after, info })})`);
     await p.evaluate(nid => { S.presets[nid].style = "watercolor"; }, nid);
     check((await lines()).length === 0, "D23: once it differs (here its style), the line goes"); }
+
+  /* D40 */
+  { const src = fs.readFileSync(path.join(ROOT, "builder", "index.html"), "utf8");
+    check(!/memOptsHtml/.test(src) && !/Retirer les souvenirs personnels \(données d'un utilisateur\)/.test(src), "D40: the old memory options and their label are gone from the builder");
+    const p = await open("fr"); const st = () => p.evaluate(() => ({ n: document.querySelectorAll("#b_memopts").length, purge: !!document.querySelector("#b_memopts #b_purge"), drop: document.querySelector("#b_mem_droppers") && document.querySelector("#b_mem_droppers").checked,
+      label: (document.querySelector("#b_mem_droppers") || {}).parentNode ? document.querySelector("#b_mem_droppers").parentNode.textContent.trim().slice(0, 60) : "" }));
+    const a = await st(); await p.evaluate(() => { document.querySelector("#b_mem_droppers").checked = false; document.querySelector("#b_purge").value = "allaud"; document.querySelector("#b_purge").onchange(); setLang("en"); });
+    const b = await st(); const purge = await p.evaluate(() => [S._purge, document.querySelector("#b_purge").value, document.querySelector("#b_mem_allaud").checked]);
+    check(a.n === 1 && a.purge && a.drop === true && /souvenirs et les nœuds de psyché personnels/.test(a.label), `D40: one block of build options, the psyche's (${JSON.stringify(a)})`);
+    check(b.n === 1 && b.purge && b.drop === false && /psyche/i.test(b.label) && purge.join() === "allaud,allaud,true", `D40: after a language change, the same block, the box and the purge kept (${JSON.stringify([b, purge])})`); }
 
   check(!errors.length, "no page error " + errors.slice(0, 3).join(" | "));
   await browser.close(); server.close();
