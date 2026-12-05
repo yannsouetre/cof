@@ -7,6 +7,8 @@
       replaced at once by the psyche module's: gone, with their strings; the options shown and kept across a language change are the psyche's.
    D50: each download made a blob: address never freed, through a link outside the page: the link is now in the page when clicked, and the
       address is freed a minute later.
+   D51: the « en construction » window was aria-busy for ever and read its seconds counter assertively every 500 ms: aria-busy now only
+      while working, the counter not read out, the window polite.
    Usage: node tests/builder/builder_finish_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -63,6 +65,12 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     check(now.inPage === true && /^blob:/.test(now.made || "") && now.revoked.length === 0 && later.revoked.includes(now.made) && !(await p.$("a[download='d50.txt']")),
       `D50: the download link is in the page when clicked, then removed; its blob: address is freed a minute later (${JSON.stringify([now, later.revoked])})`);
     await ctx.close(); }
+
+  /* D51 */
+  { const p = await open("fr"); const a = n => p.evaluate(() => { const B = document.getElementById("busy"); return { busy: B.getAttribute("aria-busy"), live: B.getAttribute("aria-live"), time: B.querySelector(".btime").getAttribute("aria-hidden") }; });
+    const idle = await a(); await p.evaluate(() => showBusy("COF en construction…", "")); const working = await a(); await p.evaluate(() => hideBusy()); const after = await a();
+    check(idle.busy === "false" && working.busy === "true" && after.busy === "false" && idle.live === "polite" && idle.time === "true",
+      `D51: aria-busy only while working, polite, the counter not read out (${JSON.stringify([idle, working, after])})`); }
 
   check(!errors.length, "no page error " + errors.slice(0, 3).join(" | "));
   await browser.close(); server.close();
