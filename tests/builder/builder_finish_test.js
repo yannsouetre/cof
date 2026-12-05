@@ -21,6 +21,8 @@
    D55: building a big file searched the members linearly for each asset and each memory node (quadratic): looked up by name now. The
       lookup of cofNeeds is timed at two sizes (a quadratic one grows about 16 times for 4 times the nodes); the built file stays byte-identical
       (checked by hand on Clara 5 000, the load file and the Clara sample, clock fixed — hashes in the commit).
+   L5 (Clara 5 000): rebuilding an opened file rewrote its presets' memory and psyche lists in the builder's own order; the opened order is
+      kept now (new ids after). The other points of L5 were settled elsewhere (no empty dates or lists added to the sheets any more).
    Usage: node tests/builder/builder_finish_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -147,6 +149,15 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
         const t0 = performance.now(); cofNeeds(m, entries); return performance.now() - t0; };
       run(500); const a = Math.min(run(3000), run(3000)), b = Math.min(run(12000), run(12000)); return { a: Math.round(a), b: Math.round(b), ratio: +(b / Math.max(a, 0.5)).toFixed(1) }; });
     check(r.ratio < 8, `D55: the build's lookups grow linearly with the memories (×4 nodes → ×${r.ratio} time; ${r.a} ms, ${r.b} ms)`); }
+
+  /* L5 */
+  { const p = await open("fr");
+    const r = await p.evaluate(async () => { const buf = await (await fetch("/viewer/samples/clara-mercier.cof")).arrayBuffer(); const files = await zipRead(buf); const dec = new TextDecoder();
+      const raw = files.get("manifest.json"); const m = JSON.parse(dec.decode(raw)); const want = {};
+      for (const [pid, pr] of Object.entries(m.presets)) for (const cat of ["memories", "psyche"]) { const l = pr.slots && pr.slots[cat]; if (Array.isArray(l) && l.length > 1) { l.reverse(); want[pid + "/" + cat] = l.slice(); } }
+      loadManifest(m, files, {}); const { manifest } = await assemble({}); const got = {}; for (const k of Object.keys(want)) { const [pid, cat] = k.split("/"); got[k] = (manifest.presets[pid].slots || {})[cat] || null; }
+      const same = Object.keys(want).filter(k => JSON.stringify(want[k]) === JSON.stringify(got[k])); return { n: Object.keys(want).length, same: same.length, diff: Object.keys(want).filter(k => !same.includes(k)).slice(0, 3).map(k => [k, want[k].slice(0, 4), (got[k] || []).slice(0, 4)]) }; });
+    check(r.n >= 4 && r.same === r.n, `L5: an opened file's preset lists keep their order when rebuilt (${JSON.stringify(r)})`); }
 
   check(!errors.length, "no page error " + errors.slice(0, 3).join(" | "));
   await browser.close(); server.close();

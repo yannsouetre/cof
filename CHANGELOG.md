@@ -47,6 +47,7 @@
 - E21: the player's conversation is no longer an aria-live region rewritten at each turn; the new reply (or illustration, or error) alone is read, through a hidden polite region, and opening or resuming a conversation reads nothing.
 - G7: the COF.md the builder (and the player) writes is now the same text as cof-cli's but for the signature — it lacked `cof psyche add`, `psyche-node.json`, the lived psyche paragraph and the newer psyche and memory lines; a test compares them on every example.
 - D57: the signature of COF.md names the file's own version (« COF 1.0 » on a 1.0 file) — the builder said « COF 1.1 », cof-cli always « COF 1.2 ».
+- L5: rebuilding an opened file keeps the order of its presets' memory and psyche lists (new ids after) instead of rewriting them in the builder's timeline order; the memory sheets no longer receive empty dates or lists (already settled).
 
 ## Unreleased
 
