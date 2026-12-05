@@ -2511,7 +2511,7 @@ async function illustrate() {
   try {
     const references = [];
     for (const r of refs) { const b = await b64OfAsset(r.a, 768); if (b) references.push(b); }
-    const img = await COFAI.image({ prompt, references, size: "1024x1024", signal: P.abort.signal });
+    const img = await COFAI.image({ prompt, references, size: "1536x1024", signal: P.abort.signal });   // E26 (1.2.4): a landscape scene (Gemini: 3:2), not the model's own choice
     if (ep !== P.epoch) return;
     P.msgs.push({ role: "image", src: `data:${img.mime};base64,${img.base64}`, alt: moment, caption: t("illuCaption", { model: img.model || "" }) });
     P.illuDoneFor = illuKey();

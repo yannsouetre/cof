@@ -674,7 +674,9 @@
     if (!o.settings) { const st = r.ok ? (r.models.length ? "ok" : "none") : r.code === CODES.BAD_KEY ? "badkey" : "none"; MODELS_SEEN.set(modelsFp(s), { st, models: r.models, meta: r.meta || {}, code: r.code || "", message: r.message || "" }); }
     return r;
   }
-  function modelsReady(s) { const p = byId(s.provider); return !!p && s.provider !== "mock" && !(p.needsKey && !s.key) && !(s.provider === "custom" && !s.baseUrl); }
+  /* E22 (1.2.4): « Modèle local » waits for a typed address too — its default (Ollama's port) was read at once, before the user typed
+     their server's address (LM Studio, another port); an explicit list or test still uses the default */
+  function modelsReady(s) { const p = byId(s.provider); return !!p && s.provider !== "mock" && !(p.needsKey && !s.key) && !((s.provider === "custom" || s.provider === "local") && !s.baseUrl); }
   /* the state for the provider now set: null (nothing asked), {st: "run" | "ok" | "badkey" | "none", models, code, message} */
   function modelsState() { const s = effective(); if (!modelsReady(s)) return null; return MODELS_SEEN.get(modelsFp(s)) || null; }
   /* asks the list when it was never asked for this provider + key: {fresh, promise} — fresh false when known or running */
@@ -840,12 +842,21 @@
     try { return await logged(s, "image", { stage: o.stage, reqChars: String(o.prompt).length }, () => imageInner(o, s, refs)); }
     catch (e) { if (e && typeof e === "object") { e.imageCall = true; if (e.suggestModel) { e.suggestTextModel = e.suggestModel; delete e.suggestModel; } } throw e; }   // M6: the image call is said; a replacement it names is a TEXT model, never offered for the image field
   }
+  /* E26 (1.2.4): Gemini was asked no shape, and chose one itself (a 592 × 1790 illustration): the size the caller gives (OpenAI's field,
+     « 1536x1024 ») is passed as the closest ratio Gemini accepts */
+  const GEMINI_RATIOS = ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"];
+  function geminiRatio(size) {
+    const m = /^(\d+)x(\d+)$/.exec(String(size || "")); if (!m || !+m[1] || !+m[2]) return "1:1";
+    const want = Math.log(+m[1] / +m[2]); let best = "1:1", d = Infinity;
+    for (const r of GEMINI_RATIOS) { const [w, h] = r.split(":").map(Number), e = Math.abs(Math.log(w / h) - want); if (e < d - 1e-9) { d = e; best = r; } }
+    return best;
+  }
   async function imageInner(o, s, refs) {
     if (s.provider === "mock") return mockImage(Object.assign({}, o, { references: refs }));
     needConfig(s, true); needKey(s);
     if (s.provider === "gemini") {
       const parts = refs.map(r => ({ inlineData: { mimeType: r.mime, data: r.base64 } })).concat([{ text: o.prompt }]);
-      const body = { contents: [{ role: "user", parts }], generationConfig: { responseModalities: ["IMAGE", "TEXT"] } };
+      const body = { contents: [{ role: "user", parts }], generationConfig: { responseModalities: ["IMAGE", "TEXT"], imageConfig: { aspectRatio: geminiRatio(o.size) } } };
       const b = await http(s, s.base + "/models/" + encodeURIComponent(s.imageModelId) + ":generateContent",
         { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": s.key }, body: JSON.stringify(body) }, o.signal);
       if (b.promptFeedback && b.promptFeedback.blockReason) throw new CofAIError(CODES.SAFETY, "refused by the provider's safety filter (" + b.promptFeedback.blockReason + ")", { provider: s.provider });
