@@ -3,6 +3,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>/* K19 (1.2.4): a browser too old for this page (Safari before 16.4: no look-behind in regular expressions, no « deflate-raw »
+   streams) stopped on the first script and left the page inert, without a word. This small script runs first and says it. */
+(function(){var old=false;try{new RegExp("(?<=a)b")}catch(e){old=true}try{if(typeof DecompressionStream==="undefined")old=true;else new DecompressionStream("deflate-raw")}catch(e){old=true}if(!old)return;
+var L={fr:"Ce navigateur est trop ancien pour cette page : il faut Safari 16.4 ou plus récent, ou un navigateur à jour.",en:"This browser is too old for this page: it needs Safari 16.4 or later, or an up-to-date browser.",de:"Dieser Browser ist für diese Seite zu alt: Sie benötigt Safari 16.4 oder neuer oder einen aktuellen Browser.",es:"Este navegador es demasiado antiguo para esta página: necesita Safari 16.4 o posterior, o un navegador actualizado.",zh:"此浏览器版本过旧，无法使用本页面：需要 Safari 16.4 或更高版本，或已更新的浏览器。",ja:"このブラウザーは古すぎるため、このページを使えません。Safari 16.4 以降、または最新のブラウザーが必要です。"};
+var l="";try{l=localStorage.getItem("cof-lang")||localStorage.getItem("cofv-lang")||""}catch(e){}l=(l||navigator.language||"en").slice(0,2).toLowerCase();var msg=L[l]||L.en;
+var show=function(){var d=document.createElement("div");d.setAttribute("role","alert");d.id="cofTooOld";d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;background:#e0a54a;color:#13201d;font:16px/1.4 system-ui,sans-serif;padding:14px 18px;text-align:center";d.textContent=msg;document.body.appendChild(d)};
+if(document.body)show();else document.addEventListener("DOMContentLoaded",show)})();</script>
 <!-- Content-Security-Policy (D-H5): the explorer runs from this one page; it can read nothing but this site, so a crafted file has nowhere to send what it finds. Images and media are the file's own (blob:, data:); the only outside address is the visit counter's pixel. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yannsouetre.github.io https://syanngpt.goatcounter.com; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
