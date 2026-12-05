@@ -5,6 +5,8 @@
       「が原因で」 (「のせいで」 blames). The draft module's copy (tools/shared/cofdraft.js) is left to Development.
    J5: German terms — « fiche » is a Steckbrief (a personality sheet) or an Eintrag (an entry), « Karte » stays for character cards only, and
       « Construire » is Bauen (it was « Erstellen », the word of « Créer »). The consent texts (« usage personnel ») are not touched here.
+   J8: of the reviewer's « to check » items, those outside the consent texts: « davon {z} Denken » (thinking tokens) reads « davon {z} fürs
+      Nachdenken »; « zurückhaltend » for a guarded memory is kept (right). The others are consent texts, left as they are.
    Usage: node tests/shared/translation_finish_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -26,5 +28,8 @@ check(/LoRA-\/Embedding-Eintrag: Basismodell erforderlich/.test(B) && /Einfacher
   "J5: « fiche » that is not a character card is no longer « Karte » in German");
 check(!/Startblatt ohne KI|Zufällig gezogenes Blatt|Persönlichkeitsblatt|geführtes Blatt/.test(I) && /Zufällig gezogener Steckbrief: \{n\} Punkt zu prüfen/.test(B) && /der Persönlichkeits-Steckbrief \(\{v\}\) ist leer\. Füllen Sie ihn aus/.test(B),
   "J5: the personality sheet is a Steckbrief throughout the builder's own strings (« Blatt » gone)");
+
+/* J8 */
+check(deOf("dont {z} de réflexion") === "davon {z} fürs Nachdenken" && /"\(davon \{z\} fürs Nachdenken\)"/.test(P) && !/davon \{z\} Denken/.test(B + P), `J8: thinking tokens « davon {z} fürs Nachdenken » in the builder and the player (${deOf("dont {z} de réflexion")})`);
 
 console.log(ok ? "translation_finish_test: all passed" : "translation_finish_test: FAILURES"); process.exit(ok ? 0 : 1);

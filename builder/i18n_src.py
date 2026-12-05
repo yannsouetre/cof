@@ -1479,7 +1479,7 @@ W2 = {
 "Brouillon généré : {n} points à relire": ("Generated draft: {n} points to review","Erzeugter Entwurf: {n} Punkte zu prüfen","Borrador generado: {n} puntos que revisar","生成的草稿：{n} 处待检查","生成された下書き：確認する点 {n} 件"),
 # M5: what a generation consumed
 "{r} req.": ("{r} req.","{r} Anfr.","{r} sol.","{r} 次请求","{r} 件"),
-"dont {z} de réflexion": ("of which {z} thinking","davon {z} Denken","de los cuales {z} de razonamiento","其中 {z} 为思考","うち思考 {z}"),
+"dont {z} de réflexion": ("of which {z} thinking","davon {z} fürs Nachdenken","de los cuales {z} de razonamiento","其中 {z} 为思考","うち思考 {z}"),
 "{k} image(s)": ("{k} image(s)","{k} Bild(er)","{k} imagen(es)","{k} 张图像","画像 {k} 枚"),
 "Consommation : {r} requête(s) · {i} jetons envoyés · {o} reçus": ("Consumption: {r} request(s) · {i} tokens sent · {o} received","Verbrauch: {r} Anfrage(n) · {i} Token gesendet · {o} empfangen","Consumo: {r} solicitud(es) · {i} tokens enviados · {o} recibidos","消耗：{r} 次请求 · 发送 {i} 个 token · 接收 {o} 个","消費：リクエスト {r} 件 · 送信トークン {i} · 受信 {o}"),
 "Le prix dépend de votre fournisseur.": ("The price depends on your provider.","Der Preis hängt von Ihrem Anbieter ab.","El precio depende de tu proveedor.","价格取决于您的服务商。","料金はプロバイダーによって異なります。"),
