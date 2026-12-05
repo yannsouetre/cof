@@ -21,7 +21,7 @@ const OLD = path.join(WORK, "old01.cof");
 { const r = spawnSync(process.env.PYTHON || "python3", ["-m", "cof_cli.cli", "pack", src, "-o", OLD], { encoding: "utf8", cwd: path.join(ROOT, "cli") }); if (r.status !== 0) throw new Error(r.stdout + r.stderr); }
 const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png" };
 const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (!f.startsWith(ROOT)) { s.writeHead(403); return s.end(); } try { if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); s.writeHead(200, { "content-type": mime[path.extname(f)] || "application/octet-stream" }); s.end(fs.readFileSync(f)); } catch (e) { s.writeHead(404); s.end(); } });
-const WANT = { fr: "📦 non construit", en: "📦 not built", de: "📦 nicht erstellt", es: "📦 sin construir", zh: "📦 未构建", ja: "📦 未作成" };
+const WANT = { fr: "📦 non construit", en: "📦 not built", de: "📦 nicht gebaut", es: "📦 sin construir", zh: "📦 未构建", ja: "📦 未作成" };
 (async () => {
   await new Promise(r => server.listen(0, "127.0.0.1", r)); const BASE = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch(); const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: 1400, height: 900 } });

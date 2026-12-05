@@ -902,9 +902,9 @@ W2 = {
 # ---- lot of 13 Dec. (r59, D23's leftover): the number of presets in « Construire le .cof ? »
 "{n} preset(s) dans le fichier.": ("{n} preset(s) in the file.", "{n} Preset(s) in der Datei.", "{n} preset(s) en el archivo.", "文件中有 {n} 个预设。", "ファイル内のプリセット：{n} 件。"),
 # ---- lot of 13 Dec. (r49, P30): the size badge of a file that was never built
-"non construit": ("not built", "nicht erstellt", "sin construir", "未构建", "未作成"),
-"Aucun .cof construit pour l'instant : sa taille s'affichera ici après la construction.": ("No .cof built yet: its size will show here once it is built.", "Noch keine .cof erstellt: ihre Größe erscheint hier nach dem Erstellen.", "Todavía no se ha construido ningún .cof: su tamaño aparecerá aquí al construirlo.", "尚未构建 .cof：构建后其大小会显示在这里。", ".cof はまだ作成されていません。作成後、ここにサイズが表示されます。"),
-"Taille du dernier .cof construit ou ouvert.": ("Size of the last .cof built or opened.", "Größe der zuletzt erstellten oder geöffneten .cof.", "Tamaño del último .cof construido o abierto.", "最近构建或打开的 .cof 的大小。", "最後に作成または開いた .cof のサイズ。"),
+"non construit": ("not built", "nicht gebaut", "sin construir", "未构建", "未作成"),
+"Aucun .cof construit pour l'instant : sa taille s'affichera ici après la construction.": ("No .cof built yet: its size will show here once it is built.", "Noch keine .cof gebaut: ihre Größe erscheint hier nach dem Bauen.", "Todavía no se ha construido ningún .cof: su tamaño aparecerá aquí al construirlo.", "尚未构建 .cof：构建后其大小会显示在这里。", ".cof はまだ作成されていません。作成後、ここにサイズが表示されます。"),
+"Taille du dernier .cof construit ou ouvert.": ("Size of the last .cof built or opened.", "Größe der zuletzt gebauten oder geöffneten .cof.", "Tamaño del último .cof construido o abierto.", "最近构建或打开的 .cof 的大小。", "最後に作成または開いた .cof のサイズ。"),
 # ---- lot of 13 Dec., fourth pass (r52, owner: plain words): the build window's short reason for a blocking licensed character
 "sous licence, sans droits indiqués.": ("licensed, no rights stated.", "lizenziert, keine Rechte angegeben.", "con licencia, sin derechos indicados.", "授权角色，未写明权利。", "ライセンスキャラクターで、権利が示されていません。"),
 "sous licence, ses droits n'autorisent pas la modification.": ("licensed, its rights do not allow modification.", "lizenziert, ihre Rechte erlauben keine Änderung.", "con licencia, sus derechos no autorizan la modificación.", "授权角色，其权利不允许修改。", "ライセンスキャラクターで、権利が改変を認めていません。"),
