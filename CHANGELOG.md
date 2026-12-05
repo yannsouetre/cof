@@ -37,6 +37,7 @@
 - D40: the memory module's old build options (« Retirer les souvenirs personnels (données d'un utilisateur) »), drawn then replaced at once by the psyche module's, are removed with their strings.
 - D50: a download from the builder no longer leaves its blob: address behind (freed a minute later), and its link is in the page when clicked (older Firefox).
 - D51: the « en construction » window is aria-busy only while it works, reads its title politely and no longer reads its seconds counter out every 500 ms.
+- D52: on a phone, the relations of a character fold (who · relation · ✕, then the sentence, then the age) instead of making the whole page scroll sideways.
 
 ## Unreleased
 

@@ -9,6 +9,7 @@
       address is freed a minute later.
    D51: the « en construction » window was aria-busy for ever and read its seconds counter assertively every 500 ms: aria-busy now only
       while working, the counter not read out, the window polite.
+   D52: on a phone (390 px), the relations grid (five fixed columns, ≈ 640 px) made the whole page scroll sideways: the rows fold.
    Usage: node tests/builder/builder_finish_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -71,6 +72,19 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     const idle = await a(); await p.evaluate(() => showBusy("COF en construction…", "")); const working = await a(); await p.evaluate(() => hideBusy()); const after = await a();
     check(idle.busy === "false" && working.busy === "true" && after.busy === "false" && idle.live === "polite" && idle.time === "true",
       `D51: aria-busy only while working, polite, the counter not read out (${JSON.stringify([idle, working, after])})`); }
+
+  /* D52 */
+  for (const w of [390, 1280]) { const ctx = await browser.newContext({ viewport: { width: w, height: 844 } }); await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+    await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem("cof-lang", "fr"); } catch (e) { } });
+    const p = await ctx.newPage(); p.on("pageerror", e => errors.push(e.message)); p.on("dialog", d => d.accept().catch(() => { }));
+    await p.goto(BASE + "/builder/?nowelcome"); await p.waitForTimeout(300);
+    const r = await p.evaluate(async () => { setMode("advanced"); go("identity"); const a = Object.keys(S.identities)[0]; S.identities[a].name = "Clara"; const l = newIdentity(); S.identities[l].name = "Lou";
+      S.identities[a].relations = [{ to: l, type: "friend", label: "amie d'enfance" }]; S.curId = a; (S._fold = S._fold || {})["i:" + a] = false; renderIdentities(); await new Promise(r => setTimeout(r, 200));
+      const row = document.querySelector(".relgrid .relrow:not(.hint)"), hd = document.querySelector(".relgrid .relrow.hint"); const box = e => e.getBoundingClientRect();
+      return { sw: document.documentElement.scrollWidth, iw: innerWidth, row: !!row, head: hd ? getComputedStyle(hd).display : null, oneLine: row ? new Set([...row.children].filter(c => c.offsetParent).map(c => Math.round((box(c).top + box(c).bottom) / 2))).size === 1 : null }; });
+    if (w === 390) check(r.row && r.sw <= r.iw && r.head === "none" && r.oneLine === false, `D52 (390 px): no sideways scroll of the page, the row folds (${JSON.stringify(r)})`);
+    else check(r.row && r.sw <= r.iw && r.head !== "none" && r.oneLine === true, `D52 (1280 px): one line per relation with its column heads, as before (${JSON.stringify(r)})`);
+    await ctx.close(); }
 
   check(!errors.length, "no page error " + errors.slice(0, 3).join(" | "));
   await browser.close(); server.close();
