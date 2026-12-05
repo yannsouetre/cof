@@ -10,6 +10,7 @@
    D51: the « en construction » window was aria-busy for ever and read its seconds counter assertively every 500 ms: aria-busy now only
       while working, the counter not read out, the window polite.
    D52: on a phone (390 px), the relations grid (five fixed columns, ≈ 640 px) made the whole page scroll sideways: the rows fold.
+   D28: the thumbnail is made again at every build, without a word: when the opened file carried another one, the build line says so.
    Usage: node tests/builder/builder_finish_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -85,6 +86,16 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     if (w === 390) check(r.row && r.sw <= r.iw && r.head === "none" && r.oneLine === false, `D52 (390 px): no sideways scroll of the page, the row folds (${JSON.stringify(r)})`);
     else check(r.row && r.sw <= r.iw && r.head !== "none" && r.oneLine === true, `D52 (1280 px): one line per relation with its column heads, as before (${JSON.stringify(r)})`);
     await ctx.close(); }
+
+  /* D28 */
+  { const p = await open("fr"); await p.setInputFiles("#fileOpen", path.join(ROOT, "viewer", "samples", "clara-mercier.cof")); await p.waitForTimeout(2500);
+    await p.evaluate(() => { setMode("advanced"); go("build"); }); const t0 = await p.evaluate(() => S._builtAt);
+    await p.evaluate(() => { window.alert = () => { }; }); await p.click("#btnBuild");
+    for (let i = 0; i < 120 && (await p.evaluate(t => S._builtAt === t, t0)); i++) { const b = await p.$("#dlg.on .dbtns .primary"); if (b) await b.click().catch(() => { }); await p.waitForTimeout(250); }
+    const first = await p.evaluate(() => document.getElementById("buildLog").textContent);
+    check(/La vignette du fichier ouvert est remplacée : elle est refaite à chaque construction, d'après le portrait du preset par défaut\./.test(first), `D28: rebuilding an opened file whose thumbnail differs says it in the build line (${first.slice(-200)})`);
+    const p2 = await open("fr"); await p2.evaluate(() => setMode("advanced")); await p2.evaluate(() => { S._openedThumb = null; S._lastThumbSha = "x"; });
+    check(await p2.evaluate(() => thumbRedoLine()) === "", "D28: a new character (no opened thumbnail): nothing said"); }
 
   check(!errors.length, "no page error " + errors.slice(0, 3).join(" | "));
   await browser.close(); server.close();

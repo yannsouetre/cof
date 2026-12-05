@@ -38,6 +38,7 @@
 - D50: a download from the builder no longer leaves its blob: address behind (freed a minute later), and its link is in the page when clicked (older Firefox).
 - D51: the « en construction » window is aria-busy only while it works, reads its title politely and no longer reads its seconds counter out every 500 ms.
 - D52: on a phone, the relations of a character fold (who · relation · ✕, then the sentence, then the age) instead of making the whole page scroll sideways.
+- D28: rebuilding an opened file whose thumbnail is not the one the builder makes says it in the build line, in one sentence: the thumbnail is made again at every build from the default preset's portrait.
 
 ## Unreleased
 
