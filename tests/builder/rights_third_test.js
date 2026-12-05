@@ -93,7 +93,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
   const setRight = (p, k, v) => p.evaluate(([k, v]) => { go("rights"); S.curId = S.defaultIdentity; renderPerms(); const d = [...document.querySelectorAll("#permGrid > div")].find(x => (x.querySelector("code") || {}).textContent === k); const sel = d.querySelector("select"); sel.value = v; sel.dispatchEvent(new Event("change", { bubbles: true })); go("identity"); }, [k, v]);
 
 
-  const OWNER_FR = "Personnage déclaré non original, sans œuvre nommée : le fichier sera traité comme protégé. Nommez l'œuvre ou précisez vos droits à l'étape Droits.";
+  const OWNER_FR = "Personnage déclaré non original, sans œuvre nommée : le fichier sera marqué comme protégé. Nommez l'œuvre ou précisez vos droits à l'étape Droits.";
   const checksOf = p => p.evaluate(() => { go("checks"); const L = runChecks(); const x = L.filter(i => i.code === "ip-no-work"); const shown = document.getElementById("issueList").textContent; go("identity"); return { list: x.map(i => i.sev + " " + i.msg), shown, errs: L.filter(i => i.sev === "error" || i.sev === "illegal").map(i => i.msg) }; });
   const windowOf = (p, kind) => p.evaluate(async k => { const P = await writePlan(k || "cof"); return [...P.rights, ...P.lines].join(" | "); }, kind);
   if (want(1)) {
@@ -141,10 +141,14 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     await p.ctx.close();
     // two of them: one counted line
     p = await fresh(); await openF(p, PAUL); await addChar(p, { name: "Nora Kell", notOrig: true }); await addChar(p, { name: "Iris Brand", notOrig: true }); c = await checksOf(p); w = await windowOf(p);
-    const two = "2 personnages déclarés non originaux, sans œuvre nommée : le fichier sera traité comme protégé. Nommez les œuvres ou précisez vos droits à l'étape Droits.";
+    const two = "2 personnages déclarés non originaux, sans œuvre nommée : le fichier sera marqué comme protégé. Nommez les œuvres ou précisez vos droits à l'étape Droits.";
     check(c.list.length === 1 && c.list[0] === "major " + two && w.includes(two), "two characters: one line, a count");
-    const langs = await p.evaluate(async () => { const o = {}; const L0 = LANG; for (const l of ["en", "de", "es", "zh", "ja"]) { LANG = l; o[l] = [t("Personnage déclaré non original, sans œuvre nommée : le fichier sera traité comme protégé. Nommez l'œuvre ou précisez vos droits à l'étape Droits."), t("{n} personnages déclarés non originaux, sans œuvre nommée : le fichier sera traité comme protégé. Nommez les œuvres ou précisez vos droits à l'étape Droits.")]; } LANG = L0; return o; });
+    const langs = await p.evaluate(async () => { const o = {}; const L0 = LANG; for (const l of ["en", "de", "es", "zh", "ja"]) { LANG = l; o[l] = [t("Personnage déclaré non original, sans œuvre nommée : le fichier sera marqué comme protégé. Nommez l'œuvre ou précisez vos droits à l'étape Droits."), t("{n} personnages déclarés non originaux, sans œuvre nommée : le fichier sera marqué comme protégé. Nommez les œuvres ou précisez vos droits à l'étape Droits.")]; } LANG = L0; return o; });
     check(Object.values(langs).every(([a, b]) => a && b && !/œuvre nommée/.test(a + b)) && /\b(Indica|precisa)\b/.test(langs.es.join(" ")), "the sentence in the six languages (Spanish « tú »)");
+    /* lot of 13 Dec. (review of packet 6a, item c): the file is MARKED as protected (it says « not original »), not « treated » as one — the builder and
+       cof export still export it; the six languages say « marked », never « treated » */
+    const MARKED = { en: /will be marked as protected/, de: /als geschützt markiert/, es: /se marcará como protegido/, zh: /标记为受保护/, ja: /保護対象としてマークされます/ };
+    check(Object.entries(MARKED).every(([l, re]) => langs[l].every(x => re.test(x))) && !/treated|behandelt|tratará|处理|扱われ/.test(Object.values(langs).flat().join(" ")), "the sentence says « marked » (not « treated ») in the six languages " + JSON.stringify(langs).slice(0, 300));
     await p.ctx.close();
     // a card of unknown origin imported in the builder (Character.AI card): usable as at r50
     p = await fresh(); const cb64 = fs.readFileSync(path.join(ROOT, "tests", "fixtures", "platform-import", "caitools-card.png")).toString("base64");
