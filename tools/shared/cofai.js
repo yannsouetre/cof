@@ -134,7 +134,7 @@
   function networkHintCode(provider) { return provider === "local" ? "local" : provider === "anthropic" ? "anthropic" : provider === "custom" ? "custom" : "generic"; }   // pages translate by code
   function networkHint(provider, baseUrl) {
     if (provider === "local") return "The local server refused the page (CORS) or is not running. Ollama: start it with OLLAMA_ORIGINS set to this page's origin (or *), e.g. OLLAMA_ORIGINS=\"*\" ollama serve. LM Studio: enable CORS in the server settings. Base URL now: " + (baseUrl || "(none)");
-    if (provider === "custom") return "The service could not be reached from this page. Many services refuse calls coming straight from a web page: try OpenRouter, which relays most models. Also check the address, your connection, an ad blocker or a company proxy.";
+    if (provider === "custom") return "The service could not be reached from this page. Many services refuse calls coming straight from a web page: try OpenRouter, which relays most models. Also check the address, your connection, an ad blocker or a company proxy. An address that redirects to another one is refused too: give the final address.";   // K12: a redirection is refused (redirect: "error") and the page cannot tell it from a network error
     if (provider === "anthropic") return "Anthropic accepts browser calls only with the anthropic-dangerous-direct-browser-access header, which COF sets; check your network, an ad blocker or a company proxy.";
     return "The provider could not be reached from this page: check your connection, an ad blocker or a company proxy.";
   }
