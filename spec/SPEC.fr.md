@@ -1,5 +1,5 @@
 # COF — Character Open File
-## Spécification 1.0 (17 octobre 2026 — structure gelée le 14 octobre)
+## Spécification 1.0 (17 octobre 2026 — structure gelée le 14 octobre), format aujourd'hui en 1.2
 
 > Traduction française. Le texte normatif est la version anglaise : [SPEC.md](SPEC.md).
 
@@ -7,12 +7,14 @@
 > **Licence** : spécification CC-BY-4.0 ; implémentation de référence MIT ; vocabulaires et schémas CC0.
 > **Auteur** : Yann Souetre.
 > **Nom** : *COF — Character Open File*, extension `.cof`, type MIME `application/vnd.cof.character+zip`.
-> **1.0** : première version stable. La structure est gelée ; les versions 1.x n'ajoutent que des champs facultatifs, et tout lecteur 1.0 continue de fonctionner avec eux. Les JSON Schemas sont publiés à `https://yannsouetre.github.io/cof/schemas/1.0/` ; un corpus de non-conformité est fourni dans `tests/invalid/`.
+> **1.0** : première version stable. La structure est gelée ; les versions 1.x n'ajoutent que des champs facultatifs, et tout lecteur 1.0 continue de fonctionner avec eux. Les JSON Schemas sont publiés à `https://yannsouetre.github.io/cof/schemas/1.0/`, `…/1.1/` et `…/1.2/` ; un corpus de non-conformité est fourni dans `tests/invalid/`.
+>
+> **Format actuel : 1.2** (`cof: "1.2"`). Ce texte décrit la structure 1.0. Ce que 1.1 et 1.2 ajoutent, par ajout seulement — les souvenirs (RFC 0002), les identités, le genre, l'archétype et les relations (RFC 0003), le graphe de psyché (RFC 0004), les personnes, lieux et objets (RFC 0005), l'import depuis les plateformes (RFC 0006) — est spécifié par ces RFC, mis en œuvre par les outils de référence et vérifié par les schémas de `schemas/1.2/` (`spec/schemas/README.md` dit ce qu'ajoute chaque version).
 >
 > **v0.5** : **l'âge quitte l'identité** et devient une propriété de la **représentation** (déclinaisons morphologiques, plancher par preset) ; règles de protection **par preset** : aucun `intimate` (lui-même ≥ 18 obligatoire) combinable avec un élément de moins de 18 ans — un même fichier peut donc contenir un preset adulte avec intime et un preset mineur sans ; contrôle IA « age-legality ».
 > **v0.4** : éléments organisés en **7 catégories par nature de média**, chaque déclinaison déclarant son **type** (`kind`) ; presets à **emplacements multiples** avec règles de cumul par **région du corps** (vêtements, accessoires, pilosité, particularités, LoRA) ; **identités multiples** dans un fichier avec presets rattachés ; langues portées par les déclinaisons ; fusion et extraction de presets ; vidéos de mouvement plafonnées.
 > v0.3 : architecture modulaire, poids d'identité, maillages, styles, dérivés optionnels, cohérence, priorités.
-> Les choix s'appuient sur l'état de l'art (`docs/state-of-the-art.md`). Les parties « à inventer » sont marquées **[NOUVEAU]**.
+> Les choix s'appuient sur l'état de l'art (`docs/state-of-the-art.fr.md`). Les parties « à inventer » sont marquées **[NOUVEAU]**.
 
 ---
 
@@ -117,6 +119,8 @@ extensions/<vendeur>/…
 
 ### 1.3 Enveloppes de compatibilité (exports)
 PNG `chara`+`ccv3` (texte + vignette), `.charx`, `SOUL.md`/`IDENTITY.md`, `.vrm`, artefact OCI (§ 10). Toujours calculées depuis le **preset par défaut** (ou un preset choisi).
+
+Ce que les outils de référence écrivent aujourd'hui (1.2.4) : `cof export` écrit la carte PNG, le `.charx` (depuis la 1.2.3 ; `cof import` le lit depuis), `SOUL.md` / `IDENTITY.md`, la carte seule en JSON (`--format card`) et les exports pour agents (`--format agent`, un espace de travail à la façon d'OpenClaw ; `--format hermes`, un profil Hermes Agent) ; le builder écrit la carte PNG et `SOUL.md` / `IDENTITY.md` (son export `.charx` est prévu en 1.4). Aucun outil n'écrit encore de `.vrm` ni d'artefact OCI.
 
 ---
 
@@ -249,7 +253,7 @@ Index de toute entrée du conteneur sauf `mimetype`, `manifest.json` et les **so
 **Images porteuses de texte.** Une image peut transporter sa fiche : carte Character Card V2/V3 (`tEXt chara` / `ccv3`, base64 JSON) ou **texte descriptif libre** dans un champ standard — PNG `iTXt`/`tEXt`/`zTXt` à mot-clé `Description` (ou `Comment`), XMP `dc:description`, EXIF `ImageDescription` / `UserComment` / `XPComment` (y compris le profil brut `Raw profile type APP1` écrit par ImageMagick), JPEG `COM`. Un lecteur ou un builder qui reçoit une telle image crée **deux** déclinaisons : la personnalité (carte → `card`, texte → `description`) et l'apparence (`reference-set`, image conservée). Pour écrire : `cof embed-text image.png fiche.md` (iTXt `Description`, UTF-8) ; pour vérifier : `cof read-text image.png`.
 
 
-Déclinaison = une **Character Card V3** complète (`card`), optionnellement `psyche.json` (traits typés OCEAN/HEXACO, buts, craintes, valeurs, contradictions, émotion de base EmotionML, rendus en phrase et en curseurs), `story.md` (long), `lorebook.json` (`lorebook_v3`), projections `SOUL.md`/`IDENTITY.md` (OpenClaw, troncature 20 000 caractères). Conventions inchangées depuis v0.2 : `creator_notes` jamais dans le prompt, clés COF sous `data.extensions.cof`, `behavior` = manifestations observables (distinctes des dispositions de `psyche`), identifiants `trait:`/`goal:`/`fear:` pour les renvois. Profils de tokens (`summary` ≤ 512, `standard` 1–2 k, `full` ~4 k, `lore` ≤ 32 k par entrée) déclarés par déclinaison.
+Déclinaison = une **Character Card V3** complète (`card`), optionnellement `psyche.json` (traits typés OCEAN/HEXACO, buts, craintes, valeurs, contradictions, émotion de base EmotionML, rendus en phrase et en curseurs), `story.md` (long), `lorebook.json` (`lorebook_v3` ; les outils de référence gardent le lorebook d'une carte dans `card.json` comme `character_book` et n'écrivent pas de `lorebook.json` séparé — sauf `cof migrate`, qui déplace le `lorebook` d'un fichier v0.2 vers `elements/personality/p1/lorebook.json` ; `cof export` en lit un quand un fichier le porte, le builder le garde tel qu'il l'a lu), projections `SOUL.md`/`IDENTITY.md` (OpenClaw, troncature 20 000 caractères). Conventions inchangées depuis v0.2 : `creator_notes` jamais dans le prompt, clés COF sous `data.extensions.cof`, `behavior` = manifestations observables (distinctes des dispositions de `psyche`), identifiants `trait:`/`goal:`/`fear:` pour les renvois. Profils de tokens (`summary` ≤ 512, `standard` 1–2 k, `full` ~4 k, `lore` ≤ 32 k par entrée) déclarés par déclinaison.
 
 ---
 
@@ -404,7 +408,7 @@ Fichier `.cof` monolithique, ou artefact OCI (`artifactType: application/vnd.cof
 ## 11. Validation, builder, conformité
 
 ### 11.0 Schémas des sous-fichiers
-Chaque sous-fichier JSON référencé par une déclinaison a son schéma dans `spec/schemas/` (`card`, `psyche`, `weights`, `voice-profile`, `attitude`, `pose`, `skeleton`, `hair`, `body`, `consent`, `visemes` — voir `spec/schemas/README.md`). Le validateur les applique en **erreur** : ces fichiers sont produits par le builder ou la CLI, un écart est un bogue, pas une liberté. `consent.schema.json` est la source du `$defs/consent` du manifeste.
+Chaque sous-fichier JSON référencé par une déclinaison a son schéma dans `spec/schemas/` (`card`, `psyche`, `weights`, `voice-profile`, `attitude`, `pose`, `skeleton`, `hair`, `body`, `consent`, `visemes` ; depuis la 1.1 `memory` (RFC 0002), depuis la 1.2 `psyche-node` (RFC 0004) — voir `spec/schemas/README.md`). Le validateur les applique en **erreur** : ces fichiers sont produits par le builder ou la CLI, un écart est un bogue, pas une liberté. `consent.schema.json` est la source du `$defs/consent` du manifeste.
 
 ### 11.1 Niveaux de conformité
 `COF-Core` (mimetype, manifeste, droits, assets hashés, presets résolubles) ; `COF-Psyche` ; `COF-Visual` ; `COF-Voice` ; `COF-3D` ; `COF-Motion` ; `COF-Weights` (base model + hash + licence) ; `COF-Rights+` (C2PA + signature). Le validateur rend erreurs/avertissements, recalcule complétude, `coverage` et `targets_ready` par preset.
@@ -418,7 +422,7 @@ Page web unique (HTML/JS, hors ligne, GitHub Pages + Space Hugging Face), tout e
 
 **Priorités** : écran dédié, défauts du § 2.5, modifiables ; exportées dans le manifeste.
 
-**Build** : classe de taille, compression (recadrage/qualité JPEG, WebP ; Opus pour l'audio long ; externalisation des gros assets ; **taille/qualité vidéo** affichées quand des vidéos sont présentes, plafond 20 Mo désactivable avec alerte), génération de dérivés **sur demande seulement**, exports annexes (PNG ccv3, `.charx`, SOUL/IDENTITY, `.vrm`), « enregistrer sous » par preset, **importer et fusionner** d'autres `.cof`.
+**Build** : classe de taille, compression (recadrage/qualité JPEG, WebP ; Opus pour l'audio long ; externalisation des gros assets ; **taille/qualité vidéo** affichées quand des vidéos sont présentes, plafond 20 Mo désactivable avec alerte), génération de dérivés **sur demande seulement**, exports annexes (PNG ccv3 et SOUL/IDENTITY ; `.charx` prévu en 1.4), « enregistrer sous » par preset, **importer et fusionner** d'autres `.cof`.
 
 ### 11.3 Fusion et extraction (`cof merge`, `cof extract`)
 - **Fusion** : mêmes `name` + `nickname` + `fictional` + `morphology.class` ⇒ même identité (éléments et presets ajoutés à cette identité) ; sinon nouvelle identité, qui **garde les droits de son fichier d'origine** (`identities.<id>.rights`) et son consentement. Déclinaisons et presets renommés en cas de collision (préfixe), `derives_from`/`extends` et les `alternatives` / `primary_image` des presets réécrits, assets dédoublonnés par `sha256`, `provenance.source` ← identifiants des fichiers d'origine.

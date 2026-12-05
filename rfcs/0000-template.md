@@ -1,12 +1,14 @@
-# RFC 0000 — Titre
+# RFC 0000 — Title
 
-- Statut : brouillon | en commentaires | acceptée | rejetée
-- Auteur(s) :
-- Date :
-- Période de commentaires : 14 jours à partir de l'ouverture de la PR
+> French version: [0000-template.fr.md](0000-template.fr.md).
+
+- Status: draft | open for comments | accepted | rejected
+- Author(s):
+- Date:
+- Comment period: 14 days from the opening of the PR
 
 ## Motivation
-## Proposition (texte normatif)
-## Impact sur les fichiers existants et la compatibilité
-## Alternatives envisagées
-## Questions ouvertes
+## Proposal (normative text)
+## Impact on existing files and compatibility
+## Alternatives considered
+## Open questions

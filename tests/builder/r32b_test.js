@@ -85,11 +85,12 @@ const COF = fileOf(CLARA, "clara.cof", "application/vnd.cof.character+zip");
     /* a drop inside the zone is unchanged */
     await dropOn(p, "#welcome .gcur [data-gdrop]", [IMG1]);
     const s3 = await gState(p);
-    check(s3.guided && s3.imgs === "face:3" && !p.dialogs.length, "Y4: a drop inside the zone still adds the image " + JSON.stringify(s3));
+    check(s3.guided && s3.imgs === "face:3" && p.dialogs.length === 1 && /déjà ajoutée/.test(p.dialogs[0]), "Y4: a drop inside the zone still adds the image (the same file again: D7 asks first, accepted here) " + JSON.stringify({ s3, d: p.dialogs }));
+    p.dialogs.length = 0;
     /* a text file dropped outside the zone of the images question: the zone does not take it → the sentence, nothing added */
     await dropOn(p, "#welcome .gmain h3", [{ name: "notes.txt", type: "text/plain", b64: Buffer.from("bonjour").toString("base64") }]);
     const s4 = await gState(p);
-    check(s4.guided && s4.imgs === "face:3" && s4.err === MSG && s4.app === s3.app && s4.pers === s3.pers && !p.dialogs.length, "Y4: a text file dropped outside the zone of the images question → « " + MSG + " », nothing added " + JSON.stringify(s4));
+    check(s4.guided && s4.imgs === "face:3" && s4.err === "« notes.txt » : " + MSG && s4.app === s3.app && s4.pers === s3.pers && !p.dialogs.length, "Y4: a text file dropped outside the zone of the images question → « " + MSG + " », nothing added " + JSON.stringify(s4));
     await close(p); }
 
   /* ---------- Y4: a text question → the sentence, nothing added, the guided screen stays ---------- */
@@ -97,7 +98,7 @@ const COF = fileOf(CLARA, "clara.cof", "application/vnd.cof.character+zip");
     const s0 = await gState(p);
     await dropOn(p, "#welcome .gmain h3", [IMG1]);
     const s1 = await gState(p);
-    check(s0.cur === "desc" && s1.guided && s1.cur === "desc" && s1.err === MSG && s1.app === s0.app && s1.pers === s0.pers && s1.assets === s0.assets && !p.dialogs.length, "Y4: an image dropped on a text question → the error line « " + MSG + " »; nothing added; the guided screen stays " + JSON.stringify({ s0, s1, d: p.dialogs }));
+    check(s0.cur === "desc" && s1.guided && s1.cur === "desc" && /^« [^»]+ » : /.test(s1.err) && s1.err.endsWith(MSG) && s1.app === s0.app && s1.pers === s0.pers && s1.assets === s0.assets && !p.dialogs.length, "Y4: an image dropped on a text question → the error line « " + MSG + " »; nothing added; the guided screen stays " + JSON.stringify({ s0, s1, d: p.dialogs }));
     /* the answer typed afterwards still validates (the sentence does not block anything) */
     await p.fill("#gq_desc", "Lou restaure des tableaux."); await p.click("#welcome [data-gok]"); await W(p);
     const s2 = await gState(p);

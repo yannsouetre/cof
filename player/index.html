@@ -425,6 +425,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
   <button class="x" type="button" data-close aria-label="Close" data-ta="close">×</button>
   <h3 id="suT" data-t="setupTitle">To talk, you need a model</h3>
   <p class="hint" id="suFrom" role="note" hidden style="margin:6px 0 4px;font-weight:600"></p>
+  <p class="hint" id="suFile" role="note" hidden style="margin:4px 0"></p>
   <p style="margin:6px 0 12px" data-t="setupText">…</p>
   <span style="font-size:13px;font-weight:600;display:block;margin-bottom:4px" id="suPvT" data-t="provider">Text provider</span>
   <div class="prov" role="group" aria-labelledby="suPvT" id="suChips"></div>
@@ -814,7 +815,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
     if (typeof f !== "function") throw new CofAIError(CODES.NETWORK, "fetch is not available here", { provider: s.provider });
     let res;
     try {
-      const call = f(url, Object.assign({}, init, { signal }));
+      const call = f(url, Object.assign({}, init, { signal, redirect: "error" }));   // K12 (1.2.4, security review): a 3xx is refused, never followed — the prompt (and, same origin, the key) does not go elsewhere
       // a fetch that ignores the signal (an old browser, a stub) still stops waiting when the request is abandoned (timeout, Stop)
       res = signal ? await Promise.race([call, new Promise((_, rej) => { const no = () => rej(Object.assign(new Error("aborted"), { name: "AbortError" })); if (signal.aborted) no(); else signal.addEventListener("abort", no, { once: true }); })]) : await call;
     }
@@ -1448,6 +1449,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
   const isObj = x => x !== null && typeof x === "object" && !Array.isArray(x);
   const has = (o, k) => isObj(o) && Object.prototype.hasOwnProperty.call(o, k);
   const get = (o, k) => (has(o, k) ? o[k] : undefined);
+  const ownPid = (P, q) => typeof q === "string" && has(P, q);   // K13 (1.2.4): a preset id is a string naming a preset of the file (model.py: `q in presets`) — never 1 or ["default"], which hasOwnProperty turns into "1" / "default"
   const nonEmpty = o => { for (const k in o) if (Object.prototype.hasOwnProperty.call(o, k)) return true; return false; };   // no key list (PA-15: O(1) on big maps)
   const T = x => !(x === undefined || x === null || x === false || x === 0 || x === "" || (Number.isNaN && Number.isNaN(x)) ||
     (Array.isArray(x) && x.length === 0) || (isObj(x) && !nonEmpty(x)));      // Python truthiness
@@ -1546,7 +1548,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
     seen = seen || new Set();
     if (seen.has(pid)) { const o = {}; for (const [k, v] of Object.entries(or(get(p, "slots"), {}))) o[k] = [...v]; return o; }
     seen.add(pid);
-    const base = T(get(p, "extends")) ? resolvePresetSlots(m, p.extends, seen) : {};
+    const base = T(get(p, "extends")) && ownPid(P, p.extends) ? resolvePresetSlots(m, p.extends, seen) : {};
     for (const [k, v] of Object.entries(or(get(p, "slots"), {}))) base[k] = [...v];
     return base;
   }
@@ -1557,7 +1559,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
     seen = seen || new Set();
     if (seen.has(pid)) { const o = {}; for (const [k, v] of Object.entries(or(get(p, "alternatives"), {}))) o[k] = [...v]; return o; }
     seen.add(pid);
-    const base = T(get(p, "extends")) ? resolvePresetAlternatives(m, p.extends, seen) : {};
+    const base = T(get(p, "extends")) && ownPid(P, p.extends) ? resolvePresetAlternatives(m, p.extends, seen) : {};
     for (const [k, v] of Object.entries(or(get(p, "alternatives"), {}))) base[k] = [...v];
     return base;
   }
@@ -1589,7 +1591,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
   function presetOwner(m, pid) {
     const P = or(get(m, "presets"), {}), seen = new Set();
     let q_ = pid;
-    while (q_ !== null && q_ !== undefined && has(P, q_) && !seen.has(q_)) {
+    while (ownPid(P, q_) && !seen.has(q_)) {
       seen.add(q_);
       if (T(get(P[q_], "identity"))) return P[q_].identity;
       q_ = get(P[q_], "extends");
@@ -1615,7 +1617,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
   function presetAgeOverride(m, pid) {
     const P = or(get(m, "presets"), {}), seen = new Set();
     let q_ = pid;
-    while (T(q_) && has(P, q_) && !seen.has(q_)) {
+    while (T(q_) && ownPid(P, q_) && !seen.has(q_)) {
       seen.add(q_);
       if (get(P[q_], "age_override") !== undefined && P[q_].age_override !== null) return P[q_].age_override;
       q_ = get(P[q_], "extends");
@@ -3262,6 +3264,10 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
        canonical age (a 900-year-old who looks fourteen); none stated → left empty, the builder's checks ask for it (BC-03) */
     const shown = typeof I.apparent_age === "number" ? I.apparent_age : I.age && I.age.basis === "apparent" ? I.age.value : null;
     const style = d.preset.style;
+    /* P6 (1.2.4): a kit placeholder drawn in another style than the declared one (« ink-sketch » → the kit's lineart portrait and its
+       cartoon background) carries no style at all — neither the kit's (cof validate warned « declared style … but variants/images in … »)
+       nor the declared one (it is not drawn that way); in the declared style, it is written as before */
+    const kitOff = m => !!(m && m.kit && m.style && m.style !== style);
     /* personality: one structured card */
     files.set("elements/personality/p1/card.json", json(cardOf(d)));
     elements.personality = { variants: { p1: { kind: "card", label: capLabel(I.name), card: "elements/personality/p1/card.json", language: lang } } };
@@ -3282,18 +3288,19 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:14px 0 0;padding
       if (m.kit) { Object.assign(a, { license: m.kit.license || "CC0-1.0", digitalSourceType: DST_ALGO, generator: m.kit.generator || "cof-placeholder-kit", labels: ["placeholder", "cof-kit:" + m.kit.id] }); }
       else { Object.assign(a, { license: m.license || opts.license || "CC-BY-4.0", digitalSourceType: DST_TRAINED, generator: m.generator || "image model" }); }
       if (kind !== "environment") Object.assign(a, { subject: extra.subject, angle: "front", framing: extra.framing });
-      if (m.style) a.style = m.style;
+      if (m.style && !kitOff(m)) a.style = m.style;
       assets.push(a);
       return aid;
     };
     let primary = null;
-    const vstyle = m => (m && m.style) || style;
+    const vstyle = m => kitOff(m) ? undefined : (m && m.style) || style;
+    const sty = m => { const v = vstyle(m); return v ? { style: v } : {}; };   // no « style: undefined » key in the variant
     { const id = await addImg("f1", "face", media.face, "head.front", { subject: "head", framing: "bust" });
-      if (id) { app.f1 = { kind: "face", label: fitName(n => n + (media.face.kit ? " — portrait (kit placeholder)" : " — portrait"), I.name), images: [id], style: vstyle(media.face) }; if (shown !== null) app.f1.age = { value: shown, unit: "years", basis: "apparent" }; primary = id; } }
+      if (id) { app.f1 = { kind: "face", label: fitName(n => n + (media.face.kit ? " — portrait (kit placeholder)" : " — portrait"), I.name), images: [id], ...sty(media.face) }; if (shown !== null) app.f1.age = { value: shown, unit: "years", basis: "apparent" }; primary = id; } }
     { const id = await addImg("b1", "body", media.body, "body.front", { subject: "body", framing: "full" });
-      if (id) { app.b1 = { kind: "body", label: fitName(n => n + (media.body.kit ? " — full body (kit placeholder)" : " — full body"), I.name), images: [id], style: vstyle(media.body) }; if (shown !== null) app.b1.age = { value: shown, unit: "years", basis: "apparent" }; primary = id; } }   /* the full body is the default look (a head alone leaves the outfit undefined) */
+      if (id) { app.b1 = { kind: "body", label: fitName(n => n + (media.body.kit ? " — full body (kit placeholder)" : " — full body"), I.name), images: [id], ...sty(media.body) }; if (shown !== null) app.b1.age = { value: shown, unit: "years", basis: "apparent" }; primary = id; } }   /* the full body is the default look (a head alone leaves the outfit undefined) */
     { const id = await addImg("e1", "environment", media.environment, "background", {});
-      if (id) app.e1 = { kind: "environment", use: "background", label: (media.environment.label || "Background") + (media.environment.kit ? " (kit placeholder)" : ""), images: [id], style: vstyle(media.environment) }; }
+      if (id) app.e1 = { kind: "environment", use: "background", label: (media.environment.label || "Background") + (media.environment.kit ? " (kit placeholder)" : ""), images: [id], ...sty(media.environment) }; }
     if (Object.keys(app).length) { elements.appearance = { variants: app }; slots.appearance = Object.keys(app); }
     /* voice: a described voice (the kit's closest profile, the draft's description over it) — description only */
     if (d.voice || opts.voice) {
@@ -3940,7 +3947,21 @@ IDS AND LINKS (lot 7: links to undefined ids are removed by the tool): every id 
 const ULID_ALPHA="0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 function ulid(){let t=Date.now(),o="";for(let i=0;i<10;i++){o=ULID_ALPHA[t%32]+o;t=Math.floor(t/32)}const r=crypto.getRandomValues(new Uint8Array(16));for(let i=0;i<16;i++)o+=ULID_ALPHA[r[i]%32];return o}
 const slug=s=>(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"x";
-async function sha256(buf){const h=await crypto.subtle.digest("SHA-256",buf);return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("")}
+/* K2 (1.2.4): a page served in http:// on a local network (http://192.168.1.20/builder/) has no crypto.subtle (browsers keep it for https and
+   localhost): « Construire » stopped on « Cannot read properties of undefined (reading 'digest') ». The same SHA-256 in plain JavaScript
+   takes over there — slower on big files, identical result */
+const SHA_K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+function sha256js(buf){const u=buf instanceof Uint8Array?buf:ArrayBuffer.isView(buf)?new Uint8Array(buf.buffer,buf.byteOffset,buf.byteLength):new Uint8Array(buf);
+  const n=u.length,tot=((n+9+63)>>6)<<6,last=new Uint8Array(tot-(n&~63));last.set(u.subarray(n&~63));last[n&63]=0x80;const dv=new DataView(last.buffer);dv.setUint32(last.length-8,Math.floor(n/0x20000000));dv.setUint32(last.length-4,(n<<3)>>>0);
+  const H=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]),W=new Uint32Array(64);
+  const block=(b,o)=>{for(let i=0;i<16;i++)W[i]=(b[o+4*i]<<24|b[o+4*i+1]<<16|b[o+4*i+2]<<8|b[o+4*i+3])>>>0;
+    for(let i=16;i<64;i++){const x=W[i-15],y=W[i-2];W[i]=(((x>>>7|x<<25)^(x>>>18|x<<14)^(x>>>3))+W[i-7]+((y>>>17|y<<15)^(y>>>19|y<<13)^(y>>>10))+W[i-16])>>>0}
+    let a=H[0],b_=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(let i=0;i<64;i++){const t1=(h+((e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7))+((e&f)^(~e&g))+SHA_K[i]+W[i])>>>0,t2=(((a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10))+((a&b_)^(a&c)^(b_&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b_;b_=a;a=(t1+t2)>>>0}
+    H[0]+=a;H[1]+=b_;H[2]+=c;H[3]+=d;H[4]+=e;H[5]+=f;H[6]+=g;H[7]+=h};
+  for(let o=0;o+64<=(n&~63);o+=64)block(u,o);for(let o=0;o<last.length;o+=64)block(last,o);
+  return [...H].map(x=>x.toString(16).padStart(8,"0")).join("")}
+async function sha256(buf){const sb=globalThis.crypto&&crypto.subtle;if(!sb)return sha256js(buf);const h=await sb.digest("SHA-256",buf);return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("")}
 const CRC=(()=>{const t=new Int32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c}return t})();
 function crc32(u8){let c=-1;for(let i=0;i<u8.length;i++)c=CRC[(c^u8[i])&255]^(c>>>8);return (c^-1)>>>0}
 const enc=new TextEncoder(), dec=new TextDecoder();
@@ -3981,7 +4002,7 @@ async function zipBuild(entries){ // entries: [{name, data:Uint8Array, store:boo
 async function zipRead(buf){
   const u8=new Uint8Array(buf), dv=new DataView(buf); let eocd=-1;
   for(let i=u8.length-22;i>=Math.max(0,u8.length-70000);i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}}
-  if(eocd<0)throw new Error("ZIP invalide");
+  if(eocd<0)throw new Error(typeof t==="function"?t("ce n'est pas une archive ZIP (fichier abîmé, ou pas un .cof)"):"not a ZIP archive");   /* J11 (1.2.4): « ZIP invalide » was shown in French in every language */
   const n=dv.getUint16(eocd+10,true), cdOff=dv.getUint32(eocd+16,true); const files=new Map(); let p=cdOff; const seen=new Map();let total=0;if(n>ZLIM.entries)throw zTooBig();   /* B6 (lot 14b): a name met twice is counted (files.dups); the last copy is the one kept, as before */
   for(let i=0;i<n;i++){
     const method=dv.getUint16(p+10,true), csize=dv.getUint32(p+20,true), usize=dv.getUint32(p+24,true), nlen=dv.getUint16(p+28,true), elen=dv.getUint16(p+30,true), clen=dv.getUint16(p+32,true), lho=dv.getUint32(p+42,true);
@@ -4038,7 +4059,7 @@ const I18N = { en: {
   landDemo: "No key? The “Demo” provider works offline: its answers are mechanical, but the whole flow (selection, illustration, saving) works.", example: "Example: Clara Mercier",
   placeholder: "Write to {name}…", hint: "Messages go straight from this browser to {provider}, with your key. {name} is a synthetic character and will say so if asked.",
   hintMock: "Demo provider: mechanical answers, nothing leaves this browser. Choose a real provider in the settings.", you: "You",
-  panelF: "What she has in mind", panelM: "What he has in mind", panelN: "What the character has in mind",
+  panelLangNote: "Labels follow the character's language: {lang}.", panelF: "What she has in mind", panelM: "What he has in mind", panelN: "What the character has in mind",
   panelSub: "Injected for this turn · selection temperature {t}", panelEmpty: "Send a message: this panel shows what the selection chose for that turn, and why.",
   psyche: "Psyche", memories: "Memories", coreAlways: "Core, always present:", chosen: "Chosen for this turn:", leftOut: "Left out:", none: "none",
   secrets: "{n} secret(s), never shown.", secretsOff: "neither displayed nor sent", secretsOn: "given as context, never quoted",
@@ -4134,7 +4155,7 @@ const I18N = { en: {
   landDemo: "Pas de clé ? Le fournisseur « Démo » marche hors ligne : ses réponses sont mécaniques, mais tout le parcours (sélection, illustration, enregistrement) fonctionne.", example: "Exemple : Clara Mercier",
   placeholder: "Écrivez à {name}…", hint: "Les messages partent directement de ce navigateur chez {provider}, avec votre clé. {name} est un personnage synthétique et le dira si on le lui demande.",
   hintMock: "Fournisseur de démonstration : réponses mécaniques, rien ne quitte ce navigateur. Choisissez un vrai fournisseur dans les réglages.", you: "Vous",
-  panelF: "Ce qu'elle a en tête", panelM: "Ce qu'il a en tête", panelN: "Ce que le personnage a en tête",
+  panelLangNote: "Les libellés suivent la langue du personnage : {lang}.", panelF: "Ce qu'elle a en tête", panelM: "Ce qu'il a en tête", panelN: "Ce que le personnage a en tête",
   panelSub: "Injecté pour ce tour · température de sélection {t}", panelEmpty: "Envoyez un message : ce panneau montre ce que la sélection a choisi pour ce tour, et pourquoi.",
   psyche: "Psyché", memories: "Souvenirs", coreAlways: "Noyau, toujours présent :", chosen: "Choisis pour ce tour :", leftOut: "Laissés de côté :", none: "aucun",
   secrets: "{n} secret(s), jamais montré(s).", secretsOff: "ni affichés, ni envoyés", secretsOn: "donnés comme contexte, jamais cités",
@@ -4229,7 +4250,7 @@ const I18N = { en: {
   landDemo: "Kein Schlüssel? Der Anbieter „Demo“ funktioniert offline: mechanische Antworten, aber der ganze Ablauf (Auswahl, Illustration, Speichern) funktioniert.", example: "Beispiel: Clara Mercier",
   placeholder: "An {name} schreiben…", hint: "Nachrichten gehen direkt von diesem Browser an {provider}, mit Ihrem Schlüssel. {name} ist eine synthetische Figur und sagt es auf Nachfrage.",
   hintMock: "Demo-Anbieter: mechanische Antworten, nichts verlässt diesen Browser. Wählen Sie in den Einstellungen einen echten Anbieter.", you: "Sie",
-  panelF: "Was sie im Kopf hat", panelM: "Was er im Kopf hat", panelN: "Was die Figur im Kopf hat",
+  panelLangNote: "Die Bezeichnungen folgen der Sprache der Figur: {lang}.", panelF: "Was sie im Kopf hat", panelM: "Was er im Kopf hat", panelN: "Was die Figur im Kopf hat",
   panelSub: "Für diese Runde eingefügt · Auswahltemperatur {t}", panelEmpty: "Senden Sie eine Nachricht: Diese Leiste zeigt, was die Auswahl für die Runde gewählt hat, und warum.",
   psyche: "Psyche", memories: "Erinnerungen", coreAlways: "Kern, immer dabei:", chosen: "Für diese Runde gewählt:", leftOut: "Weggelassen:", none: "keine",
   secrets: "{n} Geheimnis(se), nie gezeigt.", secretsOff: "weder angezeigt noch gesendet", secretsOn: "als Kontext gegeben, nie zitiert",
@@ -4317,7 +4338,7 @@ const I18N = { en: {
   landDemo: "¿Sin clave? El proveedor «Demo» funciona sin conexión: respuestas mecánicas, pero todo el recorrido (selección, ilustración, guardado) funciona.", example: "Ejemplo: Clara Mercier",
   placeholder: "Escribe a {name}…", hint: "Los mensajes van directamente de este navegador a {provider}, con tu clave. {name} es un personaje sintético y lo dirá si se lo preguntas.",
   hintMock: "Proveedor de demostración: respuestas mecánicas, nada sale de este navegador. Elige un proveedor real en los ajustes.", you: "Tú",
-  panelF: "Lo que ella tiene en mente", panelM: "Lo que él tiene en mente", panelN: "Lo que el personaje tiene en mente",
+  panelLangNote: "Las etiquetas siguen el idioma del personaje: {lang}.", panelF: "Lo que ella tiene en mente", panelM: "Lo que él tiene en mente", panelN: "Lo que el personaje tiene en mente",
   panelSub: "Inyectado en este turno · temperatura de selección {t}", panelEmpty: "Envía un mensaje: este panel muestra lo que la selección eligió para el turno, y por qué.",
   psyche: "Psique", memories: "Recuerdos", coreAlways: "Núcleo, siempre presente:", chosen: "Elegidos para este turno:", leftOut: "Dejados de lado:", none: "ninguno",
   secrets: "{n} secreto(s), nunca mostrado(s).", secretsOff: "ni mostrados ni enviados", secretsOn: "dados como contexto, nunca citados",
@@ -4405,7 +4426,7 @@ const I18N = { en: {
   landDemo: "没有密钥？“演示”服务商可离线使用：回答是机械的，但完整流程（选择、插图、保存）都能运行。", example: "示例：Clara Mercier",
   placeholder: "给 {name} 发消息…", hint: "消息从此浏览器直接发送到 {provider}，使用你的密钥。{name} 是合成角色，被问到时会如实说明。",
   hintMock: "演示服务商：机械回答，任何内容都不会离开此浏览器。请在设置中选择真实的服务商。", you: "你",
-  panelF: "她此刻想到的", panelM: "他此刻想到的", panelN: "角色此刻想到的",
+  panelLangNote: "标签使用角色的语言：{lang}。", panelF: "她此刻想到的", panelM: "他此刻想到的", panelN: "角色此刻想到的",
   panelSub: "本轮注入 · 选择温度 {t}", panelEmpty: "发送一条消息：此面板会显示本轮选择了什么以及原因。",
   psyche: "心理", memories: "记忆", coreAlways: "核心，始终存在：", chosen: "本轮选择：", leftOut: "未选入：", none: "无",
   secrets: "{n} 个秘密，从不显示。", secretsOff: "既不显示也不发送", secretsOn: "作为背景提供，从不引用",
@@ -4493,7 +4514,7 @@ const I18N = { en: {
   landDemo: "キーがない？「デモ」プロバイダーはオフラインで動きます。応答は機械的ですが、流れ全体（選択、挿絵、保存）は動作します。", example: "例：Clara Mercier",
   placeholder: "{name} にメッセージを送る…", hint: "メッセージはこのブラウザから {provider} へ、あなたのキーで直接送られます。{name} は合成キャラクターで、尋ねられればそう答えます。",
   hintMock: "デモプロバイダー：機械的な応答で、何もこのブラウザの外に出ません。設定で実際のプロバイダーを選んでください。", you: "あなた",
-  panelF: "彼女が思い浮かべていること", panelM: "彼が思い浮かべていること", panelN: "キャラクターが思い浮かべていること",
+  panelLangNote: "ラベルはキャラクターの言語で表示されます：{lang}。", panelF: "彼女が思い浮かべていること", panelM: "彼が思い浮かべていること", panelN: "キャラクターが思い浮かべていること",
   panelSub: "このターンに注入 · 選択温度 {t}", panelEmpty: "メッセージを送ると、このパネルにそのターンで選ばれたものと理由が表示されます。",
   psyche: "心理", memories: "記憶", coreAlways: "核、常に含まれる：", chosen: "このターンで選択：", leftOut: "除外：", none: "なし",
   secrets: "{n} 件の秘密、表示しません。", secretsOff: "表示も送信もしない", secretsOn: "文脈として渡し、引用しない",
@@ -4561,7 +4582,7 @@ const I18N = { en: {
 } };
 /* owner's review of 13 Nov. (1): a model is needed — setup at the first opening, the state in the header, errors with what to do */
 Object.assign(I18N.en, {"amCut": "The {n} most recent text models. “Other name…” for another one.", "amOkLocal": "{n} model(s) found on your local server", "amOkCustom": "Model list read from this service — {n} model(s)", "testLogHint": "The technical log (button below) helps to understand what the provider answered.", "illuIntimateNoRight": "This scene looks intimate: the author of this character has not allowed sexual use, so it is not illustrated.", "illuIntimateOptIn": "This scene looks intimate: to illustrate it, turn explicit content on in ⚙ Settings (“Explicit content: memories and images”).", "moreDetails": "more details", "illuIntimateMore": "The player illustrates every ordinary scene. A scene of nudity or a sexual scene needs two agreements: the file author's (builder, Rights step, “sexual use”) and yours (⚙ Settings, explicit content). This only concerns images: the conversation is not filtered by this word list. A minor character, or a human-shaped one whose age is not declared, is never illustrated; one without a human shape and without a declared age is, but never in an intimate scene. The detection looks at a few words of the last messages: it can be wrong.", "illuProvNote": "Your image provider may refuse this request and, under its rules, take it into account for your account.", "cutReply": "The model cut this reply (length limit): the end is missing. You can ask the character to go on.", "restates": "retells an existing memory — unticked", 
-  setupFromBuilder: "This character comes from the builder. To talk with it, the player needs an AI model — or try the demonstration below, which works without one.", setupTitle: "To talk, you need a model", setupText: "The player makes the character speak through an AI model, at the provider you choose and with your own key. Choose a provider, paste the key, then test the connection.",
+  setupFileLocal: "Page opened by double-click: depending on the browser (Firefox, Safari), each page keeps its own settings — a key, a language or a theme chosen in the builder then has to be given again here.", setupFromBuilder: "This character comes from the builder. To talk with it, the player needs an AI model — or try the demonstration below, which works without one.", setupTitle: "To talk, you need a model", setupText: "The player makes the character speak through an AI model, at the provider you choose and with your own key. Choose a provider, paste the key, then test the connection.",
   setupTest: "Test the connection", setupTesting: "Testing…", setupFail: "The connection failed: {msg}", setupGo: "Talk", setupMore: "All settings",
   setupDemo: "Try the demonstration", setupDemoNote: "The demonstration does not converse: its replies are mechanical, made to show the interface (selection, panel, saving). Nothing leaves this browser.",
   setupNeedKey: "Paste the key first.", stDemo: "⚠ Demonstration", stDemoTip: "No model: mechanical replies. Click to choose a model.", stTip: "Model in use — click for the settings", 
@@ -4572,7 +4593,7 @@ Object.assign(I18N.en, {"amCut": "The {n} most recent text models. “Other name
   fromExplorer: "Waiting for the file from the explorer…", fromExplorerLost: "The file came from the explorer: open it again from the explorer, or open a .cof.",
 });
 Object.assign(I18N.fr, {"amCut": "Les {n} modèles de texte les plus récents. « Autre nom… » pour un autre.", "amOkLocal": "{n} modèle(s) trouvé(s) sur votre serveur local", "amOkCustom": "Liste des modèles lue sur ce service — {n} modèle(s)", "testLogHint": "Le journal technique (bouton ci-dessous) aide à comprendre ce que le fournisseur a répondu.", "illuIntimateNoRight": "Cette scène paraît intime : l'auteur de ce personnage n'a pas autorisé son usage sexuel, elle n'est donc pas illustrée.", "illuIntimateOptIn": "Cette scène paraît intime : pour l'illustrer, activez le contenu explicite dans ⚙ Paramétrage (« Contenu explicite : souvenirs et images »).", "moreDetails": "plus de détails", "illuIntimateMore": "Le player illustre toutes les scènes ordinaires. Pour une scène de nudité ou sexuelle, il faut deux accords : celui de l'auteur du fichier (builder, étape Droits, « usage sexuel ») et le vôtre (⚙ Paramétrage, contenu explicite). Cela ne concerne que les images : la conversation n'est pas filtrée par cette liste de mots. Un personnage mineur, ou de forme humaine dont l'âge n'est pas déclaré, n'est jamais illustré ; un personnage sans forme humaine et sans âge déclaré l'est, jamais dans une scène intime. La détection se fait sur quelques mots des derniers messages : elle peut se tromper.", "illuProvNote": "Votre fournisseur d'images peut refuser cette demande et, selon ses règles, en tenir compte pour votre compte.", "cutReply": "Réponse coupée par le modèle (limite de longueur) : la fin manque. Vous pouvez demander au personnage de continuer.", "restates": "redit un souvenir existant — décoché", 
-  setupFromBuilder: "Ce personnage vient du builder. Pour lui parler, le player a besoin d'un modèle d'IA — ou essayez la démonstration ci-dessous, qui marche sans.", setupTitle: "Pour converser, il faut un modèle", setupText: "Le player fait parler le personnage grâce à un modèle d'IA, chez le fournisseur de votre choix et avec votre propre clé. Choisissez un fournisseur, collez la clé, puis testez la connexion.",
+  setupFileLocal: "Page ouverte par double-clic : selon le navigateur (Firefox, Safari), chaque page garde ses propres réglages — une clé, une langue ou un thème choisis dans le builder sont alors à redonner ici.", setupFromBuilder: "Ce personnage vient du builder. Pour lui parler, le player a besoin d'un modèle d'IA — ou essayez la démonstration ci-dessous, qui marche sans.", setupTitle: "Pour converser, il faut un modèle", setupText: "Le player fait parler le personnage grâce à un modèle d'IA, chez le fournisseur de votre choix et avec votre propre clé. Choisissez un fournisseur, collez la clé, puis testez la connexion.",
   setupTest: "Tester la connexion", setupTesting: "Test en cours…", setupFail: "La connexion a échoué : {msg}", setupGo: "Converser", setupMore: "Tous les réglages",
   setupDemo: "Essayer en démonstration", setupDemoNote: "La démonstration ne converse pas : ses réponses sont mécaniques, faites pour montrer l'interface (sélection, panneau, enregistrement). Rien ne quitte ce navigateur.",
   setupNeedKey: "Collez d'abord la clé.", stDemo: "⚠ Démonstration", stDemoTip: "Pas de modèle : réponses mécaniques. Cliquez pour choisir un modèle.", stTip: "Modèle utilisé — cliquez pour les réglages", 
@@ -4583,7 +4604,7 @@ Object.assign(I18N.fr, {"amCut": "Les {n} modèles de texte les plus récents. �
   fromExplorer: "En attente du fichier envoyé par l'explorateur…", fromExplorerLost: "Le fichier venait de l'explorateur : rouvrez-le depuis l'explorateur ou ouvrez un .cof.",
 });
 Object.assign(I18N.de, {"amCut": "Die {n} neuesten Textmodelle. „Anderer Name…“ für ein anderes.", "amOkLocal": "{n} Modell(e) auf Ihrem lokalen Server gefunden", "amOkCustom": "Modellliste von diesem Dienst gelesen — {n} Modell(e)", "testLogHint": "Das technische Protokoll (Schaltfläche unten) hilft zu verstehen, was der Anbieter geantwortet hat.", "illuIntimateNoRight": "Diese Szene wirkt intim: Der Autor dieser Figur hat die sexuelle Nutzung nicht erlaubt, daher wird sie nicht illustriert.", "illuIntimateOptIn": "Diese Szene wirkt intim: Um sie zu illustrieren, schalten Sie explizite Inhalte in ⚙ Einstellungen ein („Explizite Inhalte: Erinnerungen und Bilder“).", "moreDetails": "mehr Details", "illuIntimateMore": "Der Player illustriert alle gewöhnlichen Szenen. Eine Nackt- oder Sexszene braucht zwei Zustimmungen: die des Dateiautors (Builder, Schritt Rechte, „sexuelle Nutzung“) und Ihre (⚙ Einstellungen, explizite Inhalte). Das betrifft nur Bilder: Das Gespräch wird nicht durch diese Wortliste gefiltert. Eine minderjährige Figur oder eine menschengestaltige ohne erklärtes Alter wird nie illustriert; eine Figur ohne Menschengestalt und ohne erklärtes Alter schon, aber nie in einer intimen Szene. Die Erkennung beruht auf einigen Wörtern der letzten Nachrichten und kann sich irren.", "illuProvNote": "Ihr Bildanbieter kann diese Anfrage ablehnen und sie nach seinen Regeln bei Ihrem Konto berücksichtigen.", "cutReply": "Das Modell hat diese Antwort abgeschnitten (Längenbegrenzung): Das Ende fehlt. Sie können die Figur bitten, fortzufahren.", "restates": "wiederholt eine vorhandene Erinnerung — abgewählt", 
-  setupFromBuilder: "Diese Figur kommt aus dem Builder. Um mit ihr zu sprechen, braucht der Player ein KI-Modell — oder probieren Sie unten die Demonstration aus, die ohne auskommt.", setupTitle: "Zum Sprechen braucht es ein Modell", setupText: "Der Player lässt die Figur über ein KI-Modell sprechen — beim Anbieter Ihrer Wahl und mit Ihrem eigenen Schlüssel. Wählen Sie einen Anbieter, fügen Sie den Schlüssel ein und testen Sie die Verbindung.",
+  setupFileLocal: "Per Doppelklick geöffnete Seite: Je nach Browser (Firefox, Safari) behält jede Seite ihre eigenen Einstellungen — ein im Builder gewählter Schlüssel, eine Sprache oder ein Design ist dann hier erneut anzugeben.", setupFromBuilder: "Diese Figur kommt aus dem Builder. Um mit ihr zu sprechen, braucht der Player ein KI-Modell — oder probieren Sie unten die Demonstration aus, die ohne auskommt.", setupTitle: "Zum Sprechen braucht es ein Modell", setupText: "Der Player lässt die Figur über ein KI-Modell sprechen — beim Anbieter Ihrer Wahl und mit Ihrem eigenen Schlüssel. Wählen Sie einen Anbieter, fügen Sie den Schlüssel ein und testen Sie die Verbindung.",
   setupTest: "Verbindung testen", setupTesting: "Test läuft…", setupFail: "Die Verbindung ist fehlgeschlagen: {msg}", setupGo: "Sprechen", setupMore: "Alle Einstellungen",
   setupDemo: "Demonstration ausprobieren", setupDemoNote: "Die Demonstration führt kein Gespräch: Die Antworten sind mechanisch und zeigen nur die Oberfläche (Auswahl, Leiste, Speichern). Nichts verlässt diesen Browser.",
   setupNeedKey: "Fügen Sie zuerst den Schlüssel ein.", stDemo: "⚠ Demonstration", stDemoTip: "Kein Modell: mechanische Antworten. Klicken, um ein Modell zu wählen.", stTip: "Verwendetes Modell — klicken für die Einstellungen", 
@@ -4594,7 +4615,7 @@ Object.assign(I18N.de, {"amCut": "Die {n} neuesten Textmodelle. „Anderer Name�
   fromExplorer: "Warte auf die Datei aus dem Explorer…", fromExplorerLost: "Die Datei kam aus dem Explorer: Öffnen Sie sie dort erneut oder öffnen Sie eine .cof.",
 });
 Object.assign(I18N.es, {"amCut": "Los {n} modelos de texto más recientes. «Otro nombre…» para otro.", "amOkLocal": "{n} modelo(s) encontrado(s) en tu servidor local", "amOkCustom": "Lista de modelos leída en este servicio — {n} modelo(s)", "testLogHint": "El registro técnico (botón de abajo) ayuda a entender lo que respondió el proveedor.", "illuIntimateNoRight": "Esta escena parece íntima: el autor de este personaje no ha autorizado su uso sexual, así que no se ilustra.", "illuIntimateOptIn": "Esta escena parece íntima: para ilustrarla, activa el contenido explícito en ⚙ Ajustes («Contenido explícito: recuerdos e imágenes»).", "moreDetails": "más detalles", "illuIntimateMore": "El reproductor ilustra todas las escenas corrientes. Una escena de desnudez o sexual necesita dos acuerdos: el del autor del archivo (builder, paso Derechos, «uso sexual») y el tuyo (⚙ Ajustes, contenido explícito). Solo afecta a las imágenes: la conversación no se filtra con esta lista de palabras. Un personaje menor, o de forma humana cuya edad no está declarada, nunca se ilustra; uno sin forma humana y sin edad declarada sí, pero nunca en una escena íntima. La detección se basa en algunas palabras de los últimos mensajes: puede equivocarse.", "illuProvNote": "Tu proveedor de imágenes puede rechazar esta solicitud y, según sus normas, tenerla en cuenta para tu cuenta.", "cutReply": "El modelo cortó esta respuesta (límite de longitud): falta el final. Puedes pedir al personaje que continúe.", "restates": "repite un recuerdo existente — desmarcado", 
-  setupFromBuilder: "Este personaje viene del builder. Para hablar con él, el player necesita un modelo de IA, o prueba la demostración de abajo, que funciona sin él.", setupTitle: "Para conversar hace falta un modelo", setupText: "El player hace hablar al personaje con un modelo de IA, en el proveedor que elijas y con tu propia clave. Elige un proveedor, pega la clave y prueba la conexión.",
+  setupFileLocal: "Página abierta con doble clic: según el navegador (Firefox, Safari), cada página guarda sus propios ajustes; una clave, un idioma o un tema que elegiste en el builder tendrás que darlos de nuevo aquí.", setupFromBuilder: "Este personaje viene del builder. Para hablar con él, el player necesita un modelo de IA, o prueba la demostración de abajo, que funciona sin él.", setupTitle: "Para conversar hace falta un modelo", setupText: "El player hace hablar al personaje con un modelo de IA, en el proveedor que elijas y con tu propia clave. Elige un proveedor, pega la clave y prueba la conexión.",
   setupTest: "Probar la conexión", setupTesting: "Probando…", setupFail: "La conexión ha fallado: {msg}", setupGo: "Conversar", setupMore: "Todos los ajustes",
   setupDemo: "Probar la demostración", setupDemoNote: "La demostración no conversa: sus respuestas son mecánicas, hechas para mostrar la interfaz (selección, panel, guardado). Nada sale de este navegador.",
   setupNeedKey: "Pega primero la clave.", stDemo: "⚠ Demostración", stDemoTip: "Sin modelo: respuestas mecánicas. Haz clic para elegir un modelo.", stTip: "Modelo en uso — haz clic para los ajustes", 
@@ -4605,7 +4626,7 @@ Object.assign(I18N.es, {"amCut": "Los {n} modelos de texto más recientes. «Otr
   fromExplorer: "Esperando el archivo enviado por el explorador…", fromExplorerLost: "El archivo venía del explorador: vuelve a abrirlo desde el explorador o abre un .cof.",
 });
 Object.assign(I18N.zh, {"amCut": "最新的 {n} 个文本模型。其他模型请用“其他名称…”。", "amOkLocal": "在你的本地服务器上找到 {n} 个模型", "amOkCustom": "已从此服务读取模型列表 — {n} 个模型", "testLogHint": "技术日志（下方按钮）有助于了解服务商的回复。", "illuIntimateNoRight": "这个场景似乎涉性：此角色的作者未授权性相关用途，因此不生成插图。", "illuIntimateOptIn": "这个场景似乎涉性：要生成插图，请在 ⚙ 设置中开启露骨内容（“露骨内容：记忆与图像”）。", "moreDetails": "更多详情", "illuIntimateMore": "播放器会为所有普通场景生成插图。裸露或性场景需要两项同意：文件作者的同意（构建器，“权利”步骤，“性相关用途”）和你的同意（⚙ 设置，露骨内容）。这只涉及图片：对话不会被这份词表过滤。未成年角色或未声明年龄的人形角色从不生成插图；未声明年龄的非人形角色可以生成插图，但绝不用于涉性场景。检测依据最近几条消息中的少数词语：可能会出错。", "illuProvNote": "你的图片服务商可能会拒绝此请求，并可能按其规则将其记入你的账户。", "cutReply": "模型截断了这条回复（长度限制）：结尾缺失。你可以请角色继续。", "restates": "复述已有记忆 — 未勾选", 
-  setupFromBuilder: "这个角色来自构建器。要与它对话，播放器需要一个 AI 模型——或者试试下面的演示，它无需模型也能运行。", setupTitle: "要对话，需要一个模型", setupText: "播放器通过 AI 模型让角色说话——使用你选择的服务商和你自己的密钥。请选择服务商，粘贴密钥，然后测试连接。",
+  setupFileLocal: "通过双击打开的页面：在某些浏览器（Firefox、Safari）中，每个页面各自保存设置——在构建器中选择的密钥、语言或主题需要在这里重新设置。", setupFromBuilder: "这个角色来自构建器。要与它对话，播放器需要一个 AI 模型——或者试试下面的演示，它无需模型也能运行。", setupTitle: "要对话，需要一个模型", setupText: "播放器通过 AI 模型让角色说话——使用你选择的服务商和你自己的密钥。请选择服务商，粘贴密钥，然后测试连接。",
   setupTest: "测试连接", setupTesting: "正在测试…", setupFail: "连接失败：{msg}", setupGo: "开始对话", setupMore: "全部设置",
   setupDemo: "试用演示模式", setupDemoNote: "演示模式不会真正对话：回复是机械生成的，只用来展示界面（选择、面板、保存）。任何内容都不会离开此浏览器。",
   setupNeedKey: "请先粘贴密钥。", stDemo: "⚠ 演示", stDemoTip: "没有模型：机械回复。点击选择模型。", stTip: "正在使用的模型——点击打开设置", 
@@ -4616,7 +4637,7 @@ Object.assign(I18N.zh, {"amCut": "最新的 {n} 个文本模型。其他模型�
   fromExplorer: "正在等待查看器发送的文件…", fromExplorerLost: "该文件来自查看器：请从查看器重新打开，或打开一个 .cof。",
 });
 Object.assign(I18N.ja, {"amCut": "最新のテキストモデル {n} 件。ほかのモデルは「別の名前…」で。", "amOkLocal": "ローカルサーバーで {n} 件のモデルが見つかりました", "amOkCustom": "このサービスからモデル一覧を読み込みました — {n} 件", "testLogHint": "技術ログ（下のボタン）で、プロバイダーの応答内容を確認できます。", "illuIntimateNoRight": "この場面は性的に見えます。このキャラクターの作者が性的な利用を許可していないため、挿絵は作られません。", "illuIntimateOptIn": "この場面は性的に見えます。挿絵にするには、⚙ 設定で露骨な内容（「露骨な内容：記憶と画像」）を有効にしてください。", "moreDetails": "詳しく", "illuIntimateMore": "プレーヤーは通常の場面すべてに挿絵を付けます。裸や性的な場面には二つの同意が必要です：ファイル作者の同意（builder、「権利」ステップ、「性的な利用」）とあなたの同意（⚙ 設定、露骨な内容）。対象は画像だけで、会話はこの単語リストで制限されません。未成年のキャラクター、または年齢が申告されていない人型のキャラクターには挿絵を付けません。年齢が申告されていない人型でないキャラクターには挿絵を付けますが、性的な場面には決して付けません。判定は直近のメッセージのいくつかの単語によるもので、誤ることがあります。", "illuProvNote": "画像プロバイダーはこの依頼を拒否し、その規約に従ってあなたのアカウントに記録することがあります。", "cutReply": "モデルがこの返答を途中で切りました（長さの上限）。続きが欠けています。キャラクターに続けるよう頼めます。", "restates": "既存の記憶の繰り返し — 未チェック", 
-  setupFromBuilder: "このキャラクターはビルダーから来ました。話すにはプレイヤーに AI モデルが必要です。または、モデルなしで動く下のデモを試してください。", setupTitle: "会話にはモデルが必要です", setupText: "プレイヤーは AI モデルでキャラクターを話させます。お好きなプロバイダーとご自身のキーを使います。プロバイダーを選び、キーを貼り付けて、接続をテストしてください。",
+  setupFileLocal: "ダブルクリックで開いたページ：ブラウザ（Firefox、Safari）によっては、ページごとに設定が別々に保存されます。ビルダーで選んだキー・言語・テーマは、ここでもう一度設定してください。", setupFromBuilder: "このキャラクターはビルダーから来ました。話すにはプレイヤーに AI モデルが必要です。または、モデルなしで動く下のデモを試してください。", setupTitle: "会話にはモデルが必要です", setupText: "プレイヤーは AI モデルでキャラクターを話させます。お好きなプロバイダーとご自身のキーを使います。プロバイダーを選び、キーを貼り付けて、接続をテストしてください。",
   setupTest: "接続をテスト", setupTesting: "テスト中…", setupFail: "接続に失敗しました：{msg}", setupGo: "会話する", setupMore: "すべての設定",
   setupDemo: "デモを試す", setupDemoNote: "デモは会話をしません。返答は機械的で、画面（選択、パネル、保存）を見せるためのものです。何もこのブラウザーの外に出ません。",
   setupNeedKey: "先にキーを貼り付けてください。", stDemo: "⚠ デモ", stDemoTip: "モデルなし：機械的な返答です。クリックしてモデルを選んでください。", stTip: "使用中のモデル — クリックで設定", 
@@ -5288,11 +5309,14 @@ function presetsOf(iid) {
   const mine = all.filter(p => !iid || (SI.presetOwner(m, p) || null) === iid || !Object.keys(m.identities || {}).length);
   return mine.sort((a, b) => (b === def) - (a === def));
 }
+const ownPreset = (m, q) => typeof q === "string" && !!m.presets && Object.prototype.hasOwnProperty.call(m.presets, q) && isObj(m.presets[q]);
 function identityView(pid) {
   const m = M(), owner = SI.presetOwner(m, pid), ids = m.identities || {};
   const base = Object.assign({}, owner && ids[owner] ? ids[owner] : { name: m.name, nickname: m.nickname, summary: m.summary, fictional: m.fictional, gender: undefined, language: undefined });
   const chain = []; let q = pid; const seen = new Set();
-  while (q && m.presets[q] && !seen.has(q)) { seen.add(q); chain.push(m.presets[q]); q = m.presets[q].extends; }
+  /* K13 (1.2.4): an `extends` is followed to the file's own presets only — « constructor », « toString » or « __proto__ » named the page's
+     own objects (nothing shown changed, but nothing of the page has to be read as a preset) */
+  while (q && ownPreset(m, q) && !seen.has(q)) { seen.add(q); chain.push(m.presets[q]); q = m.presets[q].extends; }
   for (const pr of chain.reverse()) if (isObj(pr.identity_override)) Object.assign(base, pr.identity_override);
   return base;
 }
@@ -5402,7 +5426,7 @@ function presetImages(pid) {
 }
 function primaryImage(pid) {
   const m = M(), A = ASSETS(); let q = pid; const seen = new Set();
-  while (q && m.presets[q] && !seen.has(q)) { seen.add(q); const pi = m.presets[q].primary_image; if (pi && A[pi]) { const ok = presetImages(pid).find(x => x.aid === pi); if (ok) return ok; break; } q = m.presets[q].extends; }
+  while (q && ownPreset(m, q) && !seen.has(q)) { seen.add(q); const pi = m.presets[q].primary_image; if (pi && A[pi]) { const ok = presetImages(pid).find(x => x.aid === pi); if (ok) return ok; break; } q = m.presets[q].extends; }
   const imgs = presetImages(pid);
   for (const k of ["face", "reference-set", "character-sheet", "body"]) { const x = imgs.find(i => i.kind === k); if (x) return x; }
   return null;
@@ -5928,7 +5952,11 @@ function renderPanel() {
   for (const r of Object.values(sel.excluded)) { const k = r.split(":")[0]; left[k] = (left[k] || 0) + 1; }
   const leftTxt = Object.entries(left).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${t("x_" + k)} ${n}`).join(" · ");
   const inap = (sel.warnings || []).some(w => /risk inappropriate/.test(w)) ? `<div class="notice" id="inapNote">${esc(t("inappropriateNote"))}</div>` : "";
-  box.innerHTML = `${tabs}${inap}
+  /* P24 (1.2.4): a character whose preset speaks another language than the interface shows its labels in that language (expected):
+     one line says so, rather than labels in English under a French interface without a word */
+  const plang = String((P.pid && presetLang(P.pid)) || "").split("-")[0].toLowerCase();
+  const langNote = plang && plang !== LANG && LANG_NAMES[plang] ? `<div class="hint" id="pLangNote" style="margin:4px 0 6px">${esc(t("panelLangNote", { lang: LANG_NAMES[plang] }))}</div>` : "";
+  box.innerHTML = `${tabs}${inap}${langNote}
     <details open id="pPsy"><summary>${esc(t("psyche"))} <span class="badge">${core.length} + ${psy.length}</span></summary>
       ${core.length ? `<div class="hint" style="margin-top:6px">${esc(t("coreAlways"))}</div><div class="core">${core.map(s => `<span class="tag" title="${esc((s.score / 100).toFixed(2))}">${esc(labelOne(s.category, s.id, s.label))}</span>`).join("")}</div>` : ""}
       ${psy.length ? `<div class="hint" style="margin-top:10px">${esc(t("chosen"))}</div>${psy.map(itemHtml).join("")}` : ""}
@@ -7249,7 +7277,10 @@ function paintSetup() {
   paintBase($("#suBaseBox"), $("#suBase"), $("#suBaseLbl"), $("#suBaseNote"), s);
   $("#btnSuGo").disabled = !COFAI.settings.usable();
   paintTestState($("#suState"));
-  { const f = $("#suFrom"); if (f) { f.hidden = !P.fromBuilder; f.textContent = P.fromBuilder ? t("setupFromBuilder") : ""; } }   // P27 (1.2.4): after « Ouvrir dans le player », the box says why a model is asked, and where the demo is
+  { const f = $("#suFrom"); if (f) { f.hidden = !P.fromBuilder; f.textContent = P.fromBuilder ? t("setupFromBuilder") : ""; } }
+  /* K20 (1.2.4): opened by double-click, Firefox and Safari can keep each page's storage apart: the key, language or theme given in the
+     builder do not follow, and nothing said why the player asked again — a line says it, on a page opened from the disk only */
+  { const f = $("#suFile"); if (f) { const on = location.protocol === "file:"; f.hidden = !on; f.textContent = on ? t("setupFileLocal") : ""; } }   // P27 (1.2.4): after « Ouvrir dans le player », the box says why a model is asked, and where the demo is
 }
 function openSetup() { P.setupPrev = COFAI.settings.load().provider; paintSetup(); openDlg("dlgSetup"); }
 function bindSetup() {
@@ -8180,7 +8211,7 @@ async function benchZip() {   // stored entries only: the files are already comp
   download(new Blob([...parts, ...central, new Uint8Array(eocd.buffer)], { type: "application/zip" }), "cof-player-bench-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".zip");
 }
 window.__bench = { get busy() { return BENCH.busy; }, get done() { return BENCH.done; }, get turns() { return BENCH.turns; }, get steps() { return BENCH.steps; }, get files() { return BENCH.files; }, report: () => benchReport() };
-window.__player = { updateButtons, livedConvHit, greetingOf, userIn, proposeLived, itemHtml, memMediaItems, renderPanel, P, participantKind, kindNotice, CONTEXT_BLOCKS, openCof, writeLived, transcriptMd, chatJsonl, parseTranscript, parseJsonl, resumeFrom, convExisting, savedConversations, prepareConv, selectionFor, designate, imageContext, livedYoung, livedHit, convWordScan, selCof, normaliseProposals, renderLived, buildSystem, gateFor, labelOne, intimateHint, mdEsc, boundary: () => BOUNDARY,
+window.__player = { identityView, primaryImage, updateButtons, livedConvHit, greetingOf, userIn, proposeLived, itemHtml, memMediaItems, renderPanel, P, participantKind, kindNotice, CONTEXT_BLOCKS, openCof, writeLived, transcriptMd, chatJsonl, parseTranscript, parseJsonl, resumeFrom, convExisting, savedConversations, prepareConv, selectionFor, designate, imageContext, livedYoung, livedHit, convWordScan, selCof, normaliseProposals, renderLived, buildSystem, gateFor, labelOne, intimateHint, mdEsc, boundary: () => BOUNDARY,
   memMediaBlock, memMediaItems, nudeAssets, primaryImage, referenceImages, humanShaped, illuOff, capSentences, sceneLine, turnMedia, evokedMedia, applyMode, currentMode, startGroup, I18N };   // tests
 if (BENCH_ON) benchMount();   // L8: player/?bench
 

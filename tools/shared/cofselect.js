@@ -50,6 +50,7 @@
   const isObj = x => x !== null && typeof x === "object" && !Array.isArray(x);
   const has = (o, k) => isObj(o) && Object.prototype.hasOwnProperty.call(o, k);
   const get = (o, k) => (has(o, k) ? o[k] : undefined);
+  const ownPid = (P, q) => typeof q === "string" && has(P, q);   // K13 (1.2.4): a preset id is a string naming a preset of the file (model.py: `q in presets`) — never 1 or ["default"], which hasOwnProperty turns into "1" / "default"
   const nonEmpty = o => { for (const k in o) if (Object.prototype.hasOwnProperty.call(o, k)) return true; return false; };   // no key list (PA-15: O(1) on big maps)
   const T = x => !(x === undefined || x === null || x === false || x === 0 || x === "" || (Number.isNaN && Number.isNaN(x)) ||
     (Array.isArray(x) && x.length === 0) || (isObj(x) && !nonEmpty(x)));      // Python truthiness
@@ -148,7 +149,7 @@
     seen = seen || new Set();
     if (seen.has(pid)) { const o = {}; for (const [k, v] of Object.entries(or(get(p, "slots"), {}))) o[k] = [...v]; return o; }
     seen.add(pid);
-    const base = T(get(p, "extends")) ? resolvePresetSlots(m, p.extends, seen) : {};
+    const base = T(get(p, "extends")) && ownPid(P, p.extends) ? resolvePresetSlots(m, p.extends, seen) : {};
     for (const [k, v] of Object.entries(or(get(p, "slots"), {}))) base[k] = [...v];
     return base;
   }
@@ -159,7 +160,7 @@
     seen = seen || new Set();
     if (seen.has(pid)) { const o = {}; for (const [k, v] of Object.entries(or(get(p, "alternatives"), {}))) o[k] = [...v]; return o; }
     seen.add(pid);
-    const base = T(get(p, "extends")) ? resolvePresetAlternatives(m, p.extends, seen) : {};
+    const base = T(get(p, "extends")) && ownPid(P, p.extends) ? resolvePresetAlternatives(m, p.extends, seen) : {};
     for (const [k, v] of Object.entries(or(get(p, "alternatives"), {}))) base[k] = [...v];
     return base;
   }
@@ -191,7 +192,7 @@
   function presetOwner(m, pid) {
     const P = or(get(m, "presets"), {}), seen = new Set();
     let q_ = pid;
-    while (q_ !== null && q_ !== undefined && has(P, q_) && !seen.has(q_)) {
+    while (ownPid(P, q_) && !seen.has(q_)) {
       seen.add(q_);
       if (T(get(P[q_], "identity"))) return P[q_].identity;
       q_ = get(P[q_], "extends");
@@ -217,7 +218,7 @@
   function presetAgeOverride(m, pid) {
     const P = or(get(m, "presets"), {}), seen = new Set();
     let q_ = pid;
-    while (T(q_) && has(P, q_) && !seen.has(q_)) {
+    while (T(q_) && ownPid(P, q_) && !seen.has(q_)) {
       seen.add(q_);
       if (get(P[q_], "age_override") !== undefined && P[q_].age_override !== null) return P[q_].age_override;
       q_ = get(P[q_], "extends");
