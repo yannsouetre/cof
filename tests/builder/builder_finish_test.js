@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /* Builder — small defects of the sixth packet of the conversation Prototypes (1.2.4), one section per subject.
    D67: a generated draft with one point to review said « Generated draft: 1 points to review » — the singular now (six languages).
+   D23: a preset that shows exactly what another shows (« Preset 2 » just added, nothing changed) is said under « À relire »: « Preset 2 :
+      identique à « … » — supprimez-le ou modifiez-le. »; changed, the line goes.
    Usage: node tests/builder/builder_finish_test.js [repo-root]. Exit code 1 on any failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), http = require("http");
@@ -23,6 +25,17 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
     const note = n => p.evaluate(n => { const real = runChecks; window.runChecks = () => Array.from({ length: n }, () => ({ sev: "minor", msg: "x" })); S._draftReview = { noai: false }; try { rndNote(); } finally { window.runChecks = real; } return document.getElementById("rndNote").textContent; }, n);
     const a = await note(1), b = await note(2);
     check(one.test(a) && many.test(b), `D67 (${lang}): one point in the singular, two in the plural (${JSON.stringify([a, b])})`); }
+
+  /* D23 */
+  { const p = await open("fr"); await p.evaluate(() => { setMode("advanced"); go("presets"); });
+    const lines = () => p.evaluate(() => runChecks().filter(i => i.code === "dup-preset").map(i => i.sev + " " + i.msg));
+    const before = await lines(); await p.click("#btnAddPreset"); await p.waitForTimeout(200);
+    const info = await p.evaluate(() => ({ ids: Object.keys(S.presets), def: S.defaultPreset, lab: S.presets[S.defaultPreset].label }));
+    const after = await lines(); const nid = info.ids.find(x => x !== info.def);
+    check(before.length === 0 && after.length === 1 && /^minor Preset .+ : identique à « .+ » — supprimez-le ou modifiez-le\.$/.test(after[0]),
+      `D23: a preset just added, identical to the default one, is said under « À relire » (${JSON.stringify({ before, after, info })})`);
+    await p.evaluate(nid => { S.presets[nid].style = "watercolor"; }, nid);
+    check((await lines()).length === 0, "D23: once it differs (here its style), the line goes"); }
 
   check(!errors.length, "no page error " + errors.slice(0, 3).join(" | "));
   await browser.close(); server.close();

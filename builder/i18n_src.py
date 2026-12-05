@@ -892,6 +892,7 @@ W2 = {
 "Image non ajoutée : elle l'était déjà.": ("Image not added: it already was.", "Bild nicht hinzugefügt: Es war schon da.", "Imagen no añadida: ya lo estaba.", "未添加图片：它已经在里面了。", "画像は追加されませんでした。すでに追加されています。"),
 "Fiche tirée au hasard : {n} point à relire": ("Sheet drawn at random: {n} point to review", "Zufällig gezogenes Blatt: {n} Punkt zu prüfen", "Ficha sorteada al azar: {n} punto por revisar", "随机抽取的卡片：{n} 处待审阅", "ランダムに引いたシート：確認すべき点が {n} 件"),
 "Brouillon généré : {n} point à relire": ("Generated draft: {n} point to review", "Erzeugter Entwurf: {n} Punkt zu prüfen", "Borrador generado: {n} punto que revisar", "生成的草稿：{n} 处待检查", "生成された下書き：確認する点 {n} 件"),
+"identique à « {q} » — supprimez-le ou modifiez-le.": ("identical to “{q}” — delete it or change it.", "identisch mit „{q}“ – löschen oder ändern Sie es.", "idéntico a «{q}»: elimínalo o modifícalo.", "与“{q}”相同——请删除或修改它。", "「{q}」と同じです。削除するか変更してください。"),
 "« {f} » : {why}": ("“{f}”: {why}", "„{f}“: {why}", "«{f}»: {why}", "“{f}”：{why}", "「{f}」：{why}"),
 # ---- packet 5 of the conversation Prototypes (J11): opening errors said in the interface language
 "ce n'est pas une archive ZIP (fichier abîmé, ou pas un .cof)": ("this is not a ZIP archive (damaged file, or not a .cof)", "das ist kein ZIP-Archiv (beschädigte Datei oder keine .cof)", "no es un archivo ZIP (archivo dañado o no es un .cof)", "这不是 ZIP 压缩包（文件已损坏，或不是 .cof）", "ZIP アーカイブではありません（ファイルが壊れているか、.cof ではありません）"),

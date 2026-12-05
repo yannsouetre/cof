@@ -33,6 +33,7 @@
 - I7 (review of packet 5): § 1.3 also names cof export --format card and --format hermes.
 - K5 (review of packet 5): a memory's « Ressenti alors » and « Ressenti aujourd'hui » fields are read after their block's legend, so the two blocks differ for a screen reader.
 - D67: a generated or randomly drawn sheet with one point to review says « 1 point to review » (singular, six languages).
+- D23: a preset identical to another (« Preset 2 » just added, nothing changed) is said at step 7 under « À relire »: « Preset 2 : identique à « Défaut » — supprimez-le ou modifiez-le. »
 
 ## Unreleased
 
