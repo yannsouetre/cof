@@ -89,7 +89,7 @@ Ein Ensemble reist gemeinsam, und jede Figur behält ihr eigenes Aussehen, ihre 
 </tr>
 </table>
 
-**Player** (1.2.3.2) — sprechen Sie mit der Figur einer `.cof` über Ihren eigenen KI-Anbieter und Schlüssel oder die Offline-Demo. Bei jedem Zug zeigt er, was die Figur im Kopf hat (Erinnerungen, Psyche); am Ende kann er das Erlebte in eine neue `.cof` schreiben. In Ihrem Browser, nichts läuft über einen COF-Server: <https://yannsouetre.github.io/cof/player/?lang=de>. Der Builder beginnt eine neue Figur im Modus **Geführt**, **Einfach** oder **Erweitert**, oder entwirft eine **Zufällig** oder **Aus einem Text oder einer Datei** (eine Beschreibung, eine Figurenkarte), mit oder ohne Ihre KI; « Im Player öffnen » bringt sie mit einem Klick dorthin.
+**Player** (1.2.3.3) — sprechen Sie mit der Figur einer `.cof` über Ihren eigenen KI-Anbieter und Schlüssel oder die Offline-Demo. Bei jedem Zug zeigt er, was die Figur im Kopf hat (Erinnerungen, Psyche); am Ende kann er das Erlebte in eine neue `.cof` schreiben. In Ihrem Browser, nichts läuft über einen COF-Server: <https://yannsouetre.github.io/cof/player/?lang=de>. Der Builder beginnt eine neue Figur im Modus **Geführt**, **Einfach** oder **Erweitert**, oder entwirft eine **Zufällig** oder **Aus einem Text oder einer Datei** (eine Beschreibung, eine Figurenkarte), mit oder ohne Ihre KI; « Im Player öffnen » bringt sie mit einem Klick dorthin.
 
 ## Schnellstart
 **Eine Datei erkunden** — öffnen Sie eine `.cof` (oder das Beispiel Clara) und durchsuchen Sie ihre Presets, ihr Aussehen, ihre Stimmen und Rechte:

@@ -89,7 +89,7 @@ A cast travels together, and each character keeps its own looks, voice, presets 
 </tr>
 </table>
 
-**Player** (1.2.3.2) — talk with the character of a `.cof` through your own AI provider and key, or the offline Demo. At each turn it shows what the character has in mind (memories, psyche); at the end it can write what was lived into a new `.cof`. In your browser, nothing goes through a COF server: <https://yannsouetre.github.io/cof/player/>. The builder starts a new character in **Guided**, **Simple** or **Advanced** mode, or drafts one at **Random** or **From a text or a file** (a description, a character card), with or without your AI; « Open in the player » takes it there in one click.
+**Player** (1.2.3.3) — talk with the character of a `.cof` through your own AI provider and key, or the offline Demo. At each turn it shows what the character has in mind (memories, psyche); at the end it can write what was lived into a new `.cof`. In your browser, nothing goes through a COF server: <https://yannsouetre.github.io/cof/player/>. The builder starts a new character in **Guided**, **Simple** or **Advanced** mode, or drafts one at **Random** or **From a text or a file** (a description, a character card), with or without your AI; « Open in the player » takes it there in one click.
 
 ## Quick start
 **Explore a file** — open a `.cof` (or the Clara example) and browse its presets, looks, voices and rights:

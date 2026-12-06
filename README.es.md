@@ -89,7 +89,7 @@ Un reparto viaja junto, y cada personaje conserva su propio aspecto, su voz, sus
 </tr>
 </table>
 
-**Player** (1.2.3.2) — habla con el personaje de un `.cof` mediante tu propio proveedor de IA y tu clave, o la Demo sin conexión. En cada turno muestra lo que el personaje tiene en mente (recuerdos, psique); al final puede escribir lo vivido en un nuevo `.cof`. En tu navegador, nada pasa por un servidor COF: <https://yannsouetre.github.io/cof/player/?lang=es>. El builder empieza un personaje nuevo en modo **Guiado**, **Simple** o **Avanzado**, o esboza uno de forma **Aleatoria** o **A partir de un texto o un archivo** (una descripción, una tarjeta de personaje), con o sin tu IA; «Abrir en el player» lo lleva allí con un clic.
+**Player** (1.2.3.3) — habla con el personaje de un `.cof` mediante tu propio proveedor de IA y tu clave, o la Demo sin conexión. En cada turno muestra lo que el personaje tiene en mente (recuerdos, psique); al final puede escribir lo vivido en un nuevo `.cof`. En tu navegador, nada pasa por un servidor COF: <https://yannsouetre.github.io/cof/player/?lang=es>. El builder empieza un personaje nuevo en modo **Guiado**, **Simple** o **Avanzado**, o esboza uno de forma **Aleatoria** o **A partir de un texto o un archivo** (una descripción, una tarjeta de personaje), con o sin tu IA; «Abrir en el player» lo lleva allí con un clic.
 
 ## Inicio rápido
 **Explorar un archivo** — abre un `.cof` (o el ejemplo de Clara) y recorre sus presets, aspectos, voces y derechos:

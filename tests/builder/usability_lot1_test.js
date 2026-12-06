@@ -79,7 +79,7 @@ const server = http.createServer((q, s) => { let f = path.join(ROOT, decodeURICo
         const oneRow = Math.max(...r0.map(x => x.top)) < Math.min(...r0.map(x => x.bottom));
         return { lines, out, oneRow, h: hr.height, ai: !!document.getElementById("btnAiSet").getBoundingClientRect().width, title: document.querySelector("header h1").textContent }; }, lang);
       let ver = ""; if (w === 1400) { await p.click("#btnAiSet"); await p.waitForSelector("#dlg.on #aiVer"); ver = await p.textContent("#aiVer"); }
-      check(!r.lines.length && !r.out.length && r.oneRow && r.h <= 56 && r.ai && r.title === "COF Builder" && (w !== 1400 || /^COF Builder · .*1\.2\.3\.2/.test(ver)), `9 ${w} px, ${lang}: the header is on one row (${Math.round(r.h)} px ≤ 56), nothing past the edge, « ⚙ » visible, the title « COF Builder »${w === 1400 ? ", the version at the foot of ⚙ Paramétrage (« " + ver + " »)" : ""} ` + JSON.stringify([r.lines, r.out]));
+      check(!r.lines.length && !r.out.length && r.oneRow && r.h <= 56 && r.ai && r.title === "COF Builder" && (w !== 1400 || /^COF Builder · .*1\.2\.3\.3/.test(ver)), `9 ${w} px, ${lang}: the header is on one row (${Math.round(r.h)} px ≤ 56), nothing past the edge, « ⚙ » visible, the title « COF Builder »${w === 1400 ? ", the version at the foot of ⚙ Paramétrage (« " + ver + " »)" : ""} ` + JSON.stringify([r.lines, r.out]));
       await p.context().close();
     }
   }

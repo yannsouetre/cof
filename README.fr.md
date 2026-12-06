@@ -82,7 +82,7 @@ Un casting voyage ensemble, et chaque personnage garde son apparence, sa voix, s
 </tr>
 </table>
 
-**Player** (1.2.3.2) — parlez avec le personnage d'un `.cof` grâce à votre propre fournisseur d'IA et votre clé, ou la Démo hors ligne. À chaque tour, il montre ce que le personnage a en tête (souvenirs, psyché) ; à la fin, il peut écrire ce qui a été vécu dans un nouveau `.cof`. Dans votre navigateur, rien ne passe par un serveur COF : <https://yannsouetre.github.io/cof/player/?lang=fr>. Le builder commence un nouveau personnage en mode **Guidé**, **Simple** ou **Avancé**, ou en ébauche un par tirage **Aléatoire** ou **D'après un texte ou un fichier** (une description, une carte de personnage), avec ou sans votre IA ; « Ouvrir dans le player » l'y emmène en un clic.
+**Player** (1.2.3.3) — parlez avec le personnage d'un `.cof` grâce à votre propre fournisseur d'IA et votre clé, ou la Démo hors ligne. À chaque tour, il montre ce que le personnage a en tête (souvenirs, psyché) ; à la fin, il peut écrire ce qui a été vécu dans un nouveau `.cof`. Dans votre navigateur, rien ne passe par un serveur COF : <https://yannsouetre.github.io/cof/player/?lang=fr>. Le builder commence un nouveau personnage en mode **Guidé**, **Simple** ou **Avancé**, ou en ébauche un par tirage **Aléatoire** ou **D'après un texte ou un fichier** (une description, une carte de personnage), avec ou sans votre IA ; « Ouvrir dans le player » l'y emmène en un clic.
 
 **Dans ComfyUI** : les nœuds [ComfyUI-COF](https://github.com/yannsouetre/ComfyUI-COF) chargent les images, le prompt, le LoRA, la voix, les poses et les clips de mouvement d'un preset, en appliquant ses droits et ses règles d'âge.
 
